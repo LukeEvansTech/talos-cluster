@@ -22,7 +22,8 @@ spec:
               Music change that breaks the unofficial API. Check the latest Job's
               logs; if a sign-in was refused, sign in again and update the token
               fields in the 1Password item, then trigger a run with
-              kubectl -n media create job --from=cronjob/syncdisboi.
+              kubectl -n media create job syncdisboi-manual
+              --from=cronjob/syncdisboi.
           expr: |-
             time() - (
               kube_cronjob_status_last_successful_time{namespace="media", cronjob="syncdisboi"}
