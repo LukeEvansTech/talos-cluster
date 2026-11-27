@@ -29,7 +29,6 @@ spec:
           app:
             # Upstream publishes no image, only a static release binary, so a stock
             # Alpine fetches it and checks it against the pinned checksum on each run.
-            # Bump the version and the checksum together.
             image:
               repository: docker.io/library/alpine
               tag: 3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
@@ -40,14 +39,18 @@ spec:
                 mkdir -p /work/config/SyncDisBoi
                 cp /secrets/spotify_oauth.json /secrets/ytmusic_oauth.json /work/config/SyncDisBoi/
                 wget -q -O /work/sync_dis_boi \
-                  https://github.com/SilentVoid13/SyncDisBoi/releases/download/v0.7.0/linux-x86_64-sync_dis_boi
-                echo "f604076974f09dc07699ede49f1e1e7c50537b862699a4e17f05e96caadd5f87  /work/sync_dis_boi" | sha256sum -c -
+                  "https://github.com/SilentVoid13/SyncDisBoi/releases/download/$SYNCDISBOI_VERSION/linux-x86_64-sync_dis_boi"
+                echo "$SYNCDISBOI_SHA256  /work/sync_dis_boi" | sha256sum -c -
                 chmod +x /work/sync_dis_boi
                 /work/sync_dis_boi --sync-likes spotify yt-music
                 /work/sync_dis_boi --sync-likes yt-music spotify
             env:
               TZ: ${TIMEZONE}
               XDG_CONFIG_HOME: /work/config
+              # Renovate bumps this pair together: the checksum is that of the release's
+              # linux-x86_64 binary (custom manager in .renovaterc.json5).
+              SYNCDISBOI_VERSION: v0.7.0
+              SYNCDISBOI_SHA256: f604076974f09dc07699ede49f1e1e7c50537b862699a4e17f05e96caadd5f87
               SPOTIFY_CLIENT_ID:
                 valueFrom:
                   secretKeyRef:
