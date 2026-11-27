@@ -36,8 +36,10 @@ spec:
               - /bin/sh
               - -ec
               - |
-                mkdir -p /work/config/SyncDisBoi
-                cp /secrets/spotify_oauth.json /secrets/ytmusic_oauth.json /work/config/SyncDisBoi/
+                # SyncDisBoi rewrites both token files at startup, so the copies must be
+                # writable; a plain cp would keep the Secret's read-only mode.
+                install -d -m 0700 /work/config/SyncDisBoi
+                install -m 0600 /secrets/spotify_oauth.json /secrets/ytmusic_oauth.json /work/config/SyncDisBoi/
                 wget -q -O /work/sync_dis_boi \
                   "https://github.com/SilentVoid13/SyncDisBoi/releases/download/$SYNCDISBOI_VERSION/linux-x86_64-sync_dis_boi"
                 echo "$SYNCDISBOI_SHA256  /work/sync_dis_boi" | sha256sum -c -

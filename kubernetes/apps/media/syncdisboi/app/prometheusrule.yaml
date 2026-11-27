@@ -1,0 +1,34 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: syncdisboi
+spec:
+  groups:
+    - name: syncdisboi
+      rules:
+        # Time since last success, not failed-Job count, so this also catches a stuck or
+        # unscheduled CronJob. The job runs hourly; 6h tolerates a few bad runs, and the
+        # creation-time fallback still alerts if a run has never succeeded.
+        - alert: SyncDisBoiSyncStale
+          annotations:
+            summary: >-
+              The syncdisboi CronJob (media/syncdisboi) has not succeeded in over
+              6h - Spotify and YouTube Music are no longer being kept in step.
+            description: >-
+              No successful run of the syncdisboi CronJob in over 6h. The usual
+              cause is an expired or revoked sign-in on one side, or a YouTube
+              Music change that breaks the unofficial API. Check the latest Job's
+              logs; if a sign-in was refused, sign in again and update the token
+              fields in the 1Password item, then trigger a run with
+              kubectl -n media create job --from=cronjob/syncdisboi.
+          expr: |-
+            time() - (
+              kube_cronjob_status_last_successful_time{namespace="media", cronjob="syncdisboi"}
+              or
+              kube_cronjob_created{namespace="media", cronjob="syncdisboi"}
+            ) > 21600
+          for: 30m
+          labels:
+            severity: warning
