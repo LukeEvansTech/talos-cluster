@@ -28,6 +28,23 @@ spec:
           for: 30m
           labels:
             severity: warning
+        # The rule above stays quiet while any one board works, which hid outsideir35 for nine weeks
+        # and qualitycontracts for two in 2026. Same 36h threshold, per board; lurcher emits one series
+        # per enabled board, 0 for one that has not worked in its retained run history.
+        - alert: LurcherBoardFailing
+          annotations:
+            summary: >-
+              lurcher's {{ $labels.source }} board has not returned listings in
+              over 36h, so its contracts are being missed.
+            description: >-
+              The last lurcher run in which {{ $labels.source }} fetched listings
+              without an error finished {{ $value | humanizeDuration }} ago. The
+              board's error, or its fetched 0, is on the latest run on /ops.
+          expr: |-
+            time() - lurcher_source_last_ok_timestamp_seconds > 129600
+          for: 30m
+          labels:
+            severity: warning
         # The rule above is silent when the metric vanishes, which a crash-looping pod also causes.
         - alert: LurcherMetricsMissing
           annotations:
