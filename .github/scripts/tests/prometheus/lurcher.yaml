@@ -1,0 +1,38 @@
+---
+# promtool unit tests for lurcher's per-board alert; run by .github/scripts/check_prometheus_rules.py.
+# qualitycontracts stops working at the start and outsidespy keeps working, so only qualitycontracts
+# crosses the 36h threshold, and the whole-pipeline alert stays quiet.
+rule_files:
+  - kubernetes/apps/custom/lurcher/app/prometheusrule.yaml
+evaluation_interval: 1m
+tests:
+  # LurcherBoardFailing: threshold 129600s (36h) plus 30m wait, per board.
+  - interval: 5m
+    input_series:
+      - series: 'lurcher_source_last_ok_timestamp_seconds{source="qualitycontracts"}'
+        values: "0x600"
+      - series: 'lurcher_source_last_ok_timestamp_seconds{source="outsidespy"}'
+        values: "0+300x600"
+      - series: "lurcher_last_success_timestamp_seconds"
+        values: "0+300x600"
+    alert_rule_test:
+      - eval_time: 36h20m
+        alertname: LurcherBoardFailing
+        exp_alerts: []
+      - eval_time: 37h
+        alertname: LurcherBoardFailing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              source: qualitycontracts
+            exp_annotations:
+              summary: >-
+                lurcher's qualitycontracts board has not returned listings in over 36h, so its
+                contracts are being missed.
+              description: >-
+                The last lurcher run in which qualitycontracts fetched listings without an error
+                finished 1d 13h 0m 0s ago. The board's error, or its fetched 0, is on the latest run
+                on /ops.
+      - eval_time: 37h
+        alertname: LurcherNotDelivering
+        exp_alerts: []
