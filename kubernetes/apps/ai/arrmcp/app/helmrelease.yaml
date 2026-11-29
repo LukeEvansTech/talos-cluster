@@ -33,6 +33,8 @@ spec:
               tag: 2.6.1@sha256:51e060462f88d09080f5f89da9c19c70dc4a704c56f3a724bb1b222baebe0d8e
             env:
               ARR_MCP_PORT: &port 6060
+              # get_library/get_media_details replies outgrew the default heap.
+              NODE_OPTIONS: --max-old-space-size=1536
               TZ: ${TIMEZONE}
             probes:
               liveness: &probe
@@ -55,9 +57,9 @@ spec:
             resources:
               requests:
                 cpu: 25m
-                memory: 128Mi
+                memory: 256Mi
               limits:
-                memory: 512Mi
+                memory: 2Gi
     persistence:
       # Writable for LogStore/WriteAudit's SQLite databases; not VolSync-backed on
       # purpose (docs/docs/apps/arrmcp.md).
