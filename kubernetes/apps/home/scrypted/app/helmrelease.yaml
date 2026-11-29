@@ -21,7 +21,7 @@ spec:
             image:
               repository: ghcr.io/koush/scrypted
               # `-noble-full` mirrors upstream's `:latest` tag; Renovate stays within this suffix.
-              tag: v0.148.12-noble-full@sha256:dc6a3cdab95df0e42f726e3513b8a1445cf03631ce083e71007eaa1cc2ae2397
+              tag: v0.148.14-noble-full@sha256:f5151ecb2a6a5d106708485a901cf813680a313d9b95b2c4c77871b3fc471bbd
             env:
               TZ: ${TIMEZONE}
               # Routing the gateway at this plain-HTTP port avoids a BackendTLSPolicy for
