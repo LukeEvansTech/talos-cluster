@@ -9,4 +9,4 @@ spec:
     # CNPG cannot parse a major version from this tag, so imageName is rejected; the catalog states it.
     # Timescale's HA image carries the TSL build (continuous aggregates); CNPG's timescaledb-oss does not.
     - major: 18
-      image: timescale/timescaledb-ha:pg18.7-ts2.32.1@sha256:b24dd8779e7e73bd2d74de224955446434cdc30e48b2c54a4ae3f55e24ab1ce1
+      image: timescale/timescaledb-ha:pg18.7-ts2.32.1@sha256:b102d38057f0bc5a9ce63d54466ef69a2722771abb21897d2991b11710cb88a9
