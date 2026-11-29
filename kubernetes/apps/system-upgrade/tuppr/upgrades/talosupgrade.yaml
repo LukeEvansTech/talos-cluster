@@ -18,12 +18,12 @@ spec:
   # that say quorum is actually at risk; scope, exclusions and the maxDuration safety catch
   # are in docs/docs/apps/tuppr.md.
   silences:
-    - maxDuration: 1h
+    - maxDuration: 3h
       matchers:
         - name: alertname
           matchType: =~
           value: CephMonDown|CephOSDDown|CephOSDHostDown|CephHealthWarning|CephPGsUnclean|CephPGsInactive|CephFilesystemDegraded
-    - maxDuration: 1h
+    - maxDuration: 3h
       matchers:
         - name: alertname
           matchType: =~

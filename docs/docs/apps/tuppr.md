@@ -41,8 +41,11 @@ The two silence groups:
 - Node/kubelet absence and the scrape failures that follow from it: `KubeNodeUnreachable`,
   `KubeNodeNotReady`, `KubeNodeReadinessFlapping`, `KubeletDown`, `TargetDown`.
 
-`maxDuration: 1h` is the safety catch: a run still holding a silence past it starts alerting
-again, so a wedged upgrade re-pages rather than staying quiet. One hour comfortably covers one
-node (drain, reboot, Ceph re-convergence) at `parallelism: 1`, and the budget re-arms once the
-hold releases. Every alertname here was checked against the rules actually loaded in the cluster;
+`maxDuration: 3h` is the safety catch: a run still holding a silence past it starts alerting
+again, so a wedged upgrade re-pages rather than staying quiet. Since tuppr 0.5.15 the hold spans
+every batch of a run (the `Pending` handoff between healthy batches no longer releases it), so
+the budget is measured from the start of the whole rolling upgrade, not per node. Three hours
+covers all three nodes (drain, reboot, Ceph re-convergence) at `parallelism: 1`. A genuine park
+(a maintenance window, a failed pre-pull, an unreachable node) still releases the silences and
+re-arms the budget, so a wedged or parked run still re-pages. Every alertname here was checked against the rules actually loaded in the cluster;
 a silence naming an alert that does not exist is a no-op that looks like it is working.
