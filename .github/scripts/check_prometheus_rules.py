@@ -14,8 +14,19 @@ Both see the rules as Prometheus will after Flux postBuild: `$${VAR}` becomes
 The alerts this exists for went wrong on series shape, not syntax: a counter
 that appears at its first event, which increase() never counts, and a quiet
 restart. A test should feed both shapes; see tests/prometheus/litellm.yaml.
+One series with a gap (a scrape outage, a reboot) is one input_series line with
+`_` steps: promtool accepts two lines with the same labels without complaint,
+and the test then no longer feeds the shape it claims.
 
-Run locally:  mise x -- python3 .github/scripts/check_prometheus_rules.py
+promtool's test engine caps the samples one query may load, far below a live
+Prometheus. A rule over a multi-day window ([7d] or a [7d:5m] subquery) can
+fail a test with "query processing would load too many samples": coarsen the
+subquery step or give each case its own test group with fewer series; see
+tests/prometheus/truenas-disk-temperature.yaml.
+
+Run locally (the command the pre-commit hook runs; PyYAML is not in mise):
+  mise x -- env -u VIRTUAL_ENV uv run -q --no-project --with pyyaml \
+    python3 .github/scripts/check_prometheus_rules.py
 """
 
 from __future__ import annotations
