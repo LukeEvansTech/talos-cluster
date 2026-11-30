@@ -27,7 +27,7 @@ spec:
           app:
             image:
               repository: wardy784/erugo
-              tag: "0.3.1@sha256:67fdb382a230664ad1270a6c50b5a5c2a6004a34c82875324f83e5cb9c0e07c2"
+              tag: "0.3.2@sha256:4562cf7c32d25f33605f3e6cee52d79921c252e21ac027adb3f5796112628dc7"
             env:
               TZ: ${TIMEZONE}
               APP_NAME: Erugo
