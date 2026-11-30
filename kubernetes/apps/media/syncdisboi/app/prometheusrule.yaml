@@ -20,8 +20,8 @@ spec:
               No successful run of the syncdisboi CronJob in over 6h. The usual
               cause is an expired or revoked sign-in on one side, or a YouTube
               Music change that breaks the unofficial API. Check the latest Job's
-              logs; if a sign-in was refused, sign in again and update the token
-              fields in the 1Password item, then trigger a run with
+              logs; if YouTube Music refused the session, capture fresh browser
+              headers and update the 1Password item, then trigger a run with
               kubectl -n media create job syncdisboi-manual
               --from=cronjob/syncdisboi.
           expr: |-

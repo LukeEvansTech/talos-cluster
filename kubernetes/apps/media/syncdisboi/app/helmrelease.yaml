@@ -36,16 +36,16 @@ spec:
               - /bin/sh
               - -ec
               - |
-                # SyncDisBoi rewrites both token files at startup, so the copies must be
-                # writable; a plain cp would keep the Secret's read-only mode.
+                # SyncDisBoi rewrites its Spotify token file at startup, so the copy must
+                # be writable; a plain cp would keep the Secret's read-only mode.
                 install -d -m 0700 /work/config/SyncDisBoi
-                install -m 0600 /secrets/spotify_oauth.json /secrets/ytmusic_oauth.json /work/config/SyncDisBoi/
+                install -m 0600 /secrets/spotify_oauth.json /work/config/SyncDisBoi/
                 wget -q -O /work/sync_dis_boi \
                   "https://github.com/SilentVoid13/SyncDisBoi/releases/download/$SYNCDISBOI_VERSION/linux-x86_64-sync_dis_boi"
                 echo "$SYNCDISBOI_SHA256  /work/sync_dis_boi" | sha256sum -c -
                 chmod +x /work/sync_dis_boi
-                /work/sync_dis_boi --sync-likes spotify yt-music
-                /work/sync_dis_boi --sync-likes yt-music spotify
+                /work/sync_dis_boi --sync-likes spotify yt-music --headers /secrets/ytmusic_headers.json
+                /work/sync_dis_boi --sync-likes yt-music --headers /secrets/ytmusic_headers.json spotify
             env:
               TZ: ${TIMEZONE}
               XDG_CONFIG_HOME: /work/config
@@ -63,16 +63,6 @@ spec:
                   secretKeyRef:
                     name: syncdisboi-secret
                     key: SPOTIFY_CLIENT_SECRET
-              YTMUSIC_CLIENT_ID:
-                valueFrom:
-                  secretKeyRef:
-                    name: syncdisboi-secret
-                    key: YTMUSIC_CLIENT_ID
-              YTMUSIC_CLIENT_SECRET:
-                valueFrom:
-                  secretKeyRef:
-                    name: syncdisboi-secret
-                    key: YTMUSIC_CLIENT_SECRET
             resources:
               requests:
                 cpu: 10m
@@ -105,8 +95,8 @@ spec:
         items:
           - key: spotify_oauth.json
             path: spotify_oauth.json
-          - key: ytmusic_oauth.json
-            path: ytmusic_oauth.json
+          - key: ytmusic_headers.json
+            path: ytmusic_headers.json
         globalMounts:
           - path: /secrets
             readOnly: true
