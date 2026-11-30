@@ -83,6 +83,20 @@
     },
     {
       customType: "regex",
+      // Upstream publishes release binaries, not an image. The datasource finds the asset whose
+      // SHA-256 is the current checksum and writes the same-named asset's checksum for the new tag.
+      description: "Track the SyncDisBoi release binary and its checksum",
+      managerFilePatterns: [
+        "/(^|/)kubernetes/apps/media/syncdisboi/.+\\.ya?ml$/",
+      ],
+      matchStrings: [
+        "SYNCDISBOI_VERSION:\\s*(?<currentValue>v[0-9.]+)\\n\\s+SYNCDISBOI_SHA256:\\s*(?<currentDigest>[a-f0-9]{64})",
+      ],
+      datasourceTemplate: "github-release-attachments",
+      depNameTemplate: "SilentVoid13/SyncDisBoi",
+    },
+    {
+      customType: "regex",
       description: "Track Minecraft release versions",
       managerFilePatterns: ["/(^|/)kubernetes/.+\\.ya?ml$/"],
       matchStrings: [
