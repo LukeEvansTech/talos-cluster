@@ -31,6 +31,10 @@ spec:
               LURCHER_SCHEDULE: "0 10 * * *"
               LURCHER_TZ: Europe/London
               LURCHER_PUBLIC_URL: https://lurcher.${SECRET_DOMAIN}
+              # Daily email after each run through smtp2graph; the LAN name matches its certificate.
+              # The recipient comes from the secret (LURCHER_MAIL_TO).
+              LURCHER_SMTP_HOST: smtp.${SECRET_DOMAIN}
+              LURCHER_MAIL_FROM: noreply@${SECRET_DOMAIN}
               # Feeds description formatting through the in-cluster LiteLLM gateway. Routing and its
               # cloud fallback are documented in docs/docs/architecture/ai-llm-stack.md.
               LLM_BASE_URL: http://litellm.ai.svc.cluster.local:4000/v1
