@@ -11,8 +11,8 @@ spec:
     name: syncdisboi
   values:
     controllers:
-      # Keeps Spotify and YouTube Music in step: every playlist and Liked Songs, both
-      # ways, add-only. One SyncDisBoi run copies one direction, so each tick runs two.
+      # Copies Spotify to YouTube Music: every playlist the app can read and Liked
+      # Songs, add-only. Additions made on YouTube Music do not travel back.
       syncdisboi:
         type: cronjob
         cronjob:
