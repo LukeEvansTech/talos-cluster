@@ -58,6 +58,12 @@ jobs:
       # publishes ${SECRET_DOMAIN}; catches an app going fully offline before it merges.
       - name: Route hostname pair check
         run: python3 .github/scripts/check_route_hostname_pairs.py
+      # A second entry of a kind (route, service, controller) makes app-template suffix the first,
+      # so Helm deletes and recreates it; #7916 nearly renamed the S3 route that way.
+      - name: app-template rename check
+        env:
+          DIFF_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+        run: python3 .github/scripts/check_apptemplate_renames.py ${DIFF_BASE:+--diff-base "$DIFF_BASE"}
       # Every CronJob in git must set ttlSecondsAfterFinished, or one failed Job latches
       # KubeJobFailed until history rotation (11 days in Sep 2026).
       - name: CronJob TTL check
