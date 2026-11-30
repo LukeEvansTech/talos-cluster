@@ -11,8 +11,8 @@ spec:
     name: syncdisboi
   values:
     controllers:
-      # Keeps Spotify and YouTube Music in step: every playlist and Liked Songs, both
-      # ways, add-only. One SyncDisBoi run copies one direction, so each tick runs two.
+      # Copies Spotify to YouTube Music: every playlist the app can read and Liked
+      # Songs, add-only. Additions made on YouTube Music do not travel back.
       syncdisboi:
         type: cronjob
         cronjob:
@@ -44,12 +44,10 @@ spec:
                   "https://github.com/SilentVoid13/SyncDisBoi/releases/download/$SYNCDISBOI_VERSION/linux-x86_64-sync_dis_boi"
                 echo "$SYNCDISBOI_SHA256  /work/sync_dis_boi" | sha256sum -c -
                 chmod +x /work/sync_dis_boi
-                # Each direction runs even if the other fails (YouTube Music can refuse
-                # likes part-way through); the Job still fails if either did.
-                rc=0
-                /work/sync_dis_boi --sync-likes spotify yt-music --headers /secrets/ytmusic_headers.json || rc=1
-                /work/sync_dis_boi --sync-likes yt-music --headers /secrets/ytmusic_headers.json spotify || rc=1
-                exit "$rc"
+                # One direction only. SyncDisBoi refuses to sync into Spotify while the
+                # library holds followed playlists, whose tracks Spotify no longer
+                # returns to apps, so the YouTube Music to Spotify run always fails.
+                /work/sync_dis_boi --sync-likes spotify yt-music --headers /secrets/ytmusic_headers.json
             env:
               TZ: ${TIMEZONE}
               XDG_CONFIG_HOME: /work/config
