@@ -126,7 +126,7 @@ spec:
           frontend:
             image:
               repository: ghcr.io/securo-finance/securo-frontend
-              tag: 0.23.0@sha256:51854f000ee0ebf76deff9e68f95b8564f8cbb2d7c2ec9bc0be1ea3041dffd7d
+              tag: 0.24.0@sha256:047c07b4537c99b0eead8f9d1428b1255c98d7e02d9c5cd26269a999bbf95a9c
             env:
               BACKEND_URL: http://127.0.0.1:8000
               FRONTEND_URL: "https://securo.${SECRET_DOMAIN}"
