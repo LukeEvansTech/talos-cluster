@@ -143,6 +143,10 @@ spec:
       # Garage's built-in web UI on the admin port; it signs in with an admin token. The path
       # matches leave the unauthenticated /metrics and /health off the gateway.
       admin:
+        annotations:
+          # The probe URL comes from a path match, and /ui without its trailing slash answers 400.
+          gatus.home-operations.com/endpoint: |
+            url: "https://{{ .Release.Name }}.${SECRET_DOMAIN}/ui/"
         hostnames:
           - "{{ .Release.Name }}.${SECRET_DOMAIN}"
         parentRefs:
