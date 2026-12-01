@@ -359,7 +359,7 @@ The `mcp_semantic_tool_filter` is **on** (top_k 8, embeddings via the `qwen3-emb
 the CPU `toolhiveembed` pod): with 9 servers' worth of tools it trims each request to the most
 relevant ones. It ran on `all-minilm` until that model's 512-token cap was found to be failing
 the filter's own 625-token registry payload on every startup, leaving it silently inactive.
-`github` + `grafana` are read-only, via a fine-grained PAT (`toolhive-github`) and a
+`github` + `grafana` are read-only, via a fine-grained PAT (the shared `github-readonly` item) and a
 Grafana Viewer service-account token (`toolhive-grafana`).
 
 ### MCP gateway (VirtualMCPServer)

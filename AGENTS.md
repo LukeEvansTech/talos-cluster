@@ -179,6 +179,8 @@ out-of-band prerequisites and the validation the skill cannot do.
 - **Dragonfly (Redis).** Authenticated. Template
   `redis://default:{{ .DRAGONFLY_PASSWORD }}@dragonfly.database.svc.cluster.local:6379` from the
   `dragonfly` item. A client without the password fails silently at runtime.
+- **GitHub API (read).** Extract the `github-readonly` item (field `token`), a fine-grained
+  read-only PAT. Unauthenticated calls share the home IP's 60 requests an hour and fail with 403.
 - **Garage (S3).** Provision a bucket and access key with the `/garage` CLI inside `garage-0`
   (`storage` namespace), store the key in the `garage` item, and point the app at
   `http://garage.storage.svc.cluster.local:3900` (region `us-east-1`, path-style).
