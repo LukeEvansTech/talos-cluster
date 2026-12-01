@@ -92,7 +92,10 @@ spec:
           annotations:
             description: Controller {{ $labels.controller_name }} temperature has not changed for 2+ hours, controller may be offline.
             summary: AC Infinity controller readings are frozen.
-          expr: changes(acinfinity_controller_temperature_celsius[2h]) == 0
+          # Per controller across pods: a replaced pod's series stops changing but stays in the window for 2h.
+          expr: |-
+            max by (controller_id, controller_name) (changes(acinfinity_controller_temperature_celsius[2h])) == 0
+            and on (controller_id) acinfinity_controller_temperature_celsius
           for: 0m
           labels:
             severity: warning

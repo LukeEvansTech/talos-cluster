@@ -1,0 +1,44 @@
+---
+# promtool unit tests for ACInfinityControllerFrozenReadings; run by .github/scripts/check_prometheus_rules.py.
+# An exporter rollout leaves the old pod's series in the 2h window with no changes; that must stay
+# silent, while a live controller whose temperature stops moving must still fire.
+rule_files:
+  - kubernetes/apps/observability/acinfinity-exporter/app/prometheusrule.yaml
+evaluation_interval: 1m
+tests:
+  # Pod a is replaced by pod b at 62m; its last ten readings were flat, as slow temperatures often are.
+  - interval: 1m
+    input_series:
+      - series: 'acinfinity_controller_temperature_celsius{job="acinfinity-exporter",controller_id="1",controller_name="rack",pod="a"}'
+        values: "20+0.01x50 20.5x10 stale"
+      - series: 'acinfinity_controller_temperature_celsius{job="acinfinity-exporter",controller_id="1",controller_name="rack",pod="b"}'
+        values: "_x61 21+0.01x200"
+    alert_rule_test:
+      - eval_time: 61m
+        alertname: ACInfinityControllerFrozenReadings
+        exp_alerts: []
+      - eval_time: 175m
+        alertname: ACInfinityControllerFrozenReadings
+        exp_alerts: []
+      - eval_time: 185m
+        alertname: ACInfinityControllerFrozenReadings
+        exp_alerts: []
+  # A live controller holding one value for over 2h fires.
+  - interval: 1m
+    input_series:
+      - series: 'acinfinity_controller_temperature_celsius{job="acinfinity-exporter",controller_id="1",controller_name="rack",pod="a"}'
+        values: "20+0.01x30 22x150"
+    alert_rule_test:
+      - eval_time: 100m
+        alertname: ACInfinityControllerFrozenReadings
+        exp_alerts: []
+      - eval_time: 170m
+        alertname: ACInfinityControllerFrozenReadings
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              controller_id: "1"
+              controller_name: rack
+            exp_annotations:
+              summary: AC Infinity controller readings are frozen.
+              description: Controller rack temperature has not changed for 2+ hours, controller may be offline.
