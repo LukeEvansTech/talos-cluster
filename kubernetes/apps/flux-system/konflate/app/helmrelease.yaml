@@ -43,6 +43,6 @@ spec:
       requests:
         cpu: 50m
       limits:
-        # Cold restarts OOM-killed the pod at 1Gi re-rendering ~18 open PRs at once.
+        # 2Gi OOM-looped on a PR touching all ~250 HelmReleases (both sides rendered in full).
         # GOMEMLIMIT is derived from this limit (90%), so the GC tracks the container ceiling.
-        memory: 2Gi
+        memory: 6Gi
