@@ -34,6 +34,7 @@ data:
     BING = "https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=4&mkt=en-GB"
     GITHUB = "https://api.github.com/repos/rorygallagher2024/glasshouse/releases"
     BEARER = open(os.environ.get("TOKEN_FILE", "/secrets/token")).read().strip()
+    GH_TOKEN = open(os.environ.get("GITHUB_TOKEN_FILE", "/secrets/github_token")).read().strip()
     HOSTS = [h for h in os.environ["TV_HOSTS"].split(",") if h]
     EVERY = dt.timedelta(days=float(os.environ.get("UPDATE_EVERY_DAYS", "7")))
     SOAK = dt.timedelta(hours=float(os.environ.get("UPDATE_SOAK_HOURS", "2")))
@@ -46,6 +47,7 @@ data:
             headers["Authorization"] = "Bearer " + BEARER
         if url.startswith(GITHUB):
             headers["Accept"] = "application/vnd.github+json"
+            headers["Authorization"] = "Bearer " + GH_TOKEN
         if ctype:
             headers["Content-Type"] = ctype
         req = urllib.request.Request(url, data=data, headers=headers)
