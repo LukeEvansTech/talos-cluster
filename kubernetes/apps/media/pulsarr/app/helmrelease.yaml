@@ -22,7 +22,7 @@ spec:
             image:
               # GHCR, not Docker Hub: Docker Hub still serves stray old builds tagged 1.1.5/1.1.6, which Renovate ranks above the real releases (#6952 crash-looped).
               repository: ghcr.io/jamcalli/pulsarr
-              tag: 1.1.2@sha256:c1c1b52a973ddfa84627341662ac341fffda7f4f37670f902d3515ff6284f653
+              tag: 1.2.0@sha256:b75dfc325395355cb87359a6101fb009ec64a141c86973798d7be7b90c22230b
             env:
               TZ: ${TIMEZONE}
               port: &port 3003
