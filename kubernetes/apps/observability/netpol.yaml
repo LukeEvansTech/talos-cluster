@@ -52,3 +52,23 @@ spec:
               protocol: TCP
             - port: "5514"
               protocol: UDP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: allow-arrqueue-to-victoria-logs
+spec:
+  description: "Allow the arrqueue tick (media) to read the arr-queue-judge loop's decisions from VictoriaLogs"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: victoria-logs-single
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: media
+            app.kubernetes.io/name: arrqueue
+      toPorts:
+        - ports:
+            - port: "9428"
+              protocol: TCP
