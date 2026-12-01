@@ -1,0 +1,33 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: subspy
+  namespace: custom
+spec:
+  groups:
+    - name: subspy
+      rules:
+        # Searches are polled every couple of minutes, so an hour without one finishing is a fault.
+        - alert: SubspyNotPolling
+          annotations:
+            summary: >-
+              subspy has not completed a poll in over an hour, so new posts are not being seen.
+            description: >-
+              The last successful subspy poll finished {{ $value | humanizeDuration }} ago.
+              Check kubectl -n custom logs deploy/subspy.
+          expr: |-
+            time() - subspy_last_success_timestamp_seconds > 3600
+          for: 15m
+          labels:
+            severity: warning
+        - alert: SubspyMetricsMissing
+          annotations:
+            summary: >-
+              subspy /metrics has not been scraped for 30m, so its polls are unmonitored.
+          expr: |-
+            absent(subspy_last_success_timestamp_seconds)
+          for: 30m
+          labels:
+            severity: warning
