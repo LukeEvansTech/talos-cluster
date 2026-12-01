@@ -88,6 +88,17 @@ spec:
           http:
             port: *port
 
+    # /metrics carries the last successful scan; /health cannot see that.
+    serviceMonitor:
+      app:
+        serviceName: "{{ .Release.Name }}"
+        endpoints:
+          - port: http
+            scheme: http
+            path: /metrics
+            interval: 1m
+            scrapeTimeout: 10s
+
     route:
       app:
         hostnames:

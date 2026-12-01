@@ -1,0 +1,34 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: domainpulse
+  namespace: custom
+spec:
+  groups:
+    - name: domainpulse
+      rules:
+        # The scan runs nightly at 02:00, so 30h is one missed scan plus slack. The 12h wait covers
+        # a first install, when the metric is 0 until the first nightly scan ends.
+        - alert: DomainpulseNotScanning
+          annotations:
+            summary: >-
+              domainpulse has not completed a scan in over 30h, so its domain results are stale.
+            description: >-
+              The last successful domainpulse scan finished {{ $value | humanizeDuration }} ago.
+              Check kubectl -n custom logs deploy/domainpulse.
+          expr: |-
+            time() - domainpulse_last_success_timestamp_seconds > 108000
+          for: 12h
+          labels:
+            severity: warning
+        - alert: DomainpulseMetricsMissing
+          annotations:
+            summary: >-
+              domainpulse /metrics has not been scraped for 30m, so its scans are unmonitored.
+          expr: |-
+            absent(domainpulse_last_success_timestamp_seconds)
+          for: 30m
+          labels:
+            severity: warning
