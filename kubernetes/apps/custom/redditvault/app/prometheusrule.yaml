@@ -4,30 +4,47 @@ apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
   name: redditvault
+  namespace: custom
 spec:
   groups:
     - name: redditvault
       rules:
-        # Age of the last success, same shape as GickupBackupStale: catches a suspended or unscheduled
-        # CronJob too, and the creation-time fallback alerts if a run has never succeeded.
+        # The sync runs daily at 05:30 inside the app, so 30h is one missed sync plus slack. The
+        # metric is 0 until the first sync ends, which has its own rule below.
         - alert: RedditVaultSyncStale
           annotations:
             summary: >-
-              The redditvault-sync CronJob (custom/redditvault-sync) has not
-              succeeded in over 24h - new Reddit saves are not reaching RedditVault.
+              redditvault has not completed a sync in over 30h, so new Reddit saves are not
+              reaching it.
             description: >-
-              No successful daily sync in over 24h. A 409 "Sync already in
-              progress" means the app's sync flag stuck after an interrupted run;
-              a 401 means the API key in the ExternalSecret no longer matches.
-              Check the latest redditvault-sync Job's logs, fix the cause, then
-              trigger a run with
-              kubectl -n custom create job --from=cronjob/redditvault-sync.
+              The last successful redditvault sync finished {{ $value | humanizeDuration }} ago.
+              Its home page shows the failed sync's error; a token error means Reddit needs
+              reconnecting there. Or check kubectl -n custom logs deploy/redditvault.
           expr: |-
-            time() - (
-              kube_cronjob_status_last_successful_time{namespace="custom", cronjob="redditvault-sync"}
-              or
-              kube_cronjob_created{namespace="custom", cronjob="redditvault-sync"}
-            ) > 86400
-          for: 2h
+            (time() - redditvault_last_success_timestamp_seconds > 108000)
+            and (redditvault_last_success_timestamp_seconds > 0)
+          for: 1h
+          labels:
+            severity: warning
+        # A first install, or one where Reddit is not yet connected, has a day to sync once.
+        - alert: RedditVaultSyncStale
+          annotations:
+            summary: >-
+              redditvault has never completed a sync, more than 26h after it started reporting.
+            description: >-
+              Open its home page and connect Reddit, or check kubectl -n custom logs
+              deploy/redditvault.
+          expr: |-
+            redditvault_last_success_timestamp_seconds == 0
+          for: 26h
+          labels:
+            severity: warning
+        - alert: RedditVaultMetricsMissing
+          annotations:
+            summary: >-
+              redditvault /metrics has not been scraped for 30m, so its syncs are unmonitored.
+          expr: |-
+            absent(redditvault_last_success_timestamp_seconds)
+          for: 30m
           labels:
             severity: warning
