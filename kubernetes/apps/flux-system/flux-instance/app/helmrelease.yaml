@@ -15,6 +15,7 @@ spec:
         artifact: oci://ghcr.io/controlplaneio-fluxcd/flux-operator-manifests:v0.64.0
       cluster:
         networkPolicy: false
+        size: medium
       components:
         - source-controller
         - kustomize-controller
@@ -28,17 +29,7 @@ spec:
         interval: 1h
       kustomize:
         patches:
-          - patch: |-
-              - op: add
-                path: /spec/template/spec/containers/0/args/-
-                value: --concurrent=10
-              - op: add
-                path: /spec/template/spec/containers/0/args/-
-                value: --requeue-dependency=5s
-            target:
-              kind: Deployment
-              name: (kustomize-controller|helm-controller|source-controller)
-          - # `cpu: null` strips the upstream limits.cpu: 1000m; a strategic merge only overrides
+          - # `cpu: null` strips the preset's limits.cpu: 2000m; a strategic merge only overrides
             # keys it names, so a memory-only limit left that cap live and CFS-throttled this
             # controller in 83% of periods at --concurrent=20. The other three controllers below
             # repeat this same fix.
@@ -138,7 +129,8 @@ spec:
             target:
               kind: Deployment
               name: kustomize-controller
-          - patch: |-
+          - # Smaller than the medium preset's 50-chart cache, which this source-controller's 1Gi limit has to hold.
+            patch: |-
               - op: add
                 path: /spec/template/spec/containers/0/args/-
                 value: --helm-cache-max-size=10
