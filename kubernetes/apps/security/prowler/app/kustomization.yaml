@@ -9,5 +9,4 @@ resources:
   - ./helmrelease-beat.yaml
   - ./helmrelease-ui.yaml
   - ./httproute.yaml
-  - ./ocirepository.yaml
   - ./rbac.yaml

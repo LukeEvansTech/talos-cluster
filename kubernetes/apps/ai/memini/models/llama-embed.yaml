@@ -17,9 +17,12 @@ kind: HelmRelease
 metadata:
   name: llama-embed
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: memini-models
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.3.0
   interval: 1h
   values:
     controllers:

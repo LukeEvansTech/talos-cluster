@@ -6,7 +6,6 @@ kind: Kustomization
 # than inheriting the Flux target.
 namespace: volsync-system
 resources:
-  - ./ocirepository.yaml
   - ./rbac.yaml
   - ./helmrelease.yaml
   - ./prometheusrule.yaml

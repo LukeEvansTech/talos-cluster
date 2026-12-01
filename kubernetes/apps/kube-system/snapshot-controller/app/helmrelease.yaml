@@ -6,9 +6,12 @@ metadata:
   name: snapshot-controller
 spec:
   interval: 1h
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: snapshot-controller
+    spec:
+      url: oci://ghcr.io/home-operations/charts/snapshot-controller
+      ref:
+        tag: 0.1.3
   # This chart ships CRDs in crds/; the root Kustomization's CreateReplace patch keeps them
   # current on every install and upgrade. See docs/docs/apps/snapshot-controller.md.
   values:

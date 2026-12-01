@@ -6,9 +6,12 @@ metadata:
   name: opnsense-dns
 spec:
   interval: 1h
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: opnsense-dns
+    spec:
+      url: oci://ghcr.io/home-operations/charts-mirror/external-dns
+      ref:
+        tag: 1.24.0
   values:
     fullnameOverride: opnsense-dns
     resources:

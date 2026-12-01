@@ -78,6 +78,14 @@ class Renames(unittest.TestCase):
 
         self.assertEqual(len(check.renames(with_ref(ONE_ROUTE), with_ref(TWO_ROUTES), at)), 1)
 
+        def inline(text: str, url: str) -> str:
+            return text.replace(
+                "spec:\n", f"spec:\n  chart:\n    kind: OCIRepository\n    spec:\n      url: {url}\n", 1
+            )
+
+        self.assertEqual(len(check.renames(inline(ONE_ROUTE, at["garage"]), inline(TWO_ROUTES, at["garage"]), {})), 1)
+        self.assertEqual(check.renames(inline(ONE_ROUTE, other["garage"]), inline(TWO_ROUTES, other["garage"]), {}), [])
+
     def test_fullname_override_change_is_a_rename(self) -> None:
         base = hr("    fullnameOverride: old\n" + ONE_ROUTE.split("values:\n")[1])
         head = hr("    fullnameOverride: new\n" + ONE_ROUTE.split("values:\n")[1])

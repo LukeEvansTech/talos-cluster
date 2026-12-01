@@ -6,9 +6,12 @@ metadata:
   name: dra-driver-nvidia-gpu
 spec:
   interval: 1h
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: dra-driver-nvidia-gpu
+    spec:
+      url: oci://registry.k8s.io/dra-driver-nvidia/charts/dra-driver-nvidia-gpu
+      ref:
+        tag: 0.5.1
   values:
     # Why the standalone chart exists at all; see docs/docs/migrations/gpu-time-slicing-to-dra.md.
     nvidiaDriverRoot: /usr/local

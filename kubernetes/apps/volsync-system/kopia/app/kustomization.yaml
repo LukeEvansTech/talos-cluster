@@ -6,6 +6,5 @@ resources:
   - ./externalsecret.yaml
   - ./gatus.yaml
   - ./helmrelease.yaml
-  - ./ocirepository.yaml
   - ./prometheusrule.yaml
   - ./servicemonitor.yaml

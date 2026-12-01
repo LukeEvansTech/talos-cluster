@@ -8,7 +8,6 @@ resources:
   - ./configmap-brother-printer.yaml
   - ./configmap-apc-pdu.yaml
   - ./configmap-mikrotik.yaml
-  - ./ocirepository.yaml
   - ./helmrelease.yaml
   - ./grafanadashboard.yaml
   - ./grafanadashboard-printers.yaml

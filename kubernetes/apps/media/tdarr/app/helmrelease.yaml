@@ -9,9 +9,12 @@ spec:
   # 15m avoids upgrade thrash: tdarr's ~2.7GB of images can outrun helm-controller's 5m
   # default wait and trip a remediation rollback loop (#2737).
   timeout: 15m
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: tdarr
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.3.0
   values:
     controllers:
       tdarr:

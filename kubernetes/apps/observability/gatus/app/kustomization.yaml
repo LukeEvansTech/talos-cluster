@@ -5,7 +5,6 @@ kind: Kustomization
 resources:
   - ./externalsecret.yaml
   - ./grafanadashboard.yaml
-  - ./ocirepository.yaml
   - ./helmrelease.yaml
   - ./prometheusrule.yaml
   # Not the whole volsync component: its pvc.yaml would collide with the PVC the

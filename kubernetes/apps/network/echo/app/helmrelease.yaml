@@ -6,9 +6,12 @@ metadata:
   name: echo
 spec:
   interval: 1h
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: echo
+    spec:
+      url: oci://ghcr.io/home-operations/charts/echo
+      ref:
+        tag: 0.2.7
   values:
     replicaCount: 2
     config:

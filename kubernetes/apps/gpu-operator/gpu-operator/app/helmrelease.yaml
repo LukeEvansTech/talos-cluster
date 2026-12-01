@@ -6,9 +6,12 @@ metadata:
   name: gpu-operator
 spec:
   interval: 1h
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: gpu-operator
+    spec:
+      url: oci://ghcr.io/home-operations/charts-mirror/nvidia-gpu-operator
+      ref:
+        tag: 26.7.3
   values:
     driver:
       enabled: false

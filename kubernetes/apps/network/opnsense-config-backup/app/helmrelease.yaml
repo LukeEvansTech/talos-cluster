@@ -6,9 +6,12 @@ metadata:
   name: opnsense-config-backup
 spec:
   interval: 1h
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: opnsense-config-backup
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.3.0
   values:
     controllers:
       opnsense-config-backup: &backup

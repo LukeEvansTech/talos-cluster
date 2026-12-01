@@ -57,7 +57,6 @@ ALLOWLIST: dict[str, str] = {
     f"{_LOUPE_RUNNER}loupe/externalsecret.yaml::loupe": _LOUPE_REASON,
     f"{_LOUPE_RUNNER}loupe/helmrelease.yaml::loupe": _LOUPE_REASON,
     f"{_LOUPE_RUNNER}loupe/kustomization.yaml::loupe": _LOUPE_REASON,
-    f"{_LOUPE_RUNNER}loupe/ocirepository.yaml::loupe": _LOUPE_REASON,
 }
 
 

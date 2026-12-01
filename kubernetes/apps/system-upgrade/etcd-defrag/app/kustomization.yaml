@@ -5,6 +5,5 @@ kind: Kustomization
 resources:
   - ./configmap.yaml
   - ./helmrelease.yaml
-  - ./ocirepository.yaml
   - ./talosserviceaccount.yaml
   - ./prometheusrule.yaml

@@ -6,9 +6,12 @@ metadata:
   name: llmkube
 spec:
   interval: 1h
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: llmkube
+    spec:
+      url: oci://ghcr.io/defilantech/charts/llmkube
+      ref:
+        tag: 0.10.19
   install:
     remediation:
       retries: 3

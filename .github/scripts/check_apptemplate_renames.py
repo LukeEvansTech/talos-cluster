@@ -137,12 +137,15 @@ def renames(base_text: str, head_text: str, chart_urls: dict[str, str] | None = 
 
 
 def is_app_template(doc: dict, chart_urls: dict[str, str]) -> bool:
-    """True when the HelmRelease's chart is app-template, by chartRef or by chart name."""
+    """True when the HelmRelease's chart is app-template, by chartRef, inline OCI URL or chart name."""
     spec = doc.get("spec") or {}
     ref = spec.get("chartRef") or {}
     if ref.get("kind") == "OCIRepository":
         return "app-template" in chart_urls.get(ref.get("name", ""), "")
-    return ((spec.get("chart") or {}).get("spec") or {}).get("chart") == "app-template"
+    chart = spec.get("chart") or {}
+    if chart.get("kind") == "OCIRepository":
+        return "app-template" in (chart.get("spec") or {}).get("url", "")
+    return (chart.get("spec") or {}).get("chart") == "app-template"
 
 
 def _chart_urls(directory: pathlib.Path) -> dict[str, str]:

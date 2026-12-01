@@ -7,9 +7,12 @@ metadata:
 spec:
   interval: 1h
   timeout: 15m
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: rook-ceph-cluster
+    spec:
+      url: oci://ghcr.io/rook/rook-ceph-cluster
+      ref:
+        tag: 1.21.3
   values:
     # No cephImage pin: the chart governs the Ceph version, and a bump can move it silently
     # (v1.20.4 shipped v20.2.2, v1.20.6 ships v20.2.4). No Renovate manager tracks an inline

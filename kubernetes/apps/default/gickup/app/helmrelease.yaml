@@ -6,9 +6,12 @@ metadata:
   name: gickup
 spec:
   interval: 1h
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: gickup
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.3.0
   values:
     controllers:
       # Registers GitHub repos/stars as Forgejo pull mirrors; Forgejo syncs on its own 24h timer.

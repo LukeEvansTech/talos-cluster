@@ -8,9 +8,17 @@ metadata:
   name: gatus
 spec:
   interval: 1h
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: gatus
+    spec:
+      url: oci://ghcr.io/home-operations/charts/gatus-sidecar
+      ref:
+        tag: 0.6.1
+      verify:
+        provider: cosign
+        matchOIDCIdentity:
+          - issuer: ^https://token\.actions\.githubusercontent\.com$
+            subject: ^https://github\.com/home-operations/gatus\-sidecar/\.github/workflows/release\.yaml@refs/tags/.+$
   values:
     # Avoids gatus-gatus-sidecar: the naming helper only collapses when the release
     # name contains the chart name.

@@ -11,10 +11,9 @@ Scaffold a new application for this repository's **single-cluster** Flux layout.
 
 - App manifests live in `kubernetes/apps/<namespace>/<app>/`: a Flux entrypoint `ks.yaml` plus the
   rendered resources under `app/`.
-- Each app-template app has its **own** `app/ocirepository.yaml` pointing at
-  `oci://ghcr.io/bjw-s-labs/helm/app-template`; the HelmRelease references it via
-  `spec.chartRef.kind: OCIRepository`, `name: <app>` (the app's own name). There is **no** shared
-  `app-template` OCIRepository. Do not create one, and do not use `chartRef.name: app-template`.
+- The chart source is inline in the HelmRelease: `spec.chart.kind: OCIRepository` with
+  `spec.chart.spec.url: oci://ghcr.io/bjw-s-labs/helm/app-template` and `ref.tag`. Flux creates the
+  source itself (named `<namespace>-<app>`), so there is no `ocirepository.yaml` and no `chartRef`.
 - The app is registered (alphabetically) in `kubernetes/apps/<namespace>/kustomization.yaml`.
 - Secrets use `external-secrets` with the `onepassword-connect` `ClusterSecretStore` (reads the
   `Talos` 1Password vault). ES-using apps `dependsOn` `onepassword-connect`.
@@ -34,7 +33,7 @@ Ask the user for the following (in Claude Code, use the **AskUserQuestion** tool
 2. Namespace (existing dir under `kubernetes/apps/`, e.g. `default`, `media`, `downloads`, `observability`)
 3. Image repository
 4. Image tag
-5. app-template chart version for `ocirepository.yaml` `ref.tag`
+5. app-template chart version for the HelmRelease `spec.chart.spec.ref.tag`
 6. Primary service port
 7. Whether the app needs an `ExternalSecret`
 8. Whether the app needs persistence (PVC `existingClaim`, `emptyDir`, NFS, …)
@@ -53,8 +52,8 @@ Before generating files:
 
 ### Step 3: Create the app directory
 
-Create `kubernetes/apps/<namespace>/<app>/` with `ks.yaml`, `app/kustomization.yaml`,
-`app/ocirepository.yaml`, `app/helmrelease.yaml`. Add `app/externalsecret.yaml` only if secrets are
+Create `kubernetes/apps/<namespace>/<app>/` with `ks.yaml`, `app/kustomization.yaml` and
+`app/helmrelease.yaml`. Add `app/externalsecret.yaml` only if secrets are
 needed. Prefer the inline `route:` value over a standalone `app/httproute.yaml` (the latter is the
 rarer case, e.g. catch-all routes).
 
@@ -126,33 +125,14 @@ and list `icons/<app>.svg` under the `homepage-icons` generator's `files` in
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - ./ocirepository.yaml
   - ./helmrelease.yaml
 ```
 
 Add `./externalsecret.yaml` and/or `./httproute.yaml` lines only when those files exist.
 
-### Step 6: Generate `app/ocirepository.yaml`
+### Step 6: Generate `app/helmrelease.yaml`
 
-```text
----
-apiVersion: source.toolkit.fluxcd.io/v1
-kind: OCIRepository
-metadata:
-  name: <app>
-spec:
-  interval: 1h
-  layerSelector:
-    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
-    operation: copy
-  ref:
-    tag: <chart-version>
-  url: oci://ghcr.io/bjw-s-labs/helm/app-template
-```
-
-### Step 7: Generate `app/helmrelease.yaml`
-
-`spec` order is `interval` → `chartRef` → (`dependsOn`) → `values` (this repository omits `install`/`upgrade`
+`spec` order is `interval` → `chart` → (`dependsOn`) → `values` (this repository omits `install`/`upgrade`
 on most HRs, because the root kustomization injects those defaults):
 
 ```text
@@ -164,9 +144,12 @@ metadata:
   name: <app>
 spec:
   interval: 1h
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: <app>
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: <chart-version>
   values:
     controllers:
       <app>:
@@ -223,7 +206,7 @@ public). For GPU workloads, set `runtimeClassName: nvidia` under the controller'
 The route is auto-monitored by the gatus-sidecar (no component needed). To opt out, annotate the
 route: `route.app.annotations` → `gatus.home-operations.com/enabled: "false"`.
 
-### Step 8: Generate `app/externalsecret.yaml` (only if needed)
+### Step 7: Generate `app/externalsecret.yaml` (only if needed)
 
 ```text
 ---
@@ -249,16 +232,16 @@ Mirror the templated `target.template.data` keys from a similar existing app rat
 generic template. The 1Password item must live in the `Talos` vault. Create it as a `Login` with
 the app URL when people sign in through a browser (see AGENTS.md, Provisioning a new app).
 
-### Step 9: Register the app in the namespace kustomization
+### Step 8: Register the app in the namespace kustomization
 
 Add the app's `ks.yaml` to `kubernetes/apps/<namespace>/kustomization.yaml` `resources`, keeping the
 list alphabetical. Match the exact reference style used by neighbours (e.g. `./<app>/ks.yaml`).
 
-### Step 10: Verify
+### Step 9: Verify
 
 1. `kubernetes/apps/<namespace>/<app>/` contains `ks.yaml` and `app/` with the expected files.
 2. The namespace `kustomization.yaml` references the new app.
-3. The HelmRelease `chartRef` points at the per-app `OCIRepository`, not a shared `app-template`.
+3. The HelmRelease has an inline `spec.chart` (`kind: OCIRepository`), not a `chartRef`.
 4. No plain-text secrets, LAN IPs, or internal hostnames were introduced.
 5. Render and validate with flate (just wrappers add `--allow-missing-kinds Secret,ConfigMap`):
 
@@ -269,6 +252,6 @@ list alphabetical. Match the exact reference style used by neighbours (e.g. `./<
 
 ## Notes
 
-- Do **not** create a shared `app-template` OCIRepository; each app gets its own `app/ocirepository.yaml`.
+- Do **not** create an `OCIRepository` file or a `chartRef`; the chart source is inline in the HelmRelease.
 - Prefer minimal scaffolding that matches existing apps in the same namespace.
 - If the workload is not a good fit for `app-template`, stop and ask the user before continuing.

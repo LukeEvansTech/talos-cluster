@@ -6,9 +6,17 @@ metadata:
   name: miroir
 spec:
   interval: 1h
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: miroir
+    spec:
+      url: oci://ghcr.io/home-operations/charts/miroir
+      ref:
+        tag: 0.12.15
+      verify:
+        provider: cosign
+        matchOIDCIdentity:
+          - issuer: ^https://token\.actions\.githubusercontent\.com$
+            subject: ^https://github\.com/home-operations/miroir/\.github/workflows/release\.yaml@refs/tags/.+$
   values:
     # Warm-standby controller; leader election auto-enables above 1 replica.
     replicaCount: 2

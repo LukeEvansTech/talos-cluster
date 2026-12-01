@@ -6,9 +6,12 @@ metadata:
   name: curatortv
 spec:
   interval: 1h
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: curatortv
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.3.0
   values:
     controllers:
       # Assesses the Sonarr library and writes cleanup-plan/plan.json; never deletes

@@ -6,9 +6,12 @@ metadata:
   name: shelly-operator
 spec:
   interval: 1h
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: shelly-operator
+    spec:
+      url: oci://ghcr.io/lukeevanstech/charts/shelly-operator
+      ref:
+        tag: 0.7.1
   # helm-controller skips CRD upgrades by default; CreateReplace applies new CRD fields on a bump.
   install:
     crds: CreateReplace

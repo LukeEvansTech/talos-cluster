@@ -6,9 +6,12 @@ metadata:
   name: watchstate
 spec:
   interval: 1h
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: watchstate
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.3.0
   values:
     controllers:
       watchstate:
