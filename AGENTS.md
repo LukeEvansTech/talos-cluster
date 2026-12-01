@@ -43,8 +43,7 @@ kubernetes/
 │       └── <app>/
 │           ├── ks.yaml          # Flux Kustomization (entry point)
 │           └── app/
-│               ├── ocirepository.yaml   # Per-app chart source (OCI; preferred)
-│               ├── helmrelease.yaml
+│               ├── helmrelease.yaml     # chart source inline (spec.chart, kind OCIRepository)
 │               ├── externalsecret.yaml  # optional
 │               ├── httproute.yaml       # optional (inline route: in HR values is preferred)
 │               └── kustomization.yaml
@@ -90,13 +89,13 @@ Every app follows the same shape. The `ks.yaml` is the Flux entry point and uses
 
 Inside `app/`:
 
-- **Chart source is per-app.** Each app-template app has its own `app/ocirepository.yaml` pointing at
-  `oci://ghcr.io/bjw-s-labs/helm/app-template`; the HelmRelease references it via
-  `spec.chartRef.kind: OCIRepository`, `name: <app>`. There is **no** shared `app-template`
-  OCIRepository. Non-app-template charts may use a `HelmRepository` source instead.
-- **HelmRelease `spec` order** is `interval` → `chartRef` → `dependsOn` → `values`. This repository
-  orders `interval` before `chartRef`; most HRs omit `install`/`upgrade` and inherit them from the
-  root Kustomization.
+- **The chart source is inline in the HelmRelease**: `spec.chart.kind: OCIRepository` with
+  `spec.chart.spec.url` and `ref.tag` (app-template is `oci://ghcr.io/bjw-s-labs/helm/app-template`).
+  Flux creates the source as `<namespace>-<release>`, so a chart bump and the values it needs land
+  in one file. There is no `ocirepository.yaml` and no `chartRef`. A chart published only to an
+  HTTP Helm repository (`coder`) uses `spec.chart.spec.sourceRef` to a `HelmRepository` instead.
+- **HelmRelease `spec` order** is `interval` → `chart` → `dependsOn` → `values`. Most HRs omit
+  `install`/`upgrade` and inherit them from the root Kustomization.
 - **Routing** is usually an inline `route:` in HR values on the `envoy-internal` / `envoy-external`
   listeners (namespace `network`); a standalone `httproute.yaml` is the rarer case. Hosts are
   `${APP}.${SECRET_DOMAIN}`, one hostname per route, whichever gateway it attaches to. Do not add a

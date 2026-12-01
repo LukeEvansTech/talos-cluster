@@ -6,9 +6,12 @@ metadata:
   name: cert-manager
 spec:
   interval: 1h
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: cert-manager
+    spec:
+      url: oci://quay.io/jetstack/charts/cert-manager
+      ref:
+        tag: v1.21.3
   values:
     extraArgs:
       - --dns01-recursive-nameservers=1.1.1.1:53,8.8.8.8:53

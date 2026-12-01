@@ -8,9 +8,12 @@ spec:
   interval: 1h
   # 2.5.1 bundles a ~500 MB basemap, so a cold pull can outlast the default 5m.
   timeout: 15m
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: tracearr
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.3.0
   dependsOn:
     - name: rook-ceph-cluster
       namespace: rook-ceph

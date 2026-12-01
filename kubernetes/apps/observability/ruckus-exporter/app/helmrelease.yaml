@@ -6,9 +6,12 @@ metadata:
   name: &app ruckus-exporter
 spec:
   interval: 1h
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: ruckus-exporter
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.3.0
   values:
     # The exporter serves one controller per process, so each site gets its own controller.
     controllers:

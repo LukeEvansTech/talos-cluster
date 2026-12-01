@@ -9,9 +9,12 @@ spec:
   # Gluetun's tunnel handshake lands inside the install/upgrade window, so the
   # helm 5m default can expire mid-connect and start a rollback/upgrade thrash.
   timeout: 10m
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: dispatcharr
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.3.0
   values:
     controllers:
       dispatcharr:

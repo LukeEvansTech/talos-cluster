@@ -6,9 +6,12 @@ metadata:
   name: fstrim
 spec:
   interval: 1h
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: fstrim
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.3.0
   values:
     controllers:
       # Kept beside Talos 1.14's FilesystemTrimConfig, which only trims Talos's own volumes.

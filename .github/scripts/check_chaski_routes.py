@@ -61,9 +61,9 @@ def _validate(image: str, work: pathlib.Path, env: list[str], extra: list[str]) 
 
 def main() -> int:
     """Check fixture coverage, then each fixture's verdict; return 1 on any failure."""
-    tag = _load(APP / "ocirepository.yaml")["spec"]["ref"]["tag"]
-    image = f"{IMAGE}:{tag}"
-    config = _load(APP / "helmrelease.yaml")["spec"]["values"]["config"]
+    release = _load(APP / "helmrelease.yaml")["spec"]
+    image = f"{IMAGE}:{release['chart']['spec']['ref']['tag']}"
+    config = release["values"]["config"]
     dumped = yaml.safe_dump(config, sort_keys=False)
     env = sorted(set(re.findall(r'env "([A-Z0-9_]+)"', dumped)))
     gated = sorted(name for name, route in config["routes"].items() if "whenExpr" in route)

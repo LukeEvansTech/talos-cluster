@@ -6,9 +6,12 @@ metadata:
   name: domainwatchdog
 spec:
   interval: 1h
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: domainwatchdog
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.3.0
   values:
     controllers:
       domainwatchdog:

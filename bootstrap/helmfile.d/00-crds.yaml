@@ -2,7 +2,7 @@
 # yaml-language-server: $schema=https://json.schemastore.org/helmfile
 
 # CRDs install out-of-band, not via `helmfile apply`/`sync`, so apps skip a dependsOn edge.
-# Renovate's helmfile manager keeps each version pin in step with the app's ocirepository.yaml.
+# Renovate's helmfile manager keeps each version pin in step with the app's HelmRelease chart tag.
 
 helmDefaults:
   args:

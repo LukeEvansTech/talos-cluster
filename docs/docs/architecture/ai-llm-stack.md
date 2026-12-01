@@ -327,7 +327,7 @@ share) after any context change.
 ## MCP tools (ToolHive)
 
 Layer 2 runs the [StackLok ToolHive](https://github.com/stacklok/toolhive) operator (separate
-CRDs + operator charts, see `toolhive/app/ocirepository.yaml` for the current pin) in `ai`, an
+CRDs + operator charts, see `toolhive/app/helmrelease.yaml` for the current pin) in `ai`, an
 `MCPGroup` (`mcp-tools`), and these MCP servers, all wired into LiteLLM's `mcp_servers`:
 
 | Server    | Source                          | Access                                                  |

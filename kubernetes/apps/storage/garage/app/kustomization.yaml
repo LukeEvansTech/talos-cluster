@@ -9,6 +9,5 @@ resources:
   - ./sync-externalsecret.yaml
   - ./sync-cronjob.yaml
   - ./externalsecret.yaml
-  - ./ocirepository.yaml
   - ./helmrelease.yaml
   - ./prometheusrule.yaml

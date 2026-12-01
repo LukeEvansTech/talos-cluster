@@ -168,11 +168,11 @@ landed); a new
 `ceph-block` PVC binds and mounts; VolSync source snapshots reach `READYTOUSE=true`; both
 `ReplicationSource` movers for one app complete.
 
-**Rollback caveats:** for a Rook bump, re-pin `ref.tag` on the two Rook OCIRepositories (operator
-and cluster, together), which also takes the CSI operator and its default cephcsi back; for a
-`ceph-csi-drivers` bump, re-pin `csi-drivers/ocirepository.yaml`,
-then restart `ceph-csi-controller-manager` so the plugins actually roll back. Never revert the
-HelmRelease files themselves. A Ceph major does not roll back with the chart. Crossing the v1.20
+**Rollback caveats:** for a Rook bump, re-pin `spec.chart.spec.ref.tag` in the two Rook
+HelmReleases (operator and cluster, together), which also takes the CSI operator and its default
+cephcsi back; for a `ceph-csi-drivers` bump, re-pin the tag in the `csi-drivers` HelmRelease,
+then restart `ceph-csi-controller-manager` so the plugins actually roll back. Re-pin only the tag;
+never revert the rest of those HelmReleases. A Ceph major does not roll back with the chart. Crossing the v1.20
 CSI split in either direction needs the drivers chart present and Ready first.
 
 ## Flux (operator and instance)

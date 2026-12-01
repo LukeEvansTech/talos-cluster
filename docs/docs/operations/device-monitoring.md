@@ -159,7 +159,7 @@ add an env var to `opnsense-exporter/app/helmrelease.yaml`, e.g.
 
 Add an entry under `serviceMonitor.params` in
 `snmp-exporter/app/helmrelease.yaml` (the chart's 9.x line reads targets there,
-**not** a top-level `params`; see `app/ocirepository.yaml` for the current pin):
+**not** a top-level `params`; see `app/helmrelease.yaml` for the current pin):
 
 ```yaml
 - name: <short-name>

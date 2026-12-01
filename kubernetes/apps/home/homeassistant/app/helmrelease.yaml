@@ -8,9 +8,12 @@ spec:
   interval: 1h
   # HA cold-boots in 4-6 minutes, and the readiness probe gates the Helm wait past the default 5m.
   timeout: 10m
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: homeassistant
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.3.0
   values:
     controllers:
       homeassistant:

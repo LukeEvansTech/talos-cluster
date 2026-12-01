@@ -6,7 +6,6 @@ kind: Kustomization
 # than inheriting the Flux target.
 namespace: custom
 resources:
-  - ./ocirepository.yaml
   - ./externalsecret.yaml
   - ./helmrelease.yaml
   - ./prometheusrule.yaml

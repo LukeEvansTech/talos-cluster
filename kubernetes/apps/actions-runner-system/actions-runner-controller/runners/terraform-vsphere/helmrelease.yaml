@@ -5,9 +5,12 @@ kind: HelmRelease
 metadata:
   name: &name terraform-vsphere-runner
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: gha-runner-scale-set-terraform-vsphere
+    spec:
+      url: oci://ghcr.io/actions/actions-runner-controller-charts/gha-runner-scale-set
+      ref:
+        tag: 0.15.1
   interval: 1h
   values:
     fullnameOverride: *name

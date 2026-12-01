@@ -5,7 +5,6 @@ kind: Kustomization
 resources:
   - ./externalsecret.yaml
   - ./pvc.yaml
-  - ./ocirepository.yaml
   - ./helmrelease.yaml
   - ./prometheusrule.yaml
   # Backups only, not the full volsync component: its pvc.yaml would provision the PVC from a

@@ -5,9 +5,17 @@ kind: HelmRelease
 metadata:
   name: chaski
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: chaski
+    spec:
+      url: oci://ghcr.io/home-operations/charts/chaski
+      ref:
+        tag: 0.5.5
+      verify:
+        provider: cosign
+        matchOIDCIdentity:
+          - issuer: ^https://token\.actions\.githubusercontent\.com$
+            subject: ^https://github\.com/home-operations/chaski/\.github/workflows/release\.yaml@refs/tags/.+$
   interval: 1h
   values:
     replicaCount: 2

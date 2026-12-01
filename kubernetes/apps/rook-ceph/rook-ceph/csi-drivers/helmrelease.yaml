@@ -6,9 +6,12 @@ metadata:
   name: ceph-csi-drivers
 spec:
   interval: 1h
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: ceph-csi-drivers
+    spec:
+      url: oci://ghcr.io/home-operations/charts-mirror/ceph-csi-drivers
+      ref:
+        tag: 1.1.0
   values:
     # Rook v1.20 split CSI driver deployment into this ceph-csi-operator-managed chart. RBD
     # (ceph-block) and CephFS (ceph-filesystem) are enabled; NFS/NVMeoF are not. The kernel CephFS

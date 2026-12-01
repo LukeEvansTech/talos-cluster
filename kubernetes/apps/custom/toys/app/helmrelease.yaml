@@ -6,9 +6,12 @@ metadata:
   name: toys
 spec:
   interval: 1h
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: toys
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.3.0
   values:
     controllers:
       toys:

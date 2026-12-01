@@ -303,12 +303,12 @@
 
     // === Commit message shape ===
     {
-      // Only chart OCIRepositories live in files of this name, and the flux manager also extracts
-      // values images, so the file name is what tells a chart apart. Kept above the grouping rules
-      // so a grouped chart keeps its group topic.
+      // The flux manager also extracts values images from the same HelmRelease, so the depType is
+      // what tells a chart apart. Kept above the grouping rules so a grouped chart keeps its group topic.
       description: "Title OCI chart updates as charts instead of images",
       matchDatasources: ["docker"],
-      matchFileNames: ["**/ocirepository.yaml"],
+      matchManagers: ["flux"],
+      matchDepTypes: ["HelmChart"],
       semanticCommitScope: "helm",
       commitMessageTopic: "chart {{depName}}",
     },
@@ -630,7 +630,7 @@
       enabled: false,
     },
     {
-      // Flux OCIRepository has separate `tag:` and `digest:` fields; appending
+      // A Flux OCIRepository ref (inline in a HelmRelease) has separate `tag:` and `digest:` fields; appending
       // `@sha256:...` to `tag:` makes helm reject the chart ref with
       // `improper constraint` (or `unable to locate any tags` on ghcr).
       description: "Don't pin digests on Flux OCIRepository chart tags",
@@ -653,7 +653,7 @@
       // check → WORKER_FILE_UPDATE_FAILED aborts the ENTIRE combined
       // renovate/pin-dependencies branch ("Error updating branch: update
       // failure"; renovatebot/renovate#24942). The same charts' runtime twins
-      // in the per-app kubernetes ocirepository.yaml files are already exempt via the flux
+      // in the HelmReleases' inline chart sources are already exempt via the flux
       // rule above; bootstrap/helmfile.d/ is only the cold-start path.
       description: "Don't pin digests on Helmfile OCI chart releases (no digest field; crashes the pin branch)",
       matchManagers: ["helmfile"],

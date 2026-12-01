@@ -6,9 +6,12 @@ metadata:
   name: &app free-game-notifier
 spec:
   interval: 1h
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: free-game-notifier
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.3.0
   values:
     controllers:
       free-game-notifier:

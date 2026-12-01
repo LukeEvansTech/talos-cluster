@@ -13,7 +13,7 @@ This guide documents the implementation of Envoy Gateway v1.8.x in the Talos clu
 
 **Location:** `kubernetes/apps/network/envoy-gateway/`
 
-- **Chart:** `oci://mirror.gcr.io/envoyproxy/gateway-helm` v1.8.x (see `app/ocirepository.yaml` for the current pin)
+- **Chart:** `oci://mirror.gcr.io/envoyproxy/gateway-helm` v1.8.x (see `app/helmrelease.yaml` for the current pin)
 - **CRDs:** Installed via `just bootstrap crds` for GitOps compatibility
 - **Components:**
   - 1 Envoy Gateway controller pod

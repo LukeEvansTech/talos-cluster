@@ -6,9 +6,12 @@ metadata:
   name: &app headlamp
 spec:
   interval: 1h
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: headlamp
+    spec:
+      url: oci://ghcr.io/home-operations/charts-mirror/headlamp
+      ref:
+        tag: 0.46.0
   values:
     replicaCount: 1
 

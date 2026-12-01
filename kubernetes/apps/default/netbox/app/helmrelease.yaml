@@ -6,9 +6,12 @@ metadata:
   name: netbox
 spec:
   interval: 1h
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: netbox
+    spec:
+      url: oci://ghcr.io/netbox-community/netbox-chart/netbox
+      ref:
+        tag: 8.4.3
   install:
     remediation:
       retries: 3

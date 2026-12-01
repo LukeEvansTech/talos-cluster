@@ -35,10 +35,10 @@ Use the `add-app` skill to scaffold, or follow the shape by hand. Every app live
     HTTPRoutes, so there is no per-app `gatus/guarded` component anymore.)
   - Add `dependsOn` `onepassword-connect` in `external-secrets` if the app uses an ExternalSecret.
 - **Inside `app/`**:
-  - Add a **per-app `ocirepository.yaml`** pointing at `oci://ghcr.io/bjw-s-labs/helm/app-template`;
-    the HelmRelease references it via `spec.chartRef.kind: OCIRepository`, `name: <app>`. There is no
-    shared `app-template` source. Non-app-template charts may use a `HelmRepository` instead.
-  - Order the HelmRelease `spec` as `interval` → `chartRef` → `dependsOn` → `values`; most HRs omit
+  - Put the chart source inline in the HelmRelease: `spec.chart.kind: OCIRepository` with
+    `spec.chart.spec.url: oci://ghcr.io/bjw-s-labs/helm/app-template` and `ref.tag`. There is no
+    `ocirepository.yaml` and no `chartRef`.
+  - Order the HelmRelease `spec` as `interval` → `chart` → `dependsOn` → `values`; most HRs omit
     `install`/`upgrade` and inherit them from the root Kustomization.
   - Prefer an inline `route:` in the HelmRelease values on the `envoy-internal` / `envoy-external`
     listener (namespace `network`) over a standalone `httproute.yaml`. Hosts are

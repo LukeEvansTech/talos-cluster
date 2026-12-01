@@ -26,16 +26,16 @@ Within the `metadata` section, sort the items in this order:
 
 This section gives instructions specifically for HelmReleases based on the bjw-s `app-template` chart.
 
-In this repository, app-template apps do **not** share a single chart. Each app has its own `app/ocirepository.yaml` whose `url` ends in `bjw-s-labs/helm/app-template`, and the HelmRelease references it via `spec.chartRef.kind: OCIRepository` with `spec.chartRef.name: <app>` (the app's own name). Identify an app-template HelmRelease by that per-app `OCIRepository` source, **not** by a shared `chartRef.name: app-template`.
+In this repository, each HelmRelease carries its chart source inline: `spec.chart.kind: OCIRepository` with a `spec.chart.spec.url`. Identify an app-template HelmRelease by that `url` ending in `bjw-s-labs/helm/app-template`.
 
 ### Sorting rules
 
 Whenever there is an `enabled` field, it should be the first field within its section, unless a more specific rule below dictates otherwise.
 
-Within the `spec` section, sort the items in this order (this repository orders `interval` before `chartRef`):
+Within the `spec` section, sort the items in this order (this repository orders `interval` before `chart`):
 
 1. `interval`
-2. `chartRef`
+2. `chart`
 3. `dependsOn` (if present)
 4. `install` (if present)
 5. `upgrade` (if present)
@@ -94,14 +94,14 @@ Within `persistence.*`, sort keys in this order:
 
 Before sorting, verify the chart is app-template based:
 
-1. Check the app's `app/ocirepository.yaml` `url` ends in `bjw-s-labs/helm/app-template` (and the HelmRelease `spec.chartRef` points at that `OCIRepository`).
+1. Check the HelmRelease `spec.chart.spec.url` ends in `bjw-s-labs/helm/app-template`.
 2. If it is not app-template, do not apply these sorting rules.
 
 Decision tree for sorting HelmRelease fields:
 
 ```text
 At spec level?
-  -> interval, chartRef, dependsOn, install, upgrade, values
+  -> interval, chart, dependsOn, install, upgrade, values
 
 At spec.values level?
   -> defaultPodOptions first (if present), then alphabetical

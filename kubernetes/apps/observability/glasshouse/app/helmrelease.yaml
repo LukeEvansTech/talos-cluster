@@ -6,9 +6,12 @@ metadata:
   name: glasshouse
 spec:
   interval: 1h
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: glasshouse
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.3.0
   values:
     controllers:
       # Every 15 minutes so a TV gets its work soon after someone turns it on; it never

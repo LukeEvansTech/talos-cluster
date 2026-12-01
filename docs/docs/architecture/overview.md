@@ -34,8 +34,8 @@ Every app follows the same shape:
   `targetNamespace`, and lists any `components` (`volsync`, `alerts`, `homepage`) plus their
   `postBuild.substitute` values. (Gatus monitoring is automatic: the gatus-sidecar chart
   auto-discovers HTTPRoutes, so there is no per-app `gatus/guarded` component anymore.)
-- Inside `app/`: a per-app chart source (`ocirepository.yaml` pointing at the bjw-s `app-template`
-  for most apps), a `helmrelease.yaml`, an optional `externalsecret.yaml`, and usually an inline
+- Inside `app/`: a `helmrelease.yaml` carrying its chart source inline (the bjw-s `app-template`
+  for most apps), an optional `externalsecret.yaml`, and usually an inline
   `route:` in the HelmRelease values rather than a standalone `httproute.yaml`.
 
 ## Key conventions
