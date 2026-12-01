@@ -22,6 +22,8 @@ spec:
             limits:
               memory: 2Gi
       envoyService:
+        # Cilium LB IPAM serves the LoadBalancer IPs; nothing uses the NodePorts.
+        allocateLoadBalancerNodePorts: false
         externalTrafficPolicy: Cluster
   shutdown:
     drainTimeout: 180s

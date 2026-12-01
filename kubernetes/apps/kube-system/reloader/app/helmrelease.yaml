@@ -14,6 +14,8 @@ spec:
     reloader:
       # No enableHA: with a single replica, that only adds a lease to acquire before work starts.
       readOnlyRootFileSystem: true
+      # Patch a pod-template annotation rather than inject env vars into every container.
+      reloadStrategy: annotations
       podMonitor:
         enabled: true
         namespace: "{{ .Release.Namespace }}"
