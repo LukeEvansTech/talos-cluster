@@ -43,12 +43,12 @@ Every control-plane node's system and ephemeral disk encryption carries two key 
 If slot 0 ever does fail to unseal, slot 1 keeps the node bootable while you re-seal slot 0 against
 the new PCR 7 value:
 
-1. Edit `talos/talconfig.yaml` to remove the `tpm: {}` slot 0 key from the affected node's
-   `systemDiskEncryption` patch, keeping slot 1.
+1. Edit `talos/talconfig.yaml` to remove the `tpm: {}` slot 0 key from both the `STATE` and the
+   `EPHEMERAL` `VolumeConfig` patches of the affected node, keeping slot 1 in each.
 2. Run `just talos gen-config` to re-render `talos/clusterconfig/`. Editing `talconfig.yaml` alone
    changes nothing: `just talos apply-node` applies the already-rendered output, not the source file.
 3. `just talos apply-node <node>` and let it reboot.
-4. Restore the `tpm: {}` key in `talconfig.yaml`, run `just talos gen-config` again, and
+4. Restore the `tpm: {}` key in both documents, run `just talos gen-config` again, and
    `apply-node` once more to re-seal slot 0.
 
 **Never remove slot 1 without adding a replacement key first.** Applying a config that omits a key
@@ -62,4 +62,4 @@ file; it never touches a running node). A node with no working slot cannot be un
 - [KB-028](028-talos-upgrade-boots-old-version-loaderentrydefault.md#ruled-out): confirms the flash
   happened and that the TPM seal survived it
 - siderolabs/talos#7868 (no LUKS recovery-key mechanism upstream)
-- `talos/talconfig.yaml`, the `systemDiskEncryption` patch on each control-plane node
+- `talos/talconfig.yaml`, the `STATE` and `EPHEMERAL` `VolumeConfig` patches on each control-plane node
