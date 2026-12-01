@@ -19,7 +19,8 @@ data:
 
     Update: install Glasshouse's latest release when the installed release is at least
     UPDATE_EVERY_DAYS old and the latest one has been out UPDATE_SOAK_HOURS. The TV fetches
-    and installs it itself and keeps the previous version for rollback.
+    and installs it itself and keeps the previous version for rollback. GitHub is asked only
+    on the first run of each hour, and only once a TV is on: updates are weekly.
 
     Only failing to reach Bing or GitHub is reported; a TV's own failure never fails the job.
     Standard library only. DRY_RUN=1 prints what it would do and changes nothing.
@@ -71,10 +72,22 @@ data:
     bing_since = dt.datetime.strptime(bing[0]["fullstartdate"], "%Y%m%d%H%M").replace(tzinfo=dt.timezone.utc)
     images = None  # downloaded on first need
 
-    latest = get(GITHUB + "/latest", 30)
-    latest_ver = latest["tag_name"].lstrip("v")
-    latest_age = NOW - when(latest["published_at"])
+    CHECK_UPDATES = NOW.minute < 15
+    latest = None  # read from GitHub on first need
     published = {}
+
+    class GitHubError(Exception):
+        """Failing to reach GitHub fails the job; a TV's own failure does not."""
+
+    def latest_release():
+        global latest
+        if latest is None:
+            try:
+                rel = get(GITHUB + "/latest", 30)
+                latest = (rel["tag_name"].lstrip("v"), NOW - when(rel["published_at"]))
+            except (OSError, ValueError, KeyError) as e:
+                raise GitHubError(e) from e
+        return latest
 
     def release_age(ver):
         if ver not in published:
@@ -106,7 +119,10 @@ data:
             print(host, "wallpapers:", slot, title, "->", ok)
 
     def update(host, base):
+        if not CHECK_UPDATES:
+            return print(host, "update: checked on the first run of each hour")
         state = get(base + "/api/update")
+        latest_ver, latest_age = latest_release()
         have = str(state.get("installed") or "").split("+")[0]
         if not have or have == latest_ver:
             return print(host, "update: on", have or "?", "(latest", latest_ver + ")")
