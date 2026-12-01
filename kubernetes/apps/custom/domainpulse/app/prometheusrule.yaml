@@ -9,8 +9,8 @@ spec:
   groups:
     - name: domainpulse
       rules:
-        # The scan runs nightly at 02:00, so 30h is one missed scan plus slack. The 12h wait covers
-        # a first install, when the metric is 0 until the first nightly scan ends.
+        # The scan runs nightly at 02:00, so 30h is one missed scan plus slack. The metric is 0
+        # until the first scan ends, which has its own rule below.
         - alert: DomainpulseNotScanning
           annotations:
             summary: >-
@@ -19,8 +19,21 @@ spec:
               The last successful domainpulse scan finished {{ $value | humanizeDuration }} ago.
               Check kubectl -n custom logs deploy/domainpulse.
           expr: |-
-            time() - domainpulse_last_success_timestamp_seconds > 108000
-          for: 12h
+            (time() - domainpulse_last_success_timestamp_seconds > 108000)
+            and (domainpulse_last_success_timestamp_seconds > 0)
+          for: 1h
+          labels:
+            severity: warning
+        # A first install has up to a day before its first nightly scan is due.
+        - alert: DomainpulseNotScanning
+          annotations:
+            summary: >-
+              domainpulse has never completed a scan, more than 26h after it started reporting.
+            description: >-
+              Check kubectl -n custom logs deploy/domainpulse.
+          expr: |-
+            domainpulse_last_success_timestamp_seconds == 0
+          for: 26h
           labels:
             severity: warning
         - alert: DomainpulseMetricsMissing
