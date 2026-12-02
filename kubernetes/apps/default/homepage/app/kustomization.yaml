@@ -74,6 +74,7 @@ configMapGenerator:
       - icons/rackula.svg
       - icons/radarr.svg
       - icons/reclaimerr.svg
+      - icons/prwatch.svg
       - icons/reconcilable.svg
       - icons/redditvault.svg
       - icons/repowiki.svg

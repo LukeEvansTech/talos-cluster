@@ -18,6 +18,7 @@ resources:
   - ./domainpulse/ks.yaml
   - ./examprep/ks.yaml
   - ./lurcher/ks.yaml
+  - ./prwatch/ks.yaml
   - ./reconcilable/ks.yaml
   - ./redditvault/ks.yaml
   - ./sakuga/ks.yaml
