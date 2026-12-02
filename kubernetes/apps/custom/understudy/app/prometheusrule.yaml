@@ -26,24 +26,6 @@ spec:
           for: 30m
           labels:
             severity: warning
-        # Reading can succeed while every draft fails (the model refuses the key, say), and the
-        # alert above cannot see that. A question is counted as failed after three attempts; with
-        # no sample a day ago, every failure counts as new. The count is taken across pods, so a
-        # new pod carrying the same stored count is not a rise.
-        - alert: UnderstudyDraftingFailing
-          annotations:
-            summary: >-
-              understudy gave up drafting {{ $value }} questions in the last day.
-            description: >-
-              Each was tried three times. Open one from the Drafts page for its error, or
-              kubectl -n custom logs deploy/understudy.
-          expr: |-
-            max(understudy_answers{status="failed"})
-              - (max(understudy_answers{status="failed"} offset 1d) or vector(0))
-              >= 3
-          for: 15m
-          labels:
-            severity: warning
         - alert: UnderstudyMetricsMissing
           annotations:
             summary: >-
