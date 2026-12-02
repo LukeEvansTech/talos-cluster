@@ -21,11 +21,13 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/domainpulse
-              tag: 1.3.0@sha256:4c90f0a954b12bc67da160a2b6ccbf36481ae0d9bd151af46547101d5709a570
+              tag: 1.4.0@sha256:4b4841c01f38c2289fb3cc29113f10335caf0b3878c401ca396bdc64ecd073ca
             env:
               TZ: ${TIMEZONE}
               DEBUG: "false"
               DATABASE_URL: "sqlite:///./data/domainpulse.db"
+              # The app has no sign-in of its own from 1.4.0: it answers pages only under this name.
+              DOMAINPULSE_ALLOWED_HOSTS: "{{ .Release.Name }}.${SECRET_DOMAIN}"
               SCAN_WORKERS: "10"
               SCAN_SCHEDULE_HOUR: "2"
               SCAN_SCHEDULE_MINUTE: "0"
