@@ -26,6 +26,8 @@ spec:
               TZ: ${TIMEZONE}
               DEBUG: "false"
               DATABASE_URL: "sqlite:///./data/domainpulse.db"
+              # The app has no sign-in of its own from 1.4.0: it answers pages only under this name.
+              DOMAINPULSE_ALLOWED_HOSTS: "{{ .Release.Name }}.${SECRET_DOMAIN}"
               SCAN_WORKERS: "10"
               SCAN_SCHEDULE_HOUR: "2"
               SCAN_SCHEDULE_MINUTE: "0"
