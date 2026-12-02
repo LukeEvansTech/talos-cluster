@@ -11,6 +11,7 @@ spec:
       app.kubernetes.io/name: *app
   components:
     - ../../../../components/homepage
+    - ../../../../components/pocket-id
     # Holds every review document and button press; the engines keep their own state elsewhere.
     - ../../../../components/volsync
   dependsOn:
