@@ -191,6 +191,7 @@ The model column is where to change it:
 | `sleeper`          | `default` | `SLEEPER_LLM_KEY`      | `SLEEPER_LLM_MODEL` (HelmRelease); vision                 |
 | `suggestarr`       | `media`   | none (AI settings)     | its AI settings                                           |
 | `toys`             | `custom`  | `TOYS_LLM_KEY`         | `TOYS_LLM_MODEL` (HelmRelease); vision, 10 USD cap        |
+| `understudy`       | `custom`  | `UNDERSTUDY_LLM_KEY`   | `UNDERSTUDY_MODEL_*` (app defaults); 150 USD cap          |
 | `curatorfilmjudge` | `custom`  | `ANTHROPIC_AUTH_TOKEN` | `JUDGE_MODEL` (HelmRelease); `claude-opus`, key `curator` |
 | `curatortvjudge`   | `custom`  | `ANTHROPIC_AUTH_TOKEN` | `JUDGE_MODEL` (HelmRelease); `claude-opus`, key `curator` |
 | `arrqueue`         | `media`   | `LITELLM_API_KEY`      | `ARRQUEUE_MODEL` (CronJob); `claude-opus`, 20 USD cap     |

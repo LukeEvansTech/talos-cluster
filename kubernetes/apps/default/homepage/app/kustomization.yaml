@@ -95,6 +95,7 @@ configMapGenerator:
       - icons/termix.svg
       - icons/toys.svg
       - icons/tracearr.svg
+      - icons/understudy.svg
       - icons/uptimekuma.svg
       - icons/wallos.svg
       - icons/watchstate.svg
