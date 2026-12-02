@@ -23,7 +23,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/sleeper
-              tag: 0.3.0@sha256:f86d55811c1f1146d638b816ede850f78c8361ad699ccbc80d63d89ea63ed1a7
+              tag: 0.3.1@sha256:2ec90cc1db3e84b632b44f360ea4debe9f14d33364e3a9bffd5f3fd3f3e218b3
             env:
               TZ: ${TIMEZONE}
               SLEEPER_DATA: /data
