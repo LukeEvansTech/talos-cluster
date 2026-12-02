@@ -21,11 +21,12 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/examprep
-              tag: 0.2.0@sha256:d472233d7fa40e3e8db51e404da5220dcbe591de493bc784449b15f9d41c13d5
+              tag: 0.2.1@sha256:9afb9f956ca52e57c2724b3867c5c6fcfd180e031d749e4bbc4390bf16c7189e
             env:
               TZ: ${TIMEZONE}
               # The pages answer only under this host.
               EXAMPREP_PUBLIC_URL: https://examprep.${SECRET_DOMAIN}
+              EXAMPREP_SIGN_OUT_URL: /oauth2/logout
             envFrom:
               - secretRef:
                   name: examprep-secret
