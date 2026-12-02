@@ -25,6 +25,8 @@ spec:
             env:
               TZ: ${TIMEZONE}
               DATABASE_URL: sqlite:///./data/subspy.db
+              # The app has no sign-in of its own from 1.8.0: it answers pages only under this name.
+              SUBSPY_ALLOWED_HOSTS: subspy.${SECRET_DOMAIN}
               LLM_PROVIDER: openai
               OPENAI_API_BASE_URL: http://litellm.ai.svc.cluster.local:4000/v1
               OPENAI_MODEL: claude
@@ -37,7 +39,7 @@ spec:
                 custom: true
                 spec:
                   httpGet:
-                    path: /api/health
+                    path: /health
                     port: &port 8080
                   initialDelaySeconds: 10
                   periodSeconds: 30
@@ -48,7 +50,7 @@ spec:
                 custom: true
                 spec:
                   httpGet:
-                    path: /api/health
+                    path: /health
                     port: *port
                   initialDelaySeconds: 5
                   periodSeconds: 10
