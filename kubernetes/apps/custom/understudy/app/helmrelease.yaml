@@ -1,0 +1,128 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: understudy
+spec:
+  interval: 1h
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.3.0
+  values:
+    controllers:
+      understudy:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        # Recreate avoids a multi-attach deadlock on this RWO ceph-block PVC.
+        strategy: Recreate
+        containers:
+          app:
+            image:
+              repository: ghcr.io/lukeevanstech/understudy
+              tag: 0.1.0@sha256:018755100f1c3bd6a2135f8e867ef39d488d0b0bcca80cdbc8239b34df5b81fb
+            env:
+              TZ: ${TIMEZONE}
+              UNDERSTUDY_DATA: /data
+              UNDERSTUDY_PUBLIC_URL: https://understudy.${SECRET_DOMAIN}
+              # Behind the gateway sign-in: adds a "Sign out" link to the pages.
+              UNDERSTUDY_SIGN_OUT_URL: /oauth2/logout
+              # Reads for new questions every quarter of an hour.
+              UNDERSTUDY_SCHEDULE: "*/15 * * * *"
+              UNDERSTUDY_TZ: Europe/London
+              UNDERSTUDY_LLM_URL: http://litellm.ai.svc.cluster.local:4000/v1
+            envFrom:
+              - secretRef:
+                  name: understudy-secret
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: &port 8080
+                  initialDelaySeconds: 10
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: *port
+                  initialDelaySeconds: 5
+                  periodSeconds: 10
+                  timeoutSeconds: 10
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+            resources:
+              requests:
+                cpu: 20m
+                memory: 128Mi
+              limits:
+                memory: 512Mi
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      # The image is private.
+      imagePullSecrets:
+        - name: understudy-ghcr-auth
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+    service:
+      app:
+        # The route only proves the sign-in redirect (pocket-id component); this checks the app.
+        annotations:
+          gatus.home-operations.com/enabled: "true"
+          gatus.home-operations.com/endpoint: |-
+            name: understudy-service
+            group: internal
+            url: http://understudy.custom.svc.cluster.local:8080/health
+            conditions: ["[STATUS] == 200"]
+        controller: understudy
+        ports:
+          http:
+            port: *port
+    # /metrics carries the end of the last read that returned posts; /health cannot see that.
+    serviceMonitor:
+      app:
+        serviceName: "{{ .Release.Name }}"
+        endpoints:
+          - port: http
+            scheme: http
+            path: /metrics
+            interval: 1m
+            scrapeTimeout: 10s
+    route:
+      app:
+        # The whole host sits behind the sign-in component, so the app's JSON API (which has its
+        # own key) answers only inside the cluster, on the service.
+        hostnames:
+          - "understudy.${SECRET_DOMAIN}"
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+    persistence:
+      data:
+        existingClaim: understudy
+        globalMounts:
+          - path: /data
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp

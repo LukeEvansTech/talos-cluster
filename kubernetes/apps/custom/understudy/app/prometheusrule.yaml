@@ -1,0 +1,37 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: understudy
+  namespace: custom
+spec:
+  groups:
+    - name: understudy
+      rules:
+        # Alerts on the outcome, not process health: a read counts only when it returned posts.
+        # Reads run every 15 minutes, so 1h is three missed reads plus slack; the 30m wait covers
+        # a fresh install, when the metric is 0 until the first read ends.
+        - alert: UnderstudyNotReading
+          annotations:
+            summary: >-
+              understudy has not completed a read that returned posts in over 1h, so no new
+              questions are being drafted.
+            description: >-
+              The last understudy read that returned posts finished
+              {{ $value | humanizeDuration }} ago. Check its Subreddits page for the error on
+              each source, or kubectl -n custom logs deploy/understudy.
+          expr: |-
+            time() - understudy_last_success_timestamp_seconds > 3600
+          for: 30m
+          labels:
+            severity: warning
+        - alert: UnderstudyMetricsMissing
+          annotations:
+            summary: >-
+              understudy /metrics has not been scraped for 30m, so its reads are unmonitored.
+          expr: |-
+            absent(understudy_last_success_timestamp_seconds)
+          for: 30m
+          labels:
+            severity: warning
