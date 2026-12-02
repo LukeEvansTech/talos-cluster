@@ -78,9 +78,9 @@ Prometheus and Gatus reach it through the cluster-wide observability rule.
 
 ## Known gaps
 
-- The buttons carry no credential of their own, and the route has no gateway sign-in (as
-  sleeper). Anyone who can reach the internal gateway, other than the two judges, can press them. Putting the route behind
-  the `pocket-id` component needs a `curator-pocket-id` item in 1Password first.
+- The buttons carry no credential of their own. The route is behind the gateway sign-in
+  (`pocket-id` component, client `curator`), so only a signed-in person can press them; a
+  workload that reaches the Service directly is held back by the network policy alone.
 - The allow-list refresh exposes only `curator_allow_refresh_ok`, which cannot show a scheduler
   that stopped after a good run. An alert on its age needs a last-success timestamp from the app.
 
