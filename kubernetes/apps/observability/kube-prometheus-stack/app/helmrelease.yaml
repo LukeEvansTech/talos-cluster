@@ -90,6 +90,8 @@ spec:
         ruleSelectorNilUsesHelmValues: false
         scrapeConfigSelectorNilUsesHelmValues: false
         serviceMonitorSelectorNilUsesHelmValues: false
+        # vmalert writes its LogsQL recording rules here (docs/docs/apps/vmalert.md).
+        enableRemoteWriteReceiver: true
         retention: 14d
         # 40GiB is about 80% of the 50Gi PVC, leaving headroom for WAL and compaction churn.
         retentionSize: 40GiB

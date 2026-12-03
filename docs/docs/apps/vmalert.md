@@ -28,3 +28,36 @@ kubectl get --raw "/api/v1/namespaces/observability/services/vmalert-server:8880
 ```
 
 Each rule reports `state`, `lastError` and `lastEvaluation`; an empty `lastError` means the query ran.
+
+## Recording rules
+
+A `type: vlogs` group can also hold `record:` rules. vmalert writes their results to Prometheus through
+`server.remoteWrite` (Prometheus runs with `enableRemoteWriteReceiver: true`), so Grafana can chart
+data that exists only as log lines. Each rule's query must contain a `stats` pipe, which `math`,
+`filter` and `fields` may follow. A stats result becomes the value, and the `by (...)` fields become
+the labels.
+
+- **Counts per window.** A rule with no `_time:` filter gets vmalert's own `_time:<interval>`, evaluated
+  on aligned windows, so each record is counted once. `sum_over_time(<rule>[1d])` is then that day's
+  total. These rules are suffixed `:5m`.
+- **Current values.** A rule with its own `_time:` filter, such as an age over 28 days, is a gauge.
+  vmalert cannot backfill it.
+- **Retention.** Prometheus keeps 14 days. The records stay longer in VictoriaLogs.
+
+### loops-metrics
+
+These rules are built from the scheduled agent runs' records (`{app="loops"}`), one start and one
+finish per run. They feed the **Loops** dashboard (`app/dashboards/loops.json`):
+
+| Series | Labels | Meaning |
+| --- | --- | --- |
+| `loops:starts:5m` | `loop` | Runs started |
+| `loops:finishes:5m` | `loop`, `outcome` | Runs finished, by outcome |
+| `loops:needs_human:5m` | `loop` | Finishes that set `needs_human` |
+| `loops:duration_seconds_sum:5m`, `loops:duration_seconds_max:5m` | `loop` | Run time as the run measured it (`duration_s`) |
+| `loops:last_success_age_seconds` | `loop` | Seconds since the last `changed` or `nothing` finish; retired loops drop out |
+| `loops:max_age_seconds` | `loop` | The allowance from the newest start record (24h when unset), as LoopStale uses it |
+| `loops:unfinished_runs:1d` | `loop` | Starts in the last day with no finish after an hour |
+
+A run that the cloud permission check refuses writes no record. It shows only as a gap in
+`loops:starts:5m`, not as a count.
