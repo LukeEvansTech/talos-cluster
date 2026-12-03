@@ -42,6 +42,11 @@ the labels.
   total. These rules are suffixed `:5m`.
 - **Current values.** A rule with its own `_time:` filter, such as an age over 28 days, is a gauge.
   vmalert cannot backfill it.
+- **Timestamps.** vmalert stamps a sample with its evaluation time, less the 30s evaluation delay,
+  rounded down to the interval. A group that evaluates within 30s of the boundary therefore stamps
+  the previous boundary. On 2026-12-03 the `loops-metrics` group evaluated at :26 past, so the 09:20:26
+  run recorded 09:15:00. A sample that lands more than 5m old falls outside Prometheus's instant-query
+  lookback, so read a gauge as `last_over_time(<rule>[15m])`.
 - **Retention.** Prometheus keeps 14 days. The records stay longer in VictoriaLogs.
 
 ### loops-metrics
