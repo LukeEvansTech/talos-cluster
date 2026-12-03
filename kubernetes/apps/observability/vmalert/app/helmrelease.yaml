@@ -24,6 +24,10 @@ spec:
         url: http://victoria-logs-server.observability.svc.cluster.local:9428
       notifier:
         url: http://kube-prometheus-stack-alertmanager.observability.svc.cluster.local:9093
+      # Recording rules need a write target; vmalert appends /api/v1/write. Alert state (ALERTS,
+      # ALERTS_FOR_STATE) is written there too.
+      remoteWrite:
+        url: http://prometheus-operated.observability.svc.cluster.local:9090
       resources:
         requests:
           cpu: 10m
@@ -165,3 +169,47 @@ spec:
                     pushover_event: "true"
                   annotations:
                     summary: "Loop {{ $labels.loop }} needs a decision from a person: {{ $labels.needs_human }}"
+            # The same run records as Prometheus series for the Loops dashboard (docs/docs/apps/vmalert.md).
+            # The `:5m` rules carry no time filter, so vmalert queries each aligned 5m window once:
+            # sum_over_time over any range gives that range's total.
+            - name: loops-metrics
+              type: vlogs
+              interval: 5m
+              rules:
+                - record: "loops:starts:5m"
+                  expr: '{app="loops"} event:=start | stats by (loop) count() as starts'
+                - record: "loops:finishes:5m"
+                  expr: '{app="loops"} event:=finish | stats by (loop, outcome) count() as finishes'
+                - record: "loops:needs_human:5m"
+                  expr: '{app="loops"} event:=finish needs_human:* | stats by (loop) count() as runs'
+                - record: "loops:duration_seconds_sum:5m"
+                  expr: '{app="loops"} event:=finish duration_s:* | stats by (loop) sum(duration_s) as seconds'
+                - record: "loops:duration_seconds_max:5m"
+                  expr: '{app="loops"} event:=finish duration_s:* | stats by (loop) max(duration_s) as seconds'
+                - record: "loops:last_success_age_seconds"
+                  # LoopStale's age without its threshold; retired loops drop out.
+                  expr: >-
+                    _time:28d {app="loops"}
+                    | stats by (loop) max(_time) if (event:=finish outcome:in(changed,nothing)) as last_ok,
+                    min(_time) as first_seen, max(_time) if (event:=retire) as retired,
+                    max(_time) if (event:=start) as last_start
+                    | math round((now() - (last_ok default first_seen)) / 1e9) as age_s,
+                    (retired default 0) - (last_start default 1) as retired_after
+                    | filter retired_after:<0 | fields loop, age_s
+                - record: "loops:max_age_seconds"
+                  # LoopStale's allowance: the newest max_age_s, else 24h. The second stats is there
+                  # because a recording rule's value must be a stats result.
+                  expr: >-
+                    _time:28d {app="loops"} event:=start
+                    | stats by (loop) row_max(_time, max_age_s) if (max_age_s:*) as cfg
+                    | unpack_json from cfg fields (max_age_s)
+                    | math (max_age_s default 86400) as allowance
+                    | stats by (loop) max(allowance) as max_age_s
+                - record: "loops:unfinished_runs:1d"
+                  # A start with no finish after an hour: the run died or could not record (longest run so far ~20m).
+                  expr: >-
+                    _time:1d {app="loops"}
+                    | stats by (loop, run) count() if (event:=start) as s, count() if (event:=finish) as f, min(_time) as t0
+                    | math (now() - t0) / 1e9 as age
+                    | filter s:>0 f:=0 age:>3600
+                    | stats by (loop) count() as runs
