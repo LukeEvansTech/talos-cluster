@@ -31,10 +31,10 @@
           "uid": "${DS_PROMETHEUS}"
         },
         "query": {
-          "query": "label_values(loops:starts:5m, loop)",
+          "query": "label_values(loops:last_success_age_seconds, loop)",
           "refId": "loop"
         },
-        "definition": "label_values(loops:starts:5m, loop)",
+        "definition": "label_values(loops:last_success_age_seconds, loop)",
         "multi": true,
         "includeAll": true,
         "allValue": ".+",
@@ -494,7 +494,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "max by (loop) (loops:last_success_age_seconds{loop=~\"$loop\"}) / on (loop) max by (loop) (loops:max_age_seconds{loop=~\"$loop\"})",
+          "expr": "max by (loop) (last_over_time(loops:last_success_age_seconds{loop=~\"$loop\"}[15m])) / on (loop) max by (loop) (last_over_time(loops:max_age_seconds{loop=~\"$loop\"}[15m]))",
           "refId": "A",
           "legendFormat": "{{loop}}"
         }
