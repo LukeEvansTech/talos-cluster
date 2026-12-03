@@ -24,7 +24,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/lurcher
-              tag: 3.1.0@sha256:43dffc7976c393fe684f1556d4bfe293e7c8e929747379787829869ed627ed9f
+              tag: 3.2.0@sha256:d2bdcd9d5a1b95439b4f40c63069d796decd5675226ae1a303c66f0bdc745cf8
             env:
               TZ: ${TIMEZONE}
               HOME: /tmp # Apprise needs a writable home under readOnlyRootFilesystem
@@ -42,6 +42,10 @@ spec:
               # cloud fallback are documented in docs/docs/architecture/ai-llm-stack.md.
               LLM_BASE_URL: http://litellm.ai.svc.cluster.local:4000/v1
               LLM_MODEL: claude
+              # After a run's alerts, look up who posted each matched role and their site, through
+              # the cluster's own search (default/netpol.yaml admits this pod) and the local model.
+              LURCHER_SEARCH_URL: http://searxng.default.svc.cluster.local:8080
+              LURCHER_RECRUITER_MODEL: self-hosted
             envFrom:
               - secretRef:
                   name: lurcher-secret
