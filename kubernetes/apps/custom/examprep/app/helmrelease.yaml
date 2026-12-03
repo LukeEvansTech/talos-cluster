@@ -21,7 +21,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/examprep
-              tag: 0.2.1@sha256:9afb9f956ca52e57c2724b3867c5c6fcfd180e031d749e4bbc4390bf16c7189e
+              tag: 0.3.0@sha256:b1a58e7332a9b4510e4f3ad4df23d9f5626d746b3005651d98203aac19e7fc0c
             env:
               TZ: ${TIMEZONE}
               # The pages answer only under this host.
@@ -68,6 +68,16 @@ spec:
         ports:
           http:
             port: *port
+    # /metrics carries the question count and the last activity; /health cannot see those.
+    serviceMonitor:
+      app:
+        serviceName: "{{ .Release.Name }}"
+        endpoints:
+          - port: http
+            scheme: http
+            path: /metrics
+            interval: 1m
+            scrapeTimeout: 10s
     route:
       app:
         # A second route would otherwise rename this one examprep-app; the sign-in component targets it.
