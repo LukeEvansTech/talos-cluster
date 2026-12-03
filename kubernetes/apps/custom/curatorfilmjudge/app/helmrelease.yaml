@@ -49,6 +49,10 @@ spec:
               TZ: "${TIMEZONE}"
               # Films per request to the judge; read by the prompt step only.
               CLEANUP_JUDGE_BATCH: "50"
+              # What was kept against a proposal and what was let go, from the review app; shown to
+              # the judge after its rules. Read by the prompt step only, and never needed: a run
+              # that cannot fetch it judges on the rules alone.
+              CLEANUP_ANSWERS_URL: http://curator.custom.svc.cluster.local:8080/api/v1/answers/film
             resources: &small
               requests:
                 cpu: 10m

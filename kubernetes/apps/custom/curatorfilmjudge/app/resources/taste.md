@@ -45,7 +45,12 @@ Each must be true of _this_ film, and you must name which one applies:
 - **Popular or viral** — a film a lot of people watched or talked about: a
   cinema or streaming hit, a meme, the film everyone had an opinion on that
   year. Say what it was known for. A wide release nobody noticed is not this.
-- **A sports documentary** — never removed. The owner's standing exception.
+- **A sports or true-crime documentary** — never removed. The owner's standing
+  exceptions. Any other documentary is judged like any other film.
+- **An anime film** — a Japanese animated film, franchise tie-ins included. The
+  owner follows anime and keeps the series in the TV library, which
+  `siblings_owned` cannot see. A live-action adaptation of a manga or anime is
+  not this.
 - **A subject the library demonstrably follows** — `subject_counts` gives the
   library-wide total for each of this film's genres. Quote the number you relied
   on. A genre as broad as Drama is a category, not a subject somebody is
@@ -65,6 +70,11 @@ covered by this rule.
 - **A large vote count on its own.** Votes decide whether a rating is
   trustworthy. A film two hundred thousand people rated and nobody remembers is
   still filler; one people still quote is covered by recognition above.
+  One exception, from the owner's own answers: a studio action, crime or
+  thriller picture scoring 6.0 or more on roughly 45,000 votes or more, with a
+  lead or director people still follow. He keeps about half of these. Keep one
+  when you can name the star or director who would make someone put it on;
+  delete it when it is a comedy, a romance or a horror film.
 - **The studio being represented in the library.** True of nearly everything.
 - **Being a recent release.** The viewing window already granted that grace.
 - **Not being able to recall an award.** That is a fact about your recall, not
