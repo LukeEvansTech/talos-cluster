@@ -13,6 +13,7 @@ Read from /work, as build_prompt.py left it:
 
 - ``batches.json``: the plan's run id, the id field, and each batch's name and ids;
 - ``candidates-NNN.json``: one batch's candidate records, sent as the user message.
+- ``answers.md``, when there is one: the owner's earlier answers, sent after the rules.
 
 Written to /work, one per batch, as ``result-NNN.json``:
 
@@ -214,6 +215,10 @@ def ask_again(ask, candidates: str, id_field: str, result: dict, missing: list[i
 def judge_all(client, sdk, model: str, manifest: dict, clock=time.monotonic) -> list[dict]:
     """Judge every batch in turn, writing one result file each. Returns the results."""
     system = TASTE.read_text(encoding="utf-8")
+    # What the owner answered about earlier verdicts, when the prompt step could fetch it.
+    answers = WORK / "answers.md"
+    if answers.is_file():
+        system += answers.read_text(encoding="utf-8")
     id_field = str(manifest.get("id_field") or "")
 
     def ask(candidates: str) -> dict:

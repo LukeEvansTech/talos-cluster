@@ -12,7 +12,8 @@ CronJob, its trust boundary, and how a failed run is meant to be read.
 The CronJob runs three containers in order, all on the same Python image:
 
 1. `prompt` (`build_prompt.py`) splits the plan's candidates into batches of
-   `CLEANUP_JUDGE_BATCH` (50 here) and writes one file per batch.
+   `CLEANUP_JUDGE_BATCH` (50 here) and writes one file per batch. It also fetches the owner's
+   answers from the review app (see [Learning from answers](#learning-from-answers)).
 2. `judge` (`judge.py`) sends each batch to Claude through the cluster's LiteLLM gateway, one
    request per batch, and writes one result file per batch.
 3. `app` (`read_verdicts.py`, then the engine's `execute` and `report`) merges the results,
@@ -36,6 +37,28 @@ verdict is acted on in the run that gives it; see
 [the review window](curatorfilm.md#the-review-window) and
 [the three tiers of keeping](curatorfilm.md#three-tiers-of-keeping).
 
+## Learning from answers
+
+Every delete verdict waits a week on the review app, where the owner keeps it or lets it go.
+Those answers come back to the judge. The `prompt` step reads
+`CLEANUP_ANSWERS_URL` (`GET /api/v1/answers/film` on the `curator` app) and writes the newest 150
+kept titles and 300 let-go titles to `answers.md` on the work volume, each as a title, year and
+rating. `judge.py` sends that after `taste.md`, with a line saying his answers outrank the rules
+where the two disagree.
+
+- The fetch is never needed. With the variable unset, the app down or the reply unusable, the
+  step prints why and the judge runs on `taste.md` alone.
+- `allow-curator-from-judges` in `kubernetes/apps/custom/netpol.yaml` opens that one `GET` path
+  beside the signed publish. The button endpoints stay closed to the judge pod.
+- Titles are third-party text. Each is cut to one line of 120 characters, and the section tells
+  the judge they are data.
+
+Replayed on 3 December 2026 against 112 films the owner had answered that day (15 kept, 97 let
+go), with only his November answers shown: the rules of the time, run twice, spared 8 and 9 of
+his keeps and kept 15 and 24 of the films he let go; the edited rules with his answers, as sent
+here, spared 8 and 9 and kept 7 both times. The edited rules name true-crime documentaries, anime films and
+star-led thrillers. Only the film judge does this so far: the TV judge had 12 answers to go on.
+
 ## The judge never sees the state volume
 
 `persistence.state` in `app/helmrelease.yaml` is an `advancedMounts`, not a `globalMount`:
@@ -52,7 +75,7 @@ supplies `ANTHROPIC_BASE_URL` (the in-cluster LiteLLM service) and the Secret su
 `ANTHROPIC_AUTH_TOKEN`, which the SDK sends as `Authorization: Bearer`. Each batch is one
 `POST /v1/messages`:
 
-- `system` is `taste.md`, unchanged.
+- `system` is `taste.md`, followed by the owner's answers when the prompt step fetched them.
 - The one user message is the batch's candidate records as JSON.
 - `output_config.format` is a JSON schema:
   `{"verdicts": [{"movie_id": int, "verdict": "delete" | "keep" | "review", "reason": str}]}`.
