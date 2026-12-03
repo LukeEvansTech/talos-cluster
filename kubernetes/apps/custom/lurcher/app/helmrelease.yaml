@@ -27,7 +27,7 @@ spec:
               tag: 3.0.0@sha256:38379fb64e5f58548ae5bccf2cbf33c6769043f6b1ee29163e2f9cd149e7118a
             env:
               TZ: ${TIMEZONE}
-              HOME: /tmp # Apprise and Node need a writable home under readOnlyRootFilesystem
+              HOME: /tmp # Apprise needs a writable home under readOnlyRootFilesystem
               LURCHER_DB: /data/lurcher.db
               # Source publishes its daily batch ~06:00-08:00 UTC, so 10:00 London lands
               # after it and catches new roles same-morning.
@@ -42,10 +42,6 @@ spec:
               # cloud fallback are documented in docs/docs/architecture/ai-llm-stack.md.
               LLM_BASE_URL: http://litellm.ai.svc.cluster.local:4000/v1
               LLM_MODEL: claude
-              # Pinned so the heap ceiling is visible and sits under the container limit, leaving
-              # room for native memory. The 2026-09 crash this fixed is in
-              # docs/docs/troubleshooting/kb/085-lurcher-oom-invisible-to-health-check.md.
-              NODE_OPTIONS: --max-old-space-size=768
             envFrom:
               - secretRef:
                   name: lurcher-secret
