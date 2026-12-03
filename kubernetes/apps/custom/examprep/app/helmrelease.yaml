@@ -68,6 +68,16 @@ spec:
         ports:
           http:
             port: *port
+    # /metrics carries the question count and the last activity; /health cannot see those.
+    serviceMonitor:
+      app:
+        serviceName: "{{ .Release.Name }}"
+        endpoints:
+          - port: http
+            scheme: http
+            path: /metrics
+            interval: 1m
+            scrapeTimeout: 10s
     route:
       app:
         # A second route would otherwise rename this one examprep-app; the sign-in component targets it.

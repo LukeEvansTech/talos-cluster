@@ -1,0 +1,22 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: examprep
+  namespace: custom
+spec:
+  groups:
+    - name: examprep
+      rules:
+        # The app has no scheduled work, so there is no last-success figure to watch: the alert
+        # is on the scrape itself going away.
+        - alert: ExamprepMetricsMissing
+          annotations:
+            summary: >-
+              examprep /metrics has not been scraped for 30m, so the app is down or unmonitored.
+          expr: |-
+            absent(examprep_info)
+          for: 30m
+          labels:
+            severity: warning
