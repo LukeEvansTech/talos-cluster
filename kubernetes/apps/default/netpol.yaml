@@ -40,6 +40,28 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
+  name: allow-searxng-from-lurcher
+spec:
+  # lurcher (custom) searches for the agency behind a matched advert; it calls SearXNG by its
+  # ClusterIP DNS name. Additive to the policies above; only the search port is opened.
+  description: "Allow lurcher (custom) to reach searxng"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: searxng
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: custom
+            app.kubernetes.io/name: lurcher
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
   name: allow-chaski-from-media
 spec:
   # curatorfilmjudge (custom) and kometa (media) post straight to chaski's ClusterIP rather than out
