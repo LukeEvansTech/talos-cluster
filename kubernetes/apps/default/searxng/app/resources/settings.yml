@@ -21,6 +21,13 @@ search:
   formats:
     - html
     - json
+  # An engine that refuses a request is suspended, by default for a day (access denied, CAPTCHA).
+  # With every caller an automation, one burst then leaves the instance with no engine at all
+  # until the next day. An hour is long enough to back off and short enough to recover.
+  suspended_times:
+    SearxEngineAccessDenied: 3600
+    SearxEngineCaptcha: 3600
+    SearxEngineTooManyRequests: 1800
 server:
   # server.secret_key comes from the SEARXNG_SECRET env var (searx/settings_defaults.py),
   # SearXNG does not expand env-style placeholders in this file, so no key is set here.
@@ -63,4 +70,8 @@ engines:
   - name: qwant
     disabled: false
   - name: wikipedia
+    disabled: false
+  # Answers when Brave, DuckDuckGo, Google and Qwant are all refusing this address (seen
+  # 2026-12-03: every other general engine suspended, Yahoo still returning results).
+  - name: yahoo
     disabled: false
