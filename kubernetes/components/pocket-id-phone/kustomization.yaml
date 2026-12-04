@@ -1,0 +1,28 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+# For an app with a phone client: listed after ../pocket-id, it lets a request carrying a
+# Pocket ID token for the client ${APP}-ios through the same route, without the browser
+# sign-in. A request with no Authorization header still gets the sign-in; a bad token gets 401.
+patches:
+  - target:
+      kind: SecurityPolicy
+      name: .*-pocket-id
+    patch: |-
+      apiVersion: gateway.envoyproxy.io/v1alpha1
+      kind: SecurityPolicy
+      metadata:
+        name: placeholder
+      spec:
+        oidc:
+          passThroughAuthHeader: true
+        jwt:
+          providers:
+            - name: pocket-id
+              issuer: https://id.${SECRET_DOMAIN}
+              # A token issued to another app's phone client is refused here.
+              audiences:
+                - ${APP}-ios
+              remoteJWKS:
+                uri: https://id.${SECRET_DOMAIN}/.well-known/jwks.json
