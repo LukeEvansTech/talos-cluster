@@ -41,6 +41,9 @@ def poll_once():
         view = conn.content.viewManager.CreateContainerView(conn.content.rootFolder, [vim.HostSystem], True)
         disks = []
         for host in view.view:
+            # A host vCenter cannot reach has no config; skip it rather than fail every host.
+            if host.config is None:
+                continue
             name = host.name.split(".")[0]
             for lun in host.config.storageDevice.scsiLun:
                 if lun.lunType != "disk":
