@@ -1,0 +1,36 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: firmwatch
+  namespace: custom
+spec:
+  groups:
+    - name: firmwatch
+      rules:
+        # Alerts on the outcome: a check counts only when it read at least one vendor version.
+        # Checks run daily, so 36h is one missed check plus slack; the 1h wait covers a fresh
+        # install, when the metric is 0 until the first check ends.
+        - alert: FirmwatchNotDelivering
+          annotations:
+            summary: >-
+              firmwatch has not completed a delivering check in over 36h, so new firmware
+              releases are not being seen.
+            description: >-
+              The last delivering firmwatch check finished {{ $value | humanizeDuration }} ago.
+              Check its Runs page, or kubectl -n custom logs deploy/firmwatch.
+          expr: |-
+            time() - firmwatch_last_success_timestamp_seconds > 129600
+          for: 1h
+          labels:
+            severity: warning
+        - alert: FirmwatchMetricsMissing
+          annotations:
+            summary: >-
+              firmwatch /metrics has not been scraped for 30m, so its checks are unmonitored.
+          expr: |-
+            absent(firmwatch_last_success_timestamp_seconds)
+          for: 30m
+          labels:
+            severity: warning

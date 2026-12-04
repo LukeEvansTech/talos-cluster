@@ -38,6 +38,7 @@ configMapGenerator:
       - icons/examprep.svg
       - icons/filebrowser.svg
       - icons/fireshare.svg
+      - icons/firmwatch.svg
       - icons/flux.svg
       - icons/forgejo.svg
       - icons/garage.svg
