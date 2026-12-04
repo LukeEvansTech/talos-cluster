@@ -32,6 +32,7 @@ configMapGenerator:
       - icons/cyberchef.svg
       - icons/dispatcharr.svg
       - icons/domainpulse.svg
+      - icons/endgame.svg
       - icons/epicgames.svg
       - icons/esphome.svg
       - icons/examprep.svg

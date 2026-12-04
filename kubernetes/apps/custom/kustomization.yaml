@@ -16,6 +16,7 @@ resources:
   - ./curatortv/ks.yaml
   - ./curatortvjudge/ks.yaml
   - ./domainpulse/ks.yaml
+  - ./endgame/ks.yaml
   - ./examprep/ks.yaml
   - ./lurcher/ks.yaml
   - ./prwatch/ks.yaml
