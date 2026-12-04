@@ -24,6 +24,28 @@ spec:
               tag: 26.12.0@sha256:8d54b6672b0f006b24280899baa16feb84f68b4e79b14040aaaed4227ebe3316
             env:
               GENERIC_TIMEZONE: ${TIMEZONE}
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: &port 5006
+                  initialDelaySeconds: 0
+                  periodSeconds: 10
+                  timeoutSeconds: 1
+                  failureThreshold: 3
+              readiness: *probes
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: *port
+                  periodSeconds: 5
+                  failureThreshold: 30
             resources:
               requests:
                 cpu: 15m
@@ -43,7 +65,7 @@ spec:
         controller: actual
         ports:
           http:
-            port: 5006
+            port: *port
     route:
       app:
         hostnames:
