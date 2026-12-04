@@ -32,6 +32,9 @@ spec:
               # The recycle bin's cleanup setting in Radarr and Sonarr, which the engines read at each run.
               CURATOR_RECYCLE_DAYS: "3"
               CURATOR_PUBLIC_URL: https://curator.${SECRET_DOMAIN}
+              # Names besides the public one that the app answers to: the judges post to the
+              # service name. From the next image, a request under any other host gets a 400.
+              CURATOR_ALLOWED_HOSTS: curator.custom.svc.cluster.local,curator.custom.svc,curator.custom,curator
               RADARR_URL: http://radarr.media.svc.cluster.local
               SONARR_URL: http://sonarr.media.svc.cluster.local
               RADARR_LINK_URL: https://radarr.${SECRET_DOMAIN}
