@@ -104,11 +104,32 @@ spec:
             scrapeTimeout: 10s
     route:
       app:
+        # A second route would otherwise rename this one prwatch-app; the sign-in component targets it.
+        forceRename: "{{ .Release.Name }}"
         hostnames:
           - "prwatch.${SECRET_DOMAIN}"
         parentRefs:
           - name: envoy-internal
             namespace: network
+      # Outside the sign-in: the scheduled sweep reads the list of delegated items here, and it
+      # has no session. Read-only; every other path, the Delegate button included, stays signed in.
+      delegations:
+        annotations:
+          gatus.home-operations.com/enabled: "false"
+        hostnames:
+          - "prwatch.${SECRET_DOMAIN}"
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+        rules:
+          - matches:
+              - path:
+                  type: Exact
+                  value: /delegations
+                method: GET
+            backendRefs:
+              - identifier: app
+                port: *port
     persistence:
       data:
         existingClaim: prwatch
