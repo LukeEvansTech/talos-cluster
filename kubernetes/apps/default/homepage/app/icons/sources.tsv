@@ -20,6 +20,7 @@ esphome	alpha	0.35	https://cdn.jsdelivr.net/npm/simple-icons@13.21.0/icons/espho
 examprep	alpha	0.35	https://cdn.jsdelivr.net/npm/@mdi/svg@7.4.47/svg/school.svg
 filebrowser	knock	0.35	https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/filebrowser.svg
 fireshare	knock	0.35	https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/fireshare.svg
+firmwatch	alpha	0.35	https://cdn.jsdelivr.net/npm/@mdi/svg@7.4.47/svg/chip.svg
 flux	alpha	0.35	https://cdn.jsdelivr.net/npm/simple-icons@13.21.0/icons/flux.svg
 forgejo	alpha	0.35	https://cdn.jsdelivr.net/npm/simple-icons@13.21.0/icons/forgejo.svg
 garage	knock	0.35	https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/garage.svg
@@ -50,6 +51,7 @@ privatebin	knock	0.35	https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/sv
 profilarr	knock	0.1	https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/profilarr.svg
 prometheus	alpha	0.35	https://cdn.jsdelivr.net/npm/simple-icons@13.21.0/icons/prometheus.svg
 prowlarr	knock	0.6	https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/prowlarr.svg
+prwatch	alpha	0.35	https://cdn.jsdelivr.net/npm/@mdi/svg@7.4.47/svg/source-pull.svg
 pulsarr	knock	0.35	https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/pulsarr.svg
 pyload	knock	0.6	https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/pyload.svg
 qbittorrent	alpha	0.35	https://cdn.jsdelivr.net/npm/simple-icons@13.21.0/icons/qbittorrent.svg
@@ -57,7 +59,6 @@ qui	knock	0.35	https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/qui.s
 rackula	knock	0.35	https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/rackula.svg
 radarr	alpha	0.35	https://cdn.jsdelivr.net/npm/simple-icons@13.21.0/icons/radarr.svg
 reclaimerr	knock	0.35	https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/reclaimerr.svg
-prwatch	alpha	0.35	https://cdn.jsdelivr.net/npm/@mdi/svg@7.4.47/svg/source-pull.svg
 reconcilable	alpha	0.35	https://cdn.jsdelivr.net/npm/@mdi/svg@7.4.47/svg/scale-balance.svg
 redditvault	alpha	0.35	https://cdn.jsdelivr.net/npm/simple-icons@13.21.0/icons/reddit.svg
 repowiki	knock	0.35	https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/mkdocs.svg
@@ -77,8 +78,8 @@ tautulli	knock	0.35	https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/
 tdarr	knock	0.35	https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/tdarr.svg
 termix	knock	0.35	https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/termix.svg
 toys	alpha	0.35	https://cdn.jsdelivr.net/npm/@mdi/svg@7.4.47/svg/toy-brick.svg
-understudy	alpha	0.35	https://cdn.jsdelivr.net/npm/@mdi/svg@7.4.47/svg/drama-masks.svg
 tracearr	knock	0.35	https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/tracearr.svg
+understudy	alpha	0.35	https://cdn.jsdelivr.net/npm/@mdi/svg@7.4.47/svg/drama-masks.svg
 uptimekuma	alpha	0.35	https://cdn.jsdelivr.net/npm/simple-icons@13.21.0/icons/uptimekuma.svg
 wallos	knock	0.35	https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/wallos.svg
 watchstate	knock	0.35	https://cdn.jsdelivr.net/gh/selfhst/icons@main/png/watchstate.png

@@ -18,6 +18,7 @@ resources:
   - ./domainpulse/ks.yaml
   - ./endgame/ks.yaml
   - ./examprep/ks.yaml
+  - ./firmwatch/ks.yaml
   - ./lurcher/ks.yaml
   - ./prwatch/ks.yaml
   - ./reconcilable/ks.yaml

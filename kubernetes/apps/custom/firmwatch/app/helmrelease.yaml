@@ -1,0 +1,126 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: firmwatch
+spec:
+  interval: 1h
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.3.0
+  values:
+    controllers:
+      firmwatch:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        # Recreate avoids a multi-attach deadlock on this RWO ceph-block PVC.
+        strategy: Recreate
+        containers:
+          app:
+            image:
+              repository: ghcr.io/lukeevanstech/firmwatch
+              tag: 0.1.0@sha256:b425c977cf0c5b492d1b139d2a8fa89f8d0f2c45721090ce50bd4975cb0a6d87
+            env:
+              TZ: ${TIMEZONE}
+              FIRMWATCH_DATA: /data
+              FIRMWATCH_PUBLIC_URL: https://firmwatch.${SECRET_DOMAIN}
+              # One check a day; an alert goes out only for a version newer than one handled.
+              FIRMWATCH_SCHEDULE: "0 6 * * *"
+              FIRMWATCH_TZ: Europe/London
+              # Installed versions (smartctl, vCenter disks, Redfish drives, the exporters).
+              FIRMWATCH_PROMETHEUS_URL: http://kube-prometheus-stack-prometheus.observability.svc.cluster.local:9090
+              # The mail goes through the cluster relay; the LAN name matches its certificate.
+              # The recipient comes from the secret (FIRMWATCH_MAIL_TO).
+              FIRMWATCH_SMTP_HOST: smtp.${SECRET_DOMAIN}
+              FIRMWATCH_MAIL_FROM: noreply@${SECRET_DOMAIN}
+            envFrom:
+              - secretRef:
+                  name: firmwatch-secret
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: &port 8080
+                  initialDelaySeconds: 10
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: *port
+                  initialDelaySeconds: 5
+                  periodSeconds: 10
+                  timeoutSeconds: 10
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+            resources:
+              requests:
+                cpu: 20m
+                memory: 128Mi
+              limits:
+                memory: 512Mi
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+    service:
+      app:
+        # The route only proves the sign-in redirect (pocket-id component); this checks the app.
+        annotations:
+          gatus.home-operations.com/enabled: "true"
+          gatus.home-operations.com/endpoint: |-
+            name: firmwatch-service
+            group: internal
+            url: http://firmwatch.custom.svc.cluster.local:8080/health
+            conditions: ["[STATUS] == 200"]
+        controller: firmwatch
+        ports:
+          http:
+            port: *port
+    # /metrics carries the last delivering check; /health cannot see that.
+    serviceMonitor:
+      app:
+        serviceName: "{{ .Release.Name }}"
+        endpoints:
+          - port: http
+            scheme: http
+            path: /metrics
+            interval: 1m
+            scrapeTimeout: 10s
+    route:
+      app:
+        hostnames:
+          - "firmwatch.${SECRET_DOMAIN}"
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+    persistence:
+      data:
+        existingClaim: firmwatch
+        globalMounts:
+          - path: /data
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
