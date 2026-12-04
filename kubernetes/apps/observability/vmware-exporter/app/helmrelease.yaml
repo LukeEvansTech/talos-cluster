@@ -19,7 +19,7 @@ spec:
           reloader.stakater.com/auto: "true"
         containers:
           app:
-            image:
+            image: &image
               repository: docker.io/pryorda/vmware_exporter
               tag: v0.18.4@sha256:79925e63e59ffe962762697da3c9f14bc1c132e0b0ca873f75d0e2cadaff361e
             env:
@@ -42,12 +42,41 @@ spec:
               limits:
                 # Per-VM perf-counter pulls can be memory-hungry on a busy vCenter.
                 memory: 512Mi
-            securityContext:
+            securityContext: &securityContext
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
               capabilities:
                 drop:
                   - ALL
+          # Disk firmware per ESXi host, for the firmware watcher: the main exporter has none.
+          disks:
+            image: *image
+            command:
+              - python
+              - -u
+              - /opt/disks/disks.py
+            env:
+              VSPHERE_HOST: ${SECRET_VSPHERE_ENDPOINT}
+              METRICS_PORT: &disksPort 9273
+              POLL_INTERVAL_SECONDS: "3600"
+            envFrom:
+              - secretRef:
+                  name: vmware-exporter-secret
+            probes:
+              liveness: &disksProbe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: { path: /metrics, port: *disksPort }
+                  initialDelaySeconds: 10
+                  periodSeconds: 60
+              readiness: *disksProbe
+            resources:
+              requests:
+                cpu: 5m
+              limits:
+                memory: 128Mi
+            securityContext: *securityContext
     defaultPodOptions:
       securityContext:
         runAsNonRoot: true
@@ -59,10 +88,21 @@ spec:
         type: emptyDir
         globalMounts:
           - path: /tmp
+      disks:
+        type: configMap
+        name: vmware-exporter-disks
+        advancedMounts:
+          vmware-exporter:
+            disks:
+              - path: /opt/disks
+                readOnly: true
     service:
       app:
         controller: *app
         ports:
           metrics:
             port: 9272
+            protocol: TCP
+          disks:
+            port: 9273
             protocol: TCP

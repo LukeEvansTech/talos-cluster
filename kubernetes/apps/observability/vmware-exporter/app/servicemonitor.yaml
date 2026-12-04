@@ -24,3 +24,7 @@ spec:
         - sourceLabels:
             - __param_vsphere_host
           targetLabel: instance
+    - port: disks
+      path: /metrics
+      # The disks are read from vCenter hourly; a scrape only serves the last read.
+      interval: 300s
