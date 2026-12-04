@@ -29,7 +29,7 @@ spec:
           app:
             image:
               repository: prowlercloud/prowler-ui
-              tag: 5.53.0@sha256:bdc06f9599cb2e0ec187902314c6da4111120517b21e12171a1d2b75adae0e9a
+              tag: 5.54.0@sha256:90b92a103ed609bee6a638750d9e72639cc3a03312b3d942ec6d2404487112af
             env:
               TZ: ${TIMEZONE}
               UI_PORT: "3000"
