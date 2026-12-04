@@ -23,7 +23,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/sakuga
-              tag: 0.6.0@sha256:aa0ebe0f14b317576c218a42fe7f59d5251103ae73a4707a54fb1eeedbd97638
+              tag: 0.6.1@sha256:413bde238f71c7ce11f7d054ace7f4e491290d06d17a929f1082307614edea25
             env:
               TZ: ${TIMEZONE}
               SAKUGA_DATA: /data
