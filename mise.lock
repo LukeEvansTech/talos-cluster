@@ -244,26 +244,26 @@ url_api = "https://api.github.com/repos/helmfile/helmfile/releases/assets/803682
 provenance = "github-attestations"
 
 [[tools."aqua:helmfile/vals"]]
-version = "0.51.1"
+version = "0.52.0"
 backend = "aqua:helmfile/vals"
 
 [tools."aqua:helmfile/vals"."platforms.linux-arm64"]
-checksum = "sha256:a61ca3407ec60dde9ea61442addb5c99a46f1925f0b35e295da05da94ce191b6"
+checksum = "sha256:cc64861d437a070559df14d089e5fc81000934c574dabb74fcaffb077fdf6bdd"
 checksum_source = "mise-versions"
-url = "https://github.com/helmfile/vals/releases/download/v0.51.1/vals_0.51.1_linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/helmfile/vals/releases/assets/745927724"
+url = "https://github.com/helmfile/vals/releases/download/v0.52.0/vals_0.52.0_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/helmfile/vals/releases/assets/819986942"
 
 [tools."aqua:helmfile/vals"."platforms.linux-x64"]
-checksum = "sha256:2f6ca3eb403ce35647c0ca9bca9b2b3535197b28f82d3a1919b2ccc4218a9c03"
+checksum = "sha256:43ad63875a598a4a3ecb1b3eec6d1cda994a966e665f12ffb6a8bb39df390ee2"
 checksum_source = "mise-versions"
-url = "https://github.com/helmfile/vals/releases/download/v0.51.1/vals_0.51.1_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/helmfile/vals/releases/assets/745927725"
+url = "https://github.com/helmfile/vals/releases/download/v0.52.0/vals_0.52.0_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/helmfile/vals/releases/assets/819986946"
 
 [tools."aqua:helmfile/vals"."platforms.macos-arm64"]
-checksum = "sha256:38a4af1d38057cce8f98d137fed67bd17afc95461ed0f3dc18dc5f60bd50cea8"
+checksum = "sha256:64ab31b3c59290431006500aa36f5a0cb458cf3b82858cc9f0e68db42c7a1cae"
 checksum_source = "mise-versions"
-url = "https://github.com/helmfile/vals/releases/download/v0.51.1/vals_0.51.1_darwin_arm64.tar.gz"
-url_api = "https://api.github.com/repos/helmfile/vals/releases/assets/745927723"
+url = "https://github.com/helmfile/vals/releases/download/v0.52.0/vals_0.52.0_darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/helmfile/vals/releases/assets/819987057"
 
 [[tools."aqua:jqlang/jq"]]
 version = "1.7.1"
