@@ -18,6 +18,9 @@ patches:
         oidc:
           passThroughAuthHeader: true
         jwt:
+          # A browser session carries no token: without this it is answered "Jwt is missing".
+          # A token that is present and wrong is still refused.
+          optional: true
           providers:
             - name: pocket-id
               issuer: https://id.${SECRET_DOMAIN}
