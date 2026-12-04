@@ -123,6 +123,11 @@ spec:
               resources:
                 requests:
                   storage: 50Gi
+        tsdb:
+          # Xor2 needs Prometheus >= 3.13 and a rollback below that cannot read blocks written
+          # with it; new blocks revert to Xor if this is removed, and Xor2 ones age out at retention.
+          chunkEncoding:
+            floats: Xor2
     prometheus-node-exporter:
       fullnameOverride: node-exporter
       resources:
