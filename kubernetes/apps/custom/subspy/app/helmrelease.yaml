@@ -21,7 +21,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/subspy
-              tag: 1.12.1@sha256:052d3eba4d9040424c5479663f5bc94738bf38ffe6891d56f2d869d026873d3f
+              tag: 1.13.0@sha256:1c9fbba3ee3d5e03548df4bbb1bac66ef6138820c5943f90252940b5204e8fdf
             env:
               TZ: ${TIMEZONE}
               DATABASE_URL: sqlite:///./data/subspy.db
