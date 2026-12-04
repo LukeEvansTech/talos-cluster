@@ -9,6 +9,10 @@ resources:
   - ./prometheusrule.yaml
   - ./servicemonitor.yaml
 configMapGenerator:
+  # Stable name: reloader.stakater.com/auto restarts the pod on content change.
+  - name: vmware-exporter-disks
+    files:
+      - disks.py=./disks/disks.py
   - name: vmware-exporter-dashboards
     files:
       - cluster.json=./dashboards/cluster.json
