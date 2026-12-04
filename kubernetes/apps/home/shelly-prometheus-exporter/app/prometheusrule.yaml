@@ -50,6 +50,34 @@ spec:
           for: 1m
           labels:
             severity: critical
+        # Rack plugs restore themselves 30s after any trip, so a trip is an outage with a
+        # power-cycle; warn while there is still headroom. Recharging UPSes after a cut peak at ~62%.
+        - alert: ShellyRackPowerHigh
+          annotations:
+            description: >-
+              {{ $labels.name }}{{ with $labels.room }} in {{ . }}{{ end }}
+              ({{ $labels.device_mac }}) has drawn over {{ $value | printf "%.0f" }}%
+              of its firmware power limit for 10 minutes.
+            summary: Rack plug load is well above normal.
+          expr: >-
+            (100 * shelly_switch_power / on(device_mac, switch_id) shelly_switch_power_limit)
+            * on(device_mac) group_left(name, room)
+            label_replace(max by(mac, name, room) (shelly_device_online{appliance="rack"}), "device_mac", "$1", "mac", "(.*)")
+            > 70
+          for: 10m
+          labels:
+            severity: warning
+        # Any plug sees the same mains, so one fleet-wide series; 253V is the UK statutory maximum.
+        - alert: ShellyMainsVoltageHigh
+          annotations:
+            description: >-
+              Mains voltage has been {{ $value | printf "%.1f" }}V for 5 minutes, above the
+              253V statutory maximum. Plugs with a 260V voltage limit cut their output above that.
+            summary: Mains voltage is high.
+          expr: max(shelly_switch_voltage) > 253
+          for: 5m
+          labels:
+            severity: warning
         # Temperature stays absolute, since it is a hardware limit rather than a configurable
         # one, and reuses the join above so the alert names the device, not just a MAC.
         - alert: ShellyHighTemperature
@@ -82,3 +110,19 @@ spec:
           for: 2m
           labels:
             severity: critical
+        # Rack plugs run at ~35-37°C under normal load, so 55°C is an early sign of a failing relay.
+        - alert: ShellyRackTemperatureHigh
+          annotations:
+            description: >-
+              {{ $labels.name }}{{ with $labels.room }} in {{ . }}{{ end }}
+              ({{ $labels.device_mac }}) temperature is
+              {{ $value | printf "%.1f" }}°C, well above a rack plug's normal running temperature.
+            summary: Rack plug is running hot.
+          expr: >-
+            shelly_switch_temperature{temperature_unit="dC"}
+            * on(device_mac) group_left(name, room)
+            label_replace(max by(mac, name, room) (shelly_device_online{appliance="rack"}), "device_mac", "$1", "mac", "(.*)")
+            > 55
+          for: 10m
+          labels:
+            severity: warning
