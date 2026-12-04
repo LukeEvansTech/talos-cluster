@@ -78,8 +78,12 @@ all three.
 If an app maps groups onto its own roles, those groups are named after the app
 (`paperless-admins`), not added as tiers.
 
-Apps whose phone or TV clients call the API directly cannot sit behind the gateway redirect; they
-keep their own OIDC login, restricted to a tier in the same way.
+An app whose iPhone client calls the API through the same route adds the `pocket-id-phone`
+component after `pocket-id`. The phone app signs in to Pocket ID as its own public client,
+`<app>-ios`, restricted to the same tier, and sends the token it gets; the gateway accepts that
+token in place of the browser sign-in and refuses a token issued to any other client. A TV client,
+or any other that cannot sign in this way, still cannot sit behind the gateway redirect; such an
+app keeps its own OIDC login, restricted to a tier in the same way.
 
 ## One login per app
 
