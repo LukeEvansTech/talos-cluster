@@ -16,6 +16,11 @@ spec:
     fullnameOverride: *app
     serviceMonitor:
       enabled: true
+      # The node a drive sits in; instance is only the pod address, which changes on restart.
+      relabelings:
+        - sourceLabels:
+            - __meta_kubernetes_pod_node_name
+          targetLabel: node
     prometheusRules:
       enabled: false
     resources:
