@@ -53,7 +53,9 @@ spec:
           message: |-
             <b>{{ .payload.movie.title }} ({{ .payload.movie.year }})</b>
             {{ .payload.movie.overview | ellipsis 300 }}
-            <b>Client:</b> {{ .payload.downloadClient | default "unknown" }}
+            {{- with .payload.downloadClient }}
+            <b>Client:</b> {{ . }}
+            {{- end }}
           params:
             format: html
             priority: low
@@ -69,7 +71,9 @@ spec:
           title: Movie Requires Manual Interaction
           message: |-
             <b>{{ .payload.movie.title }} ({{ .payload.movie.year }})</b>
-            <b>Client:</b> {{ .payload.downloadClient | default "unknown" }}
+            {{- with .payload.downloadClient }}
+            <b>Client:</b> {{ . }}
+            {{- end }}
           params:
             format: html
             priority: high
@@ -84,7 +88,9 @@ spec:
           message: |-
             <b>{{ .payload.series.title }} ({{ printf "S%02dE%02d" (toInt (index .payload.episodes 0).seasonNumber) (toInt (index .payload.episodes 0).episodeNumber) }}{{ if gt (len .payload.episodes) 1 }}, {{ len .payload.episodes }} episodes{{ end }})</b>
             {{ if eq (len .payload.episodes) 1 }}{{ (index .payload.episodes 0).title }}{{ else }}Multi-episode import{{ end }}
-            <b>Client:</b> {{ .payload.downloadClient | default "unknown" }}
+            {{- with .payload.downloadClient }}
+            <b>Client:</b> {{ . }}
+            {{- end }}
           params:
             format: html
             priority: low
@@ -102,7 +108,9 @@ spec:
           title: Episode Requires Manual Interaction
           message: |-
             <b>{{ .payload.series.title }}</b>
-            <b>Client:</b> {{ .payload.downloadClient | default "unknown" }}
+            {{- with .payload.downloadClient }}
+            <b>Client:</b> {{ . }}
+            {{- end }}
           params:
             format: html
             priority: high
