@@ -1,0 +1,22 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: endgame
+  namespace: custom
+spec:
+  groups:
+    - name: endgame
+      rules:
+        # The watch is off, so there is no sweep to age: the alerts on sweeps, one per shop
+        # that fails, arrive with the watch. Until then this says the app has gone.
+        - alert: EndgameMetricsMissing
+          annotations:
+            summary: >-
+              endgame /metrics has not been scraped for 30m, so the app is down or unmonitored.
+          expr: |-
+            absent(endgame_last_success_timestamp_seconds)
+          for: 30m
+          labels:
+            severity: warning
