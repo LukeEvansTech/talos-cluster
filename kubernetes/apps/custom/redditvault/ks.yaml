@@ -22,6 +22,7 @@ spec:
   components:
     - ../../../../components/homepage
     - ../../../../components/pocket-id
+    - ../../../../components/pocket-id-phone
     - ../../../../components/volsync
   postBuild:
     substitute:
