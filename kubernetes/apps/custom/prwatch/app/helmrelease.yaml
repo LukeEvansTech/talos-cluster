@@ -29,6 +29,7 @@ spec:
               PRWATCH_DATA: /data
               # GitHub and the log store are read every 15 minutes; nothing is sent.
               PRWATCH_SCHEDULE: "*/15 * * * *"
+              PRWATCH_ALLOWED_HOSTS: prwatch.${SECRET_DOMAIN}
               PRWATCH_TZ: Europe/London
               PRWATCH_LOGS_URL: http://victoria-logs-server.observability.svc.cluster.local:9428
             envFrom:
