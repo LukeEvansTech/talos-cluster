@@ -9,15 +9,15 @@ spec:
     - name: syncdisboi
       rules:
         # Time since last success, not failed-Job count, so this also catches a stuck or
-        # unscheduled CronJob. The job runs hourly; 6h tolerates a few bad runs, and the
+        # unscheduled CronJob. The job runs daily; 36h tolerates one bad run, and the
         # creation-time fallback still alerts if a run has never succeeded.
         - alert: SyncDisBoiSyncStale
           annotations:
             summary: >-
               The syncdisboi CronJob (media/syncdisboi) has not succeeded in over
-              6h - Spotify and YouTube Music are no longer being kept in step.
+              36h - Spotify is no longer being copied to YouTube Music.
             description: >-
-              No successful run of the syncdisboi CronJob in over 6h. The usual
+              No successful run of the syncdisboi CronJob in over 36h. The usual
               cause is an expired or revoked sign-in on one side, or a YouTube
               Music change that breaks the unofficial API. Check the latest Job's
               logs; if YouTube Music refused the session, capture fresh browser
@@ -29,7 +29,7 @@ spec:
               kube_cronjob_status_last_successful_time{namespace="media", cronjob="syncdisboi"}
               or
               kube_cronjob_created{namespace="media", cronjob="syncdisboi"}
-            ) > 21600
+            ) > 129600
           for: 30m
           labels:
             severity: warning
