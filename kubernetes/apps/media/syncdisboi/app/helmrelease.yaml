@@ -19,7 +19,10 @@ spec:
       syncdisboi:
         type: cronjob
         cronjob:
-          schedule: "0 * * * *"
+          # Daily: hourly runs re-read the whole library and Spotify answered with
+          # an hour-long rate limit. Suspended until a manual run succeeds again.
+          schedule: "17 4 * * *"
+          suspend: true
           timeZone: "${TIMEZONE}"
           concurrencyPolicy: Forbid
           successfulJobsHistory: 1
