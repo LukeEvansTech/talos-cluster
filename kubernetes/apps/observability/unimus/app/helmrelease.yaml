@@ -27,7 +27,7 @@ spec:
             # exec'ing java, so the digest pin covers the app, not just a wrapper.
             image:
               repository: docker.io/croc/unimus
-              tag: 2.10.0@sha256:c8cc493578f0d367ce1b62d3974b999dc1aecfcccbbe8d7a5fec829948e80f93
+              tag: 2.10.0@sha256:5580595d71798e6634e0459517870c366dc1389ca52201c1e2ab55c4c23fdd5d
             env:
               TZ: ${TIMEZONE}
               # Capped below the container limit so the heap can't be what OOM-kills the pod.
