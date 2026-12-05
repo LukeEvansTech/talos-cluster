@@ -24,7 +24,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/lurcher
-              tag: 3.10.0@sha256:844ebad8be0db81eb27f0b3e0e8a51a5cc8f04c193c06e4b7cdc17298de9ecf0
+              tag: 3.11.0@sha256:32e6cdc483eb609717bcd36eea4399b638aa16d70d9fff9390c1daafdfb6f653
             env:
               TZ: ${TIMEZONE}
               HOME: /tmp # Apprise needs a writable home under readOnlyRootFilesystem
