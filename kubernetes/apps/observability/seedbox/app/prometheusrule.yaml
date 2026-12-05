@@ -64,15 +64,22 @@ spec:
         # Normalised values count down from 100, hence raw. One disk sits at a stable 8.
         - alert: SeedboxDiskReallocatedSectorsGrowing
           annotations:
-            summary: "Seedbox disk {{ $labels.device }} reallocated {{ $value }} more sectors in 24h (drive is consuming spares), plan a replacement."
+            summary: "Seedbox disk {{ $labels.serial_number }} reallocated {{ $value }} more sectors in 24h (drive is consuming spares), plan a replacement."
           expr: |-
-            delta(
-              smartctl_device_attribute{
-                job="seedbox-smartctl",
-                attribute_name="Reallocated_Sector_Ct",
-                attribute_value_type="raw"
-              }[24h]
-            ) > 0
+            max by (serial_number) (
+              smartctl_device_attribute{job="seedbox-smartctl", attribute_name="Reallocated_Sector_Ct", attribute_value_type="raw"}
+              * on (instance, device) group_left (serial_number) smartctl_device{job="seedbox-smartctl"}
+            )
+            - on (serial_number)
+            min_over_time(
+              (
+                max by (serial_number) (
+                  smartctl_device_attribute{job="seedbox-smartctl", attribute_name="Reallocated_Sector_Ct", attribute_value_type="raw"}
+                  * on (instance, device) group_left (serial_number) smartctl_device{job="seedbox-smartctl"}
+                )
+              )[24h:5m]
+            )
+            > 0
           for: 30m
           labels:
             severity: warning

@@ -63,3 +63,31 @@ tests:
               summary: >-
                 TrueNAS disk SER_D appeared with 3 pending sector(s) already (unreadable data
                 awaiting remap); check it before trusting it.
+  # Reallocated growth, same reletter shape: SER_R holds 5 and moves sdq -> sdn at 30h (quiet,
+  # though a per-device delta fires here); SER_S goes 2 -> 4 at 48h (fires).
+  - interval: 5m
+    input_series:
+      - series: 'smartctl_device{job="smartctl-exporter",instance="nas:9633",device="sdq",serial_number="SER_R"}'
+        values: "1x359"
+      - series: 'smartctl_device_attribute{job="smartctl-exporter",instance="nas:9633",device="sdq",attribute_name="Reallocated_Sector_Ct",attribute_value_type="raw"}'
+        values: "5x359"
+      - series: 'smartctl_device{job="smartctl-exporter",instance="nas:9633",device="sdn",serial_number="SER_R"}'
+        values: "_x360 1x359"
+      - series: 'smartctl_device_attribute{job="smartctl-exporter",instance="nas:9633",device="sdn",attribute_name="Reallocated_Sector_Ct",attribute_value_type="raw"}'
+        values: "0x359 5x359"
+      - series: 'smartctl_device{job="smartctl-exporter",instance="nas:9633",device="sdb",serial_number="SER_S"}'
+        values: "1x719"
+      - series: 'smartctl_device_attribute{job="smartctl-exporter",instance="nas:9633",device="sdb",attribute_name="Reallocated_Sector_Ct",attribute_value_type="raw"}'
+        values: "2x575 4x143"
+    alert_rule_test:
+      - eval_time: 47h
+        alertname: TrueNASDiskReallocatedSectorsGrowing
+        exp_alerts: []
+      - eval_time: 49h
+        alertname: TrueNASDiskReallocatedSectorsGrowing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              serial_number: SER_S
+            exp_annotations:
+              summary: "TrueNAS disk SER_S reallocated 2 more sectors in 24h (drive is consuming spares), plan a replacement."
