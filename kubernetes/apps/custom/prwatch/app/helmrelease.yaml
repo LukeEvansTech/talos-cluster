@@ -31,6 +31,8 @@ spec:
               PRWATCH_SCHEDULE: "*/15 * * * *"
               PRWATCH_ALLOWED_HOSTS: prwatch.${SECRET_DOMAIN}
               PRWATCH_TZ: Europe/London
+              # The survey's issue label and branch prefix, shown on the Recommendations tab.
+              PRWATCH_RECOMMEND: upstream-survey
               PRWATCH_LOGS_URL: http://victoria-logs-server.observability.svc.cluster.local:9428
             envFrom:
               - secretRef:
