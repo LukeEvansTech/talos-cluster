@@ -23,7 +23,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/understudy
-              tag: 0.7.0@sha256:38d7a7b548395342357fde2ee8de99e4a228cfb308a51312de90a59c39ee0b33
+              tag: 0.8.0@sha256:309ae1eb68d9c616f4cdcc9c185051acd4a0a31df92fa75e8d4a65fe4eb7872b
             env:
               TZ: ${TIMEZONE}
               UNDERSTUDY_DATA: /data
