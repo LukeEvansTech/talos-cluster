@@ -23,7 +23,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/toys
-              tag: 0.9.1@sha256:cbfa8031ce9145fd24339cd08e8752343b801e43cc4feb8b7b36b3158a0fd94e
+              tag: 0.10.0@sha256:897b7b8fd5ca725279a81d1270dc827dce6743228cdc1ad0690c2ad4bdfd4fc7
             env:
               TZ: ${TIMEZONE}
               TOYS_DATA: /data
