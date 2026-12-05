@@ -23,7 +23,7 @@ spec:
           app:
             image:
               repository: ghcr.io/nesquena/hermes-webui
-              tag: 0.52.774@sha256:cf8e5d07ab082f20e2f3f48f407dd866f9dd024b01dfb35e3a2773761b0d452e
+              tag: 0.52.776@sha256:707d2ae516e7df65fc0728ffb72cf3d1e43a110271401581f253791e72c5af2c
             env:
               TZ: ${TIMEZONE}
               # Image already bakes 0.0.0.0:8787; kept explicit for clarity.
