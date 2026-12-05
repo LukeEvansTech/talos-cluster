@@ -67,6 +67,30 @@ spec:
           for: 10m
           labels:
             severity: warning
+        # Every plug, judged against its own history: a percentage of the limit can't tell a
+        # washing machine's normal 85% from a fault on a 5W device. Fires on a new high well above
+        # the previous week's peak (the last hour excluded so a sustained spike stays visible).
+        # The 200W floor keeps small devices quiet. Replayed over a week: three fires, one being
+        # UPSes recharging after a power cut.
+        - alert: ShellyPowerSpike
+          annotations:
+            description: >-
+              {{ $labels.name }}{{ with $labels.room }} in {{ . }}{{ end }}
+              ({{ $labels.device_mac }}) drew {{ $value | printf "%.0f" }}W, over 1.5x
+              its highest draw in the previous week.
+            summary: Shelly plug load spiked above anything it drew last week.
+          expr: >-
+            (
+              max by(device_mac) (max_over_time(shelly_switch_power[2m]))
+              > 1.5 * max by(device_mac) (max_over_time(shelly_switch_power[7d] offset 1h))
+              and
+              max by(device_mac) (max_over_time(shelly_switch_power[2m]))
+              - max by(device_mac) (max_over_time(shelly_switch_power[7d] offset 1h)) > 200
+            )
+            * on(device_mac) group_left(name, room)
+            label_replace(max by(mac, name, room) (shelly_device_online), "device_mac", "$1", "mac", "(.*)")
+          labels:
+            severity: warning
         # Any plug sees the same mains, so one fleet-wide series; 253V is the UK statutory maximum.
         - alert: ShellyMainsVoltageHigh
           annotations:
