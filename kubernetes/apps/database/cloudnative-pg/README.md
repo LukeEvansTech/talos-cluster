@@ -95,7 +95,7 @@ Seven critical alerts configured:
 3. **PGDatabase**: Transaction age > 300M (vacuum/wraparound risk)
 4. **PGReplication**: Replication lag > 5 minutes
 5. **LastFailedArchiveTime**: WAL archiving failures
-6. **DatabaseDeadlockConflicts**: > 10 deadlocks detected
+6. **DatabaseDeadlockConflicts**: > 10 deadlocks in the last hour
 7. **ReplicaFailingReplication**: Replica replication failures
 
 #### Health checks
