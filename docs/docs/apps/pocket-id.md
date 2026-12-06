@@ -85,6 +85,11 @@ token in place of the browser sign-in and refuses a token issued to any other cl
 or any other that cannot sign in this way, still cannot sit behind the gateway redirect; such an
 app keeps its own OIDC login, restricted to a tier in the same way.
 
+The same component lets a program read an app's API. A program has its own confidential Pocket ID
+client with no callback, named `agent-<who>`; it swaps the client's secret for a one-hour token
+(client credentials) and sends that. The gateway accepts the token on `GET` and refuses any
+request from it that changes state. The component lists the accepted program clients.
+
 ## One login per app
 
 A person signs in once per app. Which sign-in that is depends on the app:
