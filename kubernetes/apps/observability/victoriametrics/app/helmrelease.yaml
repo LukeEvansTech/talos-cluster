@@ -1,0 +1,73 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: victoriametrics
+spec:
+  interval: 1h
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/victoriametrics/helm-charts/victoria-metrics-k8s-stack
+      ref:
+        tag: 0.99.1
+      provider: generic
+  values:
+    fullnameOverride: victoriametrics
+    victoria-metrics-operator:
+      crds:
+        cleanup:
+          enabled: false
+      operator:
+        # Prometheus still scrapes and evaluates every monitor; converting them now would do nothing but add objects.
+        disable_prometheus_converter: true
+        # Without ownership a converted object outlives the monitor it was made from.
+        enable_converter_ownership: true
+    # Storage only: kube-prometheus-stack remains the scraper, rule evaluator and Alertmanager.
+    vmsingle:
+      spec:
+        retentionPeriod: 14d
+        useStrictSecurity: true
+        storage:
+          storageClassName: ceph-block
+          resources:
+            requests:
+              # No size-based retention exists, so the volume is sized for 14d plus the month-long partition.
+              storage: 100Gi
+        resources:
+          requests:
+            cpu: 100m
+            memory: 2Gi
+          limits:
+            memory: 6Gi
+    vmagent:
+      enabled: false
+    vmalert:
+      enabled: false
+    alertmanager:
+      enabled: false
+    grafana:
+      enabled: false
+    defaultDashboards:
+      enabled: false
+    defaultRules:
+      enabled: false
+    syncJob:
+      enabled: false
+    prometheus-node-exporter:
+      enabled: false
+    kube-state-metrics:
+      enabled: false
+    kubelet:
+      enabled: false
+    kubeApiServer:
+      enabled: false
+    kubeControllerManager:
+      enabled: false
+    coreDns:
+      enabled: false
+    kubeEtcd:
+      enabled: false
+    kubeScheduler:
+      enabled: false
