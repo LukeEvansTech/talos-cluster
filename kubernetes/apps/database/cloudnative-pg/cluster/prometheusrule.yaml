@@ -66,11 +66,13 @@ spec:
           labels:
             severity: warning
 
+        # increase() over a window, not the raw counter: cnpg_pg_stat_database_deadlocks is
+        # cumulative since the instance started, so `> 10` latches on forever once crossed.
         - alert: DatabaseDeadlockConflicts
-          expr: cnpg_pg_stat_database_deadlocks > 10
+          expr: increase(cnpg_pg_stat_database_deadlocks[1h]) > 10
           for: 5m
           annotations:
-            summary: Over {{ $value }} deadlock conflicts in {{ $labels.pod }}
+            summary: Over {{ $value }} deadlocks in the last hour on {{ $labels.datname }} in {{ $labels.pod }}
           labels:
             severity: critical
 

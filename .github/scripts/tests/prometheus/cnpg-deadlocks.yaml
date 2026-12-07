@@ -1,0 +1,49 @@
+---
+# promtool unit tests for DatabaseDeadlockConflicts. The point of the rule's increase() window is
+# that the raw counter is cumulative, so the third case is the regression guard: a burst that has
+# ended must stop alerting, which `cnpg_pg_stat_database_deadlocks > 10` never did.
+rule_files:
+  - kubernetes/apps/database/cloudnative-pg/cluster/prometheusrule.yaml
+evaluation_interval: 1m
+tests:
+  # Steady state: the exporter publishes the counter at 0 for every database, so the series exists
+  # before the first deadlock and increase() has a baseline to measure from.
+  - interval: 1m
+    input_series:
+      - series: 'cnpg_pg_stat_database_deadlocks{namespace="database",pod="postgres18-1",datname="litellm"}'
+        values: "0x180"
+    alert_rule_test:
+      - eval_time: 120m
+        alertname: DatabaseDeadlockConflicts
+        exp_alerts: []
+
+  # A slow trickle well under the threshold stays quiet.
+  - interval: 1m
+    input_series:
+      - series: 'cnpg_pg_stat_database_deadlocks{namespace="database",pod="postgres18-1",datname="litellm"}'
+        values: "0+0x60 1+0x60 2+0x60"
+    alert_rule_test:
+      - eval_time: 150m
+        alertname: DatabaseDeadlockConflicts
+        exp_alerts: []
+
+  # A burst of 20 inside the window fires, then resolves once the window has moved past it. Under
+  # the previous `counter > 10` form the alert latched on at the burst and never cleared again.
+  - interval: 1m
+    input_series:
+      - series: 'cnpg_pg_stat_database_deadlocks{namespace="database",pod="postgres18-1",datname="litellm"}'
+        values: "0+0x30 0+1x20 20+0x200"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: DatabaseDeadlockConflicts
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              namespace: database
+              pod: postgres18-1
+              datname: litellm
+            exp_annotations:
+              summary: Over 20 deadlocks in the last hour on litellm in postgres18-1
+      - eval_time: 240m
+        alertname: DatabaseDeadlockConflicts
+        exp_alerts: []
