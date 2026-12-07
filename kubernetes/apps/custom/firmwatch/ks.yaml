@@ -25,7 +25,7 @@ spec:
       VOLSYNC_PGID: "65532"
       HOMEPAGE_NAME: Firmwatch
       HOMEPAGE_ICON: /icons/dracula/firmwatch.svg
-      HOMEPAGE_DESCRIPTION: Firmware releases against what each device runs
+      HOMEPAGE_DESCRIPTION: Device firmware release tracker
   prune: true
   retryInterval: 2m
   sourceRef:
