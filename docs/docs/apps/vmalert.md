@@ -59,10 +59,14 @@ finish per run. They feed the **Loops** dashboard (`app/dashboards/loops.json`):
 | `loops:starts:5m` | `loop` | Runs started |
 | `loops:finishes:5m` | `loop`, `outcome` | Runs finished, by outcome |
 | `loops:needs_human:5m` | `loop` | Finishes that set `needs_human` |
+| `loops:missed:5m` | `loop` | Runs due by the loop's schedule that never started (written by `loops-missed`) |
 | `loops:duration_seconds_sum:5m`, `loops:duration_seconds_max:5m` | `loop` | Run time as the run measured it (`duration_s`) |
 | `loops:last_success_age_seconds` | `loop` | Seconds since the last `changed` or `nothing` finish; retired loops drop out |
 | `loops:max_age_seconds` | `loop` | The allowance from the newest start record (24h when unset), as LoopStale uses it |
 | `loops:unfinished_runs:1d` | `loop` | Starts in the last day with no finish after an hour |
 
-A run that the cloud permission check refuses writes no record. It shows only as a gap in
-`loops:starts:5m`, not as a count.
+A run that the cloud permission check refuses, or that never fires, writes no record of its own. The
+`loops-missed` CronJob (every 15 minutes) reads each loop's schedule from its prompt in the private
+loops repository and writes an `event: missed` record, with the run's `due` time, for every due time
+in the last day with no start within 50 minutes; `LoopMissedRun` alerts on each one. Retired loops and
+loops with no start in 28 days (LoopStale's case) are skipped.
