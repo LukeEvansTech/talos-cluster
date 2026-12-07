@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """Validate every PrometheusRule with promtool and run the alert unit tests.
 
-Two checks:
+Three checks:
   - `promtool check rules` over the spec of every PrometheusRule in kubernetes/,
     which catches a PromQL syntax error before Flux applies it.
   - `promtool test rules` over each file in .github/scripts/tests/prometheus/.
     A test's rule_files name PrometheusRule manifests by repository path; they
     are rewritten to the extracted specs, so the test reads the real rule.
+  - A rule comparing smartctl_* series over time (a range or offset) must key
+    by serial_number. The device letter (sdac) moves on a reboot, so a rule
+    keyed by it compares one disk with another: TrueNASDiskReallocatedSectorsGrowing
+    pushed for two unchanged disks on 2026-12-05 until it was keyed by serial.
 
 Both see the rules as Prometheus will after Flux postBuild: `$${VAR}` becomes
 `${VAR}`, and a bare `${VAR}` (a cluster-secrets value) becomes a placeholder.
@@ -48,6 +52,7 @@ import yaml  # pylint: disable=import-error  # on the runner image; not in the l
 ROOT = Path(__file__).resolve().parents[2]
 TESTS = ROOT / ".github/scripts/tests/prometheus"
 SUBST = re.compile(r"(?<!\$)\$\{[A-Z0-9_]+\}")
+OVER_TIME = re.compile(r"\]|\boffset\b")
 
 
 def rule_manifests() -> list[str]:
@@ -70,6 +75,17 @@ def extract(manifest: str, dest: Path) -> Path:
     out = dest / (manifest.replace("/", "__"))
     out.write_text(encoding="utf-8", data=yaml.safe_dump({"groups": [g for d in docs for g in d["spec"]["groups"]]}))
     return out
+
+
+def smart_by_device(rule_file: Path) -> list[str]:
+    """Rules comparing smartctl_* series over time without keying by serial_number."""
+    groups = yaml.safe_load(rule_file.read_text(encoding="utf-8"))["groups"]
+    return [
+        r.get("alert") or r.get("record")
+        for g in groups
+        for r in g["rules"]
+        if "smartctl_" in r["expr"] and OVER_TIME.search(r["expr"]) and "serial_number" not in r["expr"]
+    ]
 
 
 def promtool_ok(*args: str) -> bool:
@@ -110,6 +126,10 @@ def main() -> int:
         dest = Path(tmp)
         extracted = {m: extract(m, dest) for m in rule_manifests()}
         failed |= not promtool_ok("check", "rules", *map(str, extracted.values()))
+        for manifest, rule_file in extracted.items():
+            if bad := smart_by_device(rule_file):
+                print(f"{manifest}: key these by serial_number, not device: {bad}", file=sys.stderr)
+                failed = True
 
         for test in sorted(TESTS.glob("*.yaml")):
             spec = yaml.safe_load(test.read_text(encoding="utf-8"))
