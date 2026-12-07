@@ -68,6 +68,14 @@ spec:
       enabled: true
       serviceMonitor:
         enabled: true
+      granian:
+        serviceMonitor:
+          enabled: true
+    extraEnvs:
+      # Granian binds its metrics exporter to loopback by default, which no scrape can reach.
+      # The chart does not render this variable, so the duplicate-env trap above does not apply.
+      - name: GRANIAN_METRICS_ADDRESS
+        value: "0.0.0.0"
     postgresql:
       enabled: false
     externalDatabase:
