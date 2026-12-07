@@ -11,7 +11,7 @@ spec:
   proxyRef: litellm
   params:
     model: anthropic/claude-sonnet-5-5
-    apiKey: os.environ/ANTHROPIC_API_KEY_2
+    apiKey: os.environ/ANTHROPIC_SECOND_API_KEY
     additional:
       # Sonnet 5.5 rejects non-default sampling params and budget_tokens with a 400,
       # and this LiteLLM build has no capability entry for it to drop them itself.
