@@ -7,7 +7,7 @@ within START_SLACK becomes one `event: missed` record in VictoriaLogs, which
 the loops rules count and alert on. A refused or never-fired cloud run writes
 nothing of its own, so this is the only place it shows.
 
-Env: VLOGS_URL, LOOPS_REPO (owner/name), GITHUB_TOKEN. `--selftest` runs the checks.
+Env: VLOGS_URL; files /secrets/LOOPS_REPO (owner/name) and /secrets/GITHUB_TOKEN. `--selftest` runs the checks.
 """
 
 import datetime as dt
@@ -126,7 +126,9 @@ def main():
     base, now = os.environ["VLOGS_URL"].rstrip("/"), dt.datetime.now(UTC)
     with open(os.environ.get("GITHUB_TOKEN_FILE", "/secrets/GITHUB_TOKEN"), encoding="utf-8") as f:
         token = f.read().strip()
-    crons = schedules(os.environ["LOOPS_REPO"], token)
+    with open(os.environ.get("LOOPS_REPO_FILE", "/secrets/LOOPS_REPO"), encoding="utf-8") as f:
+        repo = f.read().strip()
+    crons = schedules(repo, token)
     live = {
         r["loop"]: r
         for r in query(

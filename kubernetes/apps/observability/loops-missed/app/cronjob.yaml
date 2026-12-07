@@ -31,11 +31,6 @@ spec:
               env:
                 - name: VLOGS_URL
                   value: "http://victoria-logs-server.observability.svc.cluster.local:9428"
-                - name: LOOPS_REPO
-                  valueFrom:
-                    secretKeyRef:
-                      name: loops-missed-secret
-                      key: LOOPS_REPO
                 - name: GITHUB_TOKEN_FILE
                   value: /secrets/GITHUB_TOKEN
               volumeMounts:
@@ -50,6 +45,7 @@ spec:
                   cpu: 10m
                   memory: 32Mi
                 limits:
+                  cpu: 500m
                   memory: 128Mi
               securityContext:
                 allowPrivilegeEscalation: false

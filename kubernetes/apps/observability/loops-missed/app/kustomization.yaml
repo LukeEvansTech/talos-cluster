@@ -5,6 +5,7 @@ kind: Kustomization
 resources:
   - ./externalsecret.yaml
   - ./cronjob.yaml
+  - ./prometheusrule.yaml
 configMapGenerator:
   - name: loops-missed-configmap
     files:

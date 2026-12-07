@@ -1,0 +1,29 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: loops-missed
+spec:
+  groups:
+    - name: loops-missed
+      rules:
+        # Runs every 15 minutes; an hour without a success means missed loop runs go unrecorded.
+        - alert: LoopsMissedCheckStale
+          annotations:
+            summary: >-
+              The loops-missed CronJob (observability/loops-missed) has not
+              succeeded in over an hour, so missed loop runs are not being recorded.
+            description: >-
+              Read the latest loops-missed Job's log (GitHub tarball fetch or
+              VictoriaLogs query failing), fix the cause, then run
+              kubectl -n observability create job --from=cronjob/loops-missed.
+          expr: |-
+            time() - (
+              kube_cronjob_status_last_successful_time{namespace="observability", cronjob="loops-missed"}
+              or
+              kube_cronjob_created{namespace="observability", cronjob="loops-missed"}
+            ) > 3600
+          for: 15m
+          labels:
+            severity: warning
