@@ -18,6 +18,9 @@ env:
   # Keep in step with aqua:prometheus/prometheus in .mise.toml.
   # renovate: datasource=github-releases depName=prometheus/prometheus
   PROMETHEUS_VERSION: "v3.16.0"
+  # Keep in step with the vmsingle version the victoria-metrics-k8s-stack chart deploys.
+  # renovate: datasource=github-releases depName=VictoriaMetrics/VictoriaMetrics
+  VICTORIAMETRICS_VERSION: "v1.158.0"
 
 jobs:
   prometheus-rules:
@@ -41,6 +44,15 @@ jobs:
           curl -fsSL "${base}/sha256sums.txt" | grep " ${tarball}\$" | sha256sum -c -
           tar -xzf "${tarball}" --strip-components=1 "prometheus-${v}.linux-amd64/promtool"
           echo "${PWD}" >> "${GITHUB_PATH}"
+
+      - name: Install vmalert-tool
+        run: |
+          base="https://github.com/VictoriaMetrics/VictoriaMetrics/releases/download/${VICTORIAMETRICS_VERSION}"
+          tarball="vmutils-linux-amd64-${VICTORIAMETRICS_VERSION}.tar.gz"
+          curl -fsSLO "${base}/${tarball}"
+          curl -fsSL "${base}/${tarball%.tar.gz}_checksums.txt" | grep " ${tarball}\$" | sha256sum -c -
+          tar -xzf "${tarball}" vmalert-tool-prod
+          mv vmalert-tool-prod vmalert-tool
 
       - name: Check and test PrometheusRules
         run: python3 .github/scripts/check_prometheus_rules.py
