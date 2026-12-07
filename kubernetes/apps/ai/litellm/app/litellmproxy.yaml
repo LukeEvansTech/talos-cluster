@@ -68,7 +68,8 @@ spec:
     # init reads only the former and silently leaves the limit unset otherwise.
     provider_budget_config:
       anthropic:
-        budget_limit: 200
+        # Two accounts' keys at 200 each; LiteLLM counts the provider, not the key.
+        budget_limit: 400
         time_period: 30d
     # Free local model before paid OpenRouter, including once the budget is spent.
     # A self-hosted <-> claude bounce is capped by max_fallbacks (5 hops).

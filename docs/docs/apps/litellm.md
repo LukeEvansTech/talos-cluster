@@ -114,8 +114,8 @@ See the [AI / LLM stack](../architecture/ai-llm-stack.md) page for how it fits t
 - `claude` and `claude-opus` each have two deployments, one per Anthropic account key
   (`models/<group>.yaml` and `models/<group>-key2.yaml`). Requests shuffle across both, and the
   pinned `id` values (`claude-key1`, `claude-key2`, …) are the `model_id` label the dashboard's
-  "Anthropic by Provider Key" row splits on. `provider_budget_config` is still one figure for
-  both keys together.
+  "Anthropic by Provider Key" row splits on. `provider_budget_config` is one figure for both keys
+  together (two credits of 200), so each account's own spend limit is the per-key stop.
 
 ## Adding a cloud provider
 
