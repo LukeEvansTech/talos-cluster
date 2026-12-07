@@ -8,12 +8,388 @@
   "refresh": "30s",
   "panels": [
     {
+      "id": 37,
+      "type": "row",
+      "title": "Anthropic Budget",
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
         "y": 0
+      },
+      "panels": []
+    },
+    {
+      "id": 38,
+      "type": "stat",
+      "title": "Remaining (USD)",
+      "description": "What LiteLLM has left of its rolling 30-day Anthropic cap (provider_budget_config). Not the Anthropic account balance.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 5,
+        "x": 0,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(litellm_provider_remaining_budget_metric{api_provider=\"anthropic\"})",
+          "instant": true,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "decimals": 2,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 40
+              },
+              {
+                "color": "green",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 39,
+      "type": "gauge",
+      "title": "Remaining of Cap",
+      "description": "Remaining divided by the cap in the anthropic_budget variable.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 5,
+        "x": 5,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(litellm_provider_remaining_budget_metric{api_provider=\"anthropic\"}) / $anthropic_budget",
+          "instant": true,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.2
+              },
+              {
+                "color": "green",
+                "value": 0.4
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 40,
+      "type": "stat",
+      "title": "Spent in Window (USD)",
+      "description": "Cap minus remaining: what LiteLLM has counted against the current 30-day window.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 5,
+        "x": 10,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "$anthropic_budget - sum(litellm_provider_remaining_budget_metric{api_provider=\"anthropic\"})",
+          "instant": true,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 41,
+      "type": "stat",
+      "title": "Burn Rate (7d avg, USD/day)",
+      "description": "Average daily Anthropic spend over the last 7 days.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 15,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(litellm_spend_metric_total{api_provider=\"anthropic\"}[7d])) / 7",
+          "instant": true,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 42,
+      "type": "stat",
+      "title": "Days Left at Burn Rate",
+      "description": "Remaining divided by the 7-day average daily spend.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 5,
+        "x": 19,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(litellm_provider_remaining_budget_metric{api_provider=\"anthropic\"}) / clamp_min(sum(increase(litellm_spend_metric_total{api_provider=\"anthropic\"}[7d])) / 7, 0.01)",
+          "instant": true,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "d",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 7
+              },
+              {
+                "color": "green",
+                "value": 14
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 43,
+      "type": "timeseries",
+      "title": "Anthropic Budget Remaining",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(litellm_provider_remaining_budget_metric{api_provider=\"anthropic\"})",
+          "legendFormat": "remaining",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "decimals": 2,
+          "min": 0,
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 44,
+      "type": "timeseries",
+      "title": "Daily Spend by Provider and Model",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (api_provider, model) (increase(litellm_spend_metric_total[1d]))",
+          "legendFormat": "{{api_provider}} / {{model}}",
+          "interval": "1d",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "decimals": 2,
+          "custom": {
+            "drawStyle": "bars",
+            "stacking": {
+              "mode": "normal"
+            },
+            "fillOpacity": 80
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": ["sum"]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 14
       },
       "id": 1,
       "panels": [],
@@ -36,7 +412,7 @@
         "h": 4,
         "w": 6,
         "x": 0,
-        "y": 1
+        "y": 15
       },
       "id": 2,
       "options": {
@@ -81,7 +457,7 @@
         "h": 4,
         "w": 6,
         "x": 6,
-        "y": 1
+        "y": 15
       },
       "id": 3,
       "options": {
@@ -126,7 +502,7 @@
         "h": 4,
         "w": 6,
         "x": 12,
-        "y": 1
+        "y": 15
       },
       "id": 4,
       "options": {
@@ -171,7 +547,7 @@
         "h": 4,
         "w": 6,
         "x": 18,
-        "y": 1
+        "y": 15
       },
       "id": 5,
       "options": {
@@ -206,7 +582,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 5
+        "y": 19
       },
       "id": 6,
       "panels": [],
@@ -229,7 +605,7 @@
         "h": 6,
         "w": 12,
         "x": 0,
-        "y": 6
+        "y": 20
       },
       "id": 7,
       "options": {
@@ -267,7 +643,7 @@
         "h": 6,
         "w": 12,
         "x": 12,
-        "y": 6
+        "y": 20
       },
       "id": 8,
       "options": {
@@ -309,7 +685,7 @@
         "h": 6,
         "w": 12,
         "x": 0,
-        "y": 12
+        "y": 26
       },
       "id": 9,
       "options": {
@@ -369,7 +745,7 @@
         "h": 6,
         "w": 12,
         "x": 12,
-        "y": 12
+        "y": 26
       },
       "id": 10,
       "options": {
@@ -410,7 +786,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 18
+        "y": 32
       },
       "id": 11,
       "panels": [],
@@ -433,7 +809,7 @@
         "h": 5,
         "w": 12,
         "x": 0,
-        "y": 19
+        "y": 33
       },
       "id": 12,
       "options": {
@@ -471,7 +847,7 @@
         "h": 5,
         "w": 12,
         "x": 12,
-        "y": 19
+        "y": 33
       },
       "id": 13,
       "options": {
@@ -513,7 +889,7 @@
         "h": 5,
         "w": 12,
         "x": 0,
-        "y": 24
+        "y": 38
       },
       "id": 14,
       "options": {
@@ -561,7 +937,7 @@
         "h": 5,
         "w": 12,
         "x": 12,
-        "y": 24
+        "y": 38
       },
       "id": 15,
       "options": {
@@ -589,7 +965,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 29
+        "y": 43
       },
       "id": 16,
       "panels": [],
@@ -614,7 +990,7 @@
         "h": 6,
         "w": 6,
         "x": 0,
-        "y": 30
+        "y": 44
       },
       "id": 23,
       "options": {
@@ -659,7 +1035,7 @@
         "h": 6,
         "w": 18,
         "x": 6,
-        "y": 30
+        "y": 44
       },
       "id": 17,
       "options": {
@@ -701,7 +1077,7 @@
         "h": 6,
         "w": 12,
         "x": 0,
-        "y": 36
+        "y": 50
       },
       "id": 18,
       "options": {
@@ -739,7 +1115,7 @@
         "h": 6,
         "w": 12,
         "x": 12,
-        "y": 36
+        "y": 50
       },
       "id": 19,
       "options": {
@@ -839,7 +1215,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 42
+        "y": 56
       },
       "id": 24,
       "panels": [],
@@ -862,7 +1238,7 @@
         "h": 4,
         "w": 6,
         "x": 0,
-        "y": 43
+        "y": 57
       },
       "id": 25,
       "options": {
@@ -907,7 +1283,7 @@
         "h": 4,
         "w": 6,
         "x": 6,
-        "y": 43
+        "y": 57
       },
       "id": 26,
       "options": {
@@ -952,7 +1328,7 @@
         "h": 4,
         "w": 6,
         "x": 12,
-        "y": 43
+        "y": 57
       },
       "id": 27,
       "options": {
@@ -1018,7 +1394,7 @@
         "h": 4,
         "w": 6,
         "x": 18,
-        "y": 43
+        "y": 57
       },
       "id": 28,
       "options": {
@@ -1063,7 +1439,7 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 47
+        "y": 61
       },
       "id": 29,
       "options": {
@@ -1105,7 +1481,7 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 47
+        "y": 61
       },
       "id": 30,
       "options": {
@@ -1146,7 +1522,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 55
+        "y": 69
       },
       "id": 31,
       "panels": [],
@@ -1165,7 +1541,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 56
+        "y": 70
       },
       "fieldConfig": {
         "defaults": {
@@ -1212,7 +1588,7 @@
         "h": 8,
         "w": 6,
         "x": 12,
-        "y": 56
+        "y": 70
       },
       "fieldConfig": {
         "defaults": {
@@ -1257,7 +1633,7 @@
         "h": 8,
         "w": 6,
         "x": 18,
-        "y": 56
+        "y": 70
       },
       "fieldConfig": {
         "defaults": {
@@ -1302,7 +1678,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 64
+        "y": 78
       },
       "fieldConfig": {
         "defaults": {
@@ -1349,7 +1725,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 64
+        "y": 78
       },
       "fieldConfig": {
         "defaults": {
@@ -1396,6 +1772,13 @@
         "query": "prometheus",
         "refresh": 1,
         "type": "datasource"
+      },
+      {
+        "name": "anthropic_budget",
+        "type": "constant",
+        "hide": 2,
+        "query": "200",
+        "description": "Keep equal to provider_budget_config.anthropic.budget_limit in litellmproxy.yaml."
       }
     ]
   },
