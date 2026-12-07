@@ -1912,7 +1912,7 @@
         "name": "anthropic_budget",
         "type": "constant",
         "hide": 2,
-        "query": "200",
+        "query": "400",
         "description": "Keep equal to provider_budget_config.anthropic.budget_limit in litellmproxy.yaml."
       }
     ]
