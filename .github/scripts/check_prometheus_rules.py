@@ -24,6 +24,11 @@ fail a test with "query processing would load too many samples": coarsen the
 subquery step or give each case its own test group with fewer series; see
 tests/prometheus/truenas-disk-temperature.yaml.
 
+When vmalert-tool is on PATH each test also runs through `vmalert-tool unittest`
+and a different outcome is reported without failing the run: MetricsQL
+increase() and rate() count the sample before the window and do not
+extrapolate, so an alert can pass here and behave differently in vmalert.
+
 Run locally (the command the pre-commit hook runs; PyYAML is not in mise):
   mise x -- env -u VIRTUAL_ENV uv run -q --no-project --with pyyaml \
     python3 .github/scripts/check_prometheus_rules.py
@@ -75,12 +80,28 @@ def promtool_ok(*args: str) -> bool:
     return res.returncode == 0
 
 
+def metricsql_differs(test: Path) -> bool:
+    """True when vmalert-tool fails a test promtool passed."""
+    try:
+        res = subprocess.run(
+            ["vmalert-tool", "unittest", f"--files={test}"], capture_output=True, text=True, check=False, timeout=120
+        )
+    except subprocess.TimeoutExpired:
+        print(f"vmalert-tool timed out: {test.name}", file=sys.stderr)
+        return True
+    if res.returncode != 0:
+        print(res.stdout + res.stderr, file=sys.stderr)
+    return res.returncode != 0
+
+
 def main() -> int:
     """Check every rule file, then run each test against the extracted rules."""
     if not shutil.which("promtool"):
         print("promtool not found; run via `mise x --` or install prometheus", file=sys.stderr)
         return 2
     failed = False
+    vmalert_tool = shutil.which("vmalert-tool")
+    differs = []
     with tempfile.TemporaryDirectory() as tmp:
         dest = Path(tmp)
         extracted = {m: extract(m, dest) for m in rule_manifests()}
@@ -99,6 +120,10 @@ def main() -> int:
             if not promtool_ok("test", "rules", str(rewritten)):
                 print(f"failed: {test.relative_to(ROOT)}", file=sys.stderr)
                 failed = True
+            elif vmalert_tool and metricsql_differs(rewritten):
+                differs.append(test.name)
+    if vmalert_tool:
+        print(f"vmalert-tool: {len(differs)} test files differ from promtool (not blocking): {differs}")
     print(f"{len(extracted)} PrometheusRule manifests checked, {len(list(TESTS.glob('*.yaml')))} test files run")
     return 1 if failed else 0
 
