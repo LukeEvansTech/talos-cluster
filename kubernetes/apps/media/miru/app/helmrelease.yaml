@@ -1,0 +1,67 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: miru
+spec:
+  interval: 1h
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/hononeko/charts/miru
+      ref:
+        tag: 2.0.0
+  values:
+    workload:
+      annotations:
+        reloader.stakater.com/auto: "true"
+    existingSecret: miru-secret
+    resources:
+      requests:
+        cpu: 10m
+        memory: 256Mi
+      limits:
+        cpu: null
+        memory: 512Mi
+    # No sign-in of its own: the route is internal-only, as Plex history is all it serves.
+    auth:
+      mode: none
+    server:
+      trustProxyHeaders: true
+    mediaServers:
+      servers:
+        - key: home
+          type: plex
+          url: http://plex.media.svc.cluster.local:32400
+          name: Plex
+          slug: plex
+    updateCheck:
+      enabled: false
+    persistence:
+      existingClaim: miru
+    httpRoute:
+      enabled: true
+      # Set here because the homepage component patches app-template's route, which this chart lacks.
+      annotations:
+        gethomepage.dev/enabled: "true"
+        gethomepage.dev/app: miru
+        gethomepage.dev/name: Miru
+        gethomepage.dev/group: Media
+        gethomepage.dev/icon: /icons/dracula/miru.svg
+        gethomepage.dev/description: Plex playback history
+      parentRefs:
+        - name: envoy-internal
+          namespace: network
+      hostnames:
+        - "{{ .Release.Name }}.${SECRET_DOMAIN}"
+    metrics:
+      enabled: true
+      serviceMonitor:
+        enabled: true
+      grafanaOperator:
+        enabled: true
+        instanceSelector:
+          matchLabels:
+            grafana.internal/instance: grafana
+        allowCrossNamespaceImport: true

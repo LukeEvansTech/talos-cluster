@@ -57,6 +57,7 @@ configMapGenerator:
       - icons/lurcher.svg
       - icons/maintainerr.svg
       - icons/miniflux.svg
+      - icons/miru.svg
       - icons/n8n.svg
       - icons/netronome.svg
       - icons/nodered.svg
