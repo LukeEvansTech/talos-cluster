@@ -158,6 +158,17 @@ spec:
                     pushover_event: "true"
                   annotations:
                     summary: "Loop {{ $labels.loop }} finished a run with outcome failed; read its last run log."
+                - alert: LoopMissedRun
+                  # loops-missed writes one record per due time with no start (refused or never fired).
+                  expr: >-
+                    _time:15m {app="loops"} event:=missed
+                    | stats by (loop, due) count() as records | fields loop, due, records
+                  labels:
+                    severity: warning
+                    namespace: observability
+                    pushover_event: "true"
+                  annotations:
+                    summary: "Loop {{ $labels.loop }} did not start for its run due {{ $labels.due }} UTC: the task was refused or never fired. Check it in the scheduled tasks list."
                 - alert: LoopNeedsHuman
                   # needs_human is grouped on so the text reaches the notification as a label.
                   expr: >-
@@ -180,6 +191,8 @@ spec:
                   expr: '{app="loops"} event:=start | stats by (loop) count() as starts'
                 - record: "loops:finishes:5m"
                   expr: '{app="loops"} event:=finish | stats by (loop, outcome) count() as finishes'
+                - record: "loops:missed:5m"
+                  expr: '{app="loops"} event:=missed | stats by (loop) count() as runs'
                 - record: "loops:needs_human:5m"
                   expr: '{app="loops"} event:=finish needs_human:* | stats by (loop) count() as runs'
                 - record: "loops:duration_seconds_sum:5m"
