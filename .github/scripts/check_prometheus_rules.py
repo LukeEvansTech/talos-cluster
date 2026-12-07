@@ -88,7 +88,7 @@ def metricsql_differs(test: Path) -> bool:
             capture_output=True,
             text=True,
             check=False,
-            timeout=120,
+            timeout=45,
         )
     except subprocess.TimeoutExpired:
         print(f"vmalert-tool timed out: {test.name}", file=sys.stderr)
