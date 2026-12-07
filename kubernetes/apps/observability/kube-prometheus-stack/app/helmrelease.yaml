@@ -106,6 +106,12 @@ spec:
         serviceMonitorSelectorNilUsesHelmValues: false
         # vmalert writes its LogsQL recording rules here (docs/docs/apps/vmalert.md).
         enableRemoteWriteReceiver: true
+        remoteWrite:
+          - url: http://vmsingle-victoriametrics.observability.svc.cluster.local:8428/api/v1/write
+            # Without the two external labels the copy matches what vmagent will write after the cutover.
+            writeRelabelConfigs:
+              - action: labeldrop
+                regex: prometheus|prometheus_replica
         retention: 14d
         # 40GiB is about 80% of the 50Gi PVC, leaving headroom for WAL and compaction churn.
         retentionSize: 40GiB
