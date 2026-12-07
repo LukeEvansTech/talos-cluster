@@ -84,7 +84,11 @@ def metricsql_differs(test: Path) -> bool:
     """True when vmalert-tool fails a test promtool passed."""
     try:
         res = subprocess.run(
-            ["vmalert-tool", "unittest", f"--files={test}"], capture_output=True, text=True, check=False, timeout=120
+            ["vmalert-tool", "unittest", "--disableAlertgroupLabel", f"--files={test}"],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=120,
         )
     except subprocess.TimeoutExpired:
         print(f"vmalert-tool timed out: {test.name}", file=sys.stderr)
