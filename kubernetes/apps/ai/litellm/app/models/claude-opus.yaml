@@ -29,6 +29,8 @@ spec:
     supportsFunctionCalling: true
     supportsVision: true
     extra:
+      # Readable model_id label, so the dashboard can split requests and spend by key.
+      id: claude-opus-key1
       # Pinned so spend against the shared anthropic provider budget never depends on
       # LiteLLM's price map carrying this model.
       input_cost_per_token: 4.0e-06
