@@ -1708,7 +1708,7 @@
             "uid": "${datasource}"
           },
           "expr": "sum by (api_key_alias, model) (rate(litellm_requests_metric_total[5m]))",
-          "legendFormat": "{{api_key_alias}} \u2192 {{model}}",
+          "legendFormat": "{{api_key_alias}} → {{model}}",
           "refId": "A"
         }
       ]
@@ -1757,6 +1757,141 @@
           "refId": "A"
         }
       ]
+    },
+    {
+      "id": 45,
+      "type": "row",
+      "title": "Anthropic by Provider Key",
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 86
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 46,
+      "type": "timeseries",
+      "title": "Anthropic Request Rate by Key (5m)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 87
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (model_id) (rate(litellm_deployment_total_requests_total{api_provider=\"anthropic\"}[5m]))",
+          "legendFormat": "{{model_id}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 47,
+      "type": "bargauge",
+      "title": "Anthropic Spend by Key (range)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 12,
+        "y": 87
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (model_id) (increase(litellm_spend_metric_total{model_id=~\"claude.*-key[0-9]\"}[$__range]))",
+          "legendFormat": "{{model_id}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        }
+      }
+    },
+    {
+      "id": 48,
+      "type": "bargauge",
+      "title": "Anthropic Requests by Key (range)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 18,
+        "y": 87
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (model_id) (increase(litellm_deployment_total_requests_total{api_provider=\"anthropic\"}[$__range]))",
+          "legendFormat": "{{model_id}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"]
+        }
+      }
     }
   ],
   "templating": {
