@@ -129,6 +129,7 @@ spec:
       - REDIS_PASSWORD
       - OPENROUTER_API_KEY
       - ANTHROPIC_API_KEY
+      - ANTHROPIC_API_KEY_2
   apiAccess:
     masterKeyRef:
       name: litellm-secret
