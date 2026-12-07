@@ -28,6 +28,7 @@ resources:
   - ./seerr/ks.yaml
   - ./maintainerr/ks.yaml
   - ./metube/ks.yaml
+  - ./miru/ks.yaml
   - ./pinchflat/ks.yaml
   - ./plex/ks.yaml
   - ./plex-auto-languages/ks.yaml
