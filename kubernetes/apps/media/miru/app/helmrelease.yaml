@@ -54,7 +54,8 @@ spec:
         - name: envoy-internal
           namespace: network
       hostnames:
-        - "{{ .Release.Name }}.${SECRET_DOMAIN}"
+        # A literal host: this chart does not template hostnames as app-template does.
+        - miru.${SECRET_DOMAIN}
     metrics:
       enabled: true
       serviceMonitor:
