@@ -124,6 +124,18 @@ alert-history pattern window="14d":
           | "\(.alertname)\t\(to_entries | map(select(.key != "alertname" and (.value | test($p; "i")))) | map("\(.key)=\(.value)") | join(" "))"' \
       | sort | uniq -c | sort -rn
 
+[doc('Diff active alerts and rule health between two Prometheus-compatible services (namespace/service:port)')]
+alert-parity first="observability/kube-prometheus-stack-prometheus:9090" second="observability/kube-prometheus-stack-prometheus:9090":
+    python3 "{{ justfile_directory() }}/scripts/prom_parity.py" alerts "{{ first }}" "{{ second }}"
+
+[doc('List dashboard panel expressions that return data on the first service and nothing on the second')]
+dashboard-audit first="observability/kube-prometheus-stack-prometheus:9090" second="observability/kube-prometheus-stack-prometheus:9090" grafana="observability/grafana-service:3000":
+    python3 "{{ justfile_directory() }}/scripts/prom_parity.py" dashboards "{{ first }}" "{{ second }}" --grafana "{{ grafana }}"
+
+[doc('Diff series count and label names per job, one-sided jobs and down targets between two Prometheus-compatible services; tolerance is % of series')]
+metrics-parity first="observability/kube-prometheus-stack-prometheus:9090" second="observability/kube-prometheus-stack-prometheus:9090" tolerance="1":
+    python3 "{{ justfile_directory() }}/scripts/prom_parity.py" metrics "{{ first }}" "{{ second }}" --tolerance "{{ tolerance }}"
+
 [doc('Suspend or resume VolSync')]
 volsync state:
     flux -n volsync-system {{ state }} kustomization volsync
