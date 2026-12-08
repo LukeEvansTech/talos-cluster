@@ -312,3 +312,21 @@ spec:
           for: 15m
           labels:
             severity: warning
+    - name: homeassistant-volvo
+      rules:
+        # Volvo XC90 via HA's volvo integration (cloud, OAuth). When the token refresh is
+        # refused the config entry fails setup and every entity goes unavailable until someone
+        # signs in again; HA shows a reauth notice but exports no metric for it, so this
+        # watches the entities instead.
+        - alert: VolvoUnavailable
+          annotations:
+            description: >-
+              Every Volvo entity has been unavailable to Home Assistant for 6 hours. Check
+              Home Assistant for a Volvo reauthentication prompt first; otherwise the Volvo
+              cloud or the integration is down.
+            summary: Volvo unavailable in Home Assistant.
+          expr: >-
+            max(homeassistant_entity_available{entity=~"(binary_sensor|sensor)\\.volvo_xc90_.*"}) == 0
+          for: 6h
+          labels:
+            severity: warning
