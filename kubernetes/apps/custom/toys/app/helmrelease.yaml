@@ -26,6 +26,8 @@ spec:
               tag: 0.12.0@sha256:cb2d7ef1f96e1e92b3217328e3838dbb152a11ca314b2cb6c08fbcad935d5078
             env:
               TZ: ${TIMEZONE}
+              # The phone app's bundle; with the key in the secret, alerts also go to phones.
+              APNS_TOPIC: com.codelooks.toys
               TOYS_DATA: /data
               TOYS_PUBLIC_URL: https://toys.${SECRET_DOMAIN}
               # One sweep a day; the mail goes out when it found something new.

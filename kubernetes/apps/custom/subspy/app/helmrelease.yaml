@@ -24,6 +24,8 @@ spec:
               tag: 1.16.0@sha256:d3fe9ec9b08454df3b5e9931f855348979126f95de5d5d12eafa75103624edad
             env:
               TZ: ${TIMEZONE}
+              # The phone app's bundle; with the key in the secret, alerts also go to phones.
+              APNS_TOPIC: com.codelooks.subspy
               DATABASE_URL: sqlite:///./data/subspy.db
               # The app has no sign-in of its own from 1.8.0: it answers pages only under this name.
               SUBSPY_ALLOWED_HOSTS: subspy.${SECRET_DOMAIN}

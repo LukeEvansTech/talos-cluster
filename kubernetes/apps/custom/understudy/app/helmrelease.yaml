@@ -26,6 +26,8 @@ spec:
               tag: 0.10.0@sha256:1ffa43950d4500d2694e61bff3c4beaf093f1435f8b609e94dc70480a1f918cb
             env:
               TZ: ${TIMEZONE}
+              # The phone app's bundle; with the key in the secret, alerts also go to phones.
+              APNS_TOPIC: com.codelooks.understudy
               UNDERSTUDY_DATA: /data
               # The keyed /api/v0 is called by service name; pages answer under known hosts only.
               UNDERSTUDY_ALLOWED_HOSTS: understudy.custom.svc.cluster.local,understudy.custom,understudy

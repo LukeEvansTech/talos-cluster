@@ -24,6 +24,8 @@ spec:
               tag: 1.13.0@sha256:37d71f7a4a63ac2f433d6cf9b8de8e5ed726e16c520ec46a985cdaf4a0d87600
             env:
               TZ: ${TIMEZONE}
+              # The phone app's bundle; with the key in the secret, alerts also go to phones.
+              APNS_TOPIC: com.codelooks.domainpulse
               DEBUG: "false"
               DATABASE_URL: "sqlite:///./data/domainpulse.db"
               # The app has no sign-in of its own from 1.4.0: it answers pages only under this name.

@@ -27,6 +27,8 @@ spec:
               tag: 3.12.0@sha256:d5fcce9e76124160127bafcfac66a2428b6c87679ca60191804294ad468389df
             env:
               TZ: ${TIMEZONE}
+              # The phone app's bundle; with the key in the secret, alerts also go to phones.
+              APNS_TOPIC: com.codelooks.lurcher
               HOME: /tmp # Apprise needs a writable home under readOnlyRootFilesystem
               LURCHER_DB: /data/lurcher.db
               # Source publishes its daily batch ~06:00-08:00 UTC, so 10:00 London lands
