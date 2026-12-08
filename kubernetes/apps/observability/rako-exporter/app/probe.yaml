@@ -5,9 +5,10 @@ kind: Probe
 metadata:
   name: rako-exporter-info
 spec:
-  # Firmware changes rarely; 30m keeps the hub's load negligible.
+  # Under Prometheus's 5m staleness window, or instant queries (Firmwatch's) find no series.
+  # Two small GETs every 2m are negligible for the hub.
   jobName: rako-exporter
-  interval: 30m
+  interval: 2m
   scrapeTimeout: 30s
   module: info
   prober:
@@ -25,7 +26,7 @@ metadata:
   name: rako-exporter-releases
 spec:
   jobName: rako-exporter
-  interval: 30m
+  interval: 2m
   scrapeTimeout: 30s
   module: releases
   prober:
