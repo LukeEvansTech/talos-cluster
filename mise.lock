@@ -549,7 +549,7 @@ version = "3.10.2"
 backend = "npm:prettier"
 
 [[tools."pipx:black"]]
-version = "26.10.1"
+version = "26.12.0"
 backend = "pipx:black"
 
 [[tools."pipx:codespell"]]
