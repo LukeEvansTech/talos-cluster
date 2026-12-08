@@ -8,30 +8,36 @@ points at. Two Flux Kustomizations apply it. `actions-runner-controller` renders
 `actions-runner-controller-runners`, which `dependsOn` the first, renders `runners/`: one directory
 per GitHub org or repository scale set.
 
-Fourteen scale sets exist, each a self-hosted runner pool for one GitHub target. The scale set name
+Twenty scale sets exist, each a self-hosted runner pool for one GitHub target. The scale set name
 matches its `runners/` directory name except for `packer`, whose `runnerScaleSetName` is
 `packer-vsphere`:
 
 | Scale set           | Target                           | Mode       | `maxRunners` | Work storage |
 | ------------------- | -------------------------------- | ---------- | ------------ | ------------ |
 | `codelooks-org`     | codelooks-com (org, shared pool) | dind       | 2            | 40Gi         |
+| `domainpulse`       | LukeEvansTech/domainpulse        | dind       | 2            | 40Gi         |
+| `fieldkit-ios`      | LukeEvansTech/fieldkit-ios       | dind       | 2            | 40Gi         |
 | `lgwebos`           | LukeEvansTech/lgwebos            | dind       | 2            | 40Gi         |
+| `loops`             | LukeEvansTech/loops              | dind       | 2            | 40Gi         |
 | `loupe`             | LukeEvansTech/loupe              | dind       | 2            | 40Gi         |
 | `lurcher`           | LukeEvansTech/lurcher            | dind       | 3            | 40Gi         |
 | `networkops`        | LukeEvansTech/network-ops        | dind       | 3            | 40Gi         |
 | `nixconfig`         | LukeEvansTech/nix-config         | dind       | 2            | 40Gi         |
 | `nut`               | LukeEvansTech/nut-apps           | dind       | 3            | 40Gi         |
 | `packer-vsphere`    | codelooks-com/packer-vsphere     | kubernetes | 3            | 40Gi         |
+| `reconcilable`      | LukeEvansTech/reconcilable       | dind       | 2            | 40Gi         |
 | `seedbox`           | LukeEvansTech/seedbox-apps       | dind       | 3            | 40Gi         |
 | `subspy`            | LukeEvansTech/subspy             | dind       | 3            | 40Gi         |
+| `tailscale-relay`   | LukeEvansTech/tailscale-relay    | dind       | 2            | 40Gi         |
 | `talos-cluster`     | LukeEvansTech/talos-cluster      | dind       | 3            | 25Gi         |
 | `terraform-vsphere` | codelooks-com/terraform-vsphere  | kubernetes | 2            | 5Gi          |
 | `truenas`           | LukeEvansTech/truenas-apps-cr    | dind       | 3            | 40Gi         |
 | `truenas-br`        | LukeEvansTech/truenas-apps-br    | dind       | 1            | 40Gi         |
+| `understudy`        | LukeEvansTech/understudy         | dind       | 2            | 40Gi         |
 
 The repository pools (`lurcher`, `networkops`, `nut`, `seedbox`, `subspy`, `truenas`) started at
 `maxRunners: 1` and have since grown to 3; `lgwebos`, `loupe` and `nixconfig` start at 2 because
-each change runs two jobs at once. `truenas-br` (2026-10-22) starts at 1: its target repository runs only lint. `nixconfig` also raises its runner memory limit to 8Gi for
+each change runs two jobs at once. `truenas-br` (2026-10-22) starts at 1: its target repository runs only lint. `domainpulse`, `fieldkit-ios`, `loops`, `reconcilable`, `tailscale-relay` and `understudy` (2026-12-08) start at 2 and copy `lgwebos`. `nixconfig` also raises its runner memory limit to 8Gi for
 evaluating both darwin systems. `codelooks-org`, the
 shared pool, starts at 2 for the same reason. `talos-cluster`, `packer-vsphere` and
 `terraform-vsphere` predate that pilot convention and already run at higher ceilings.
@@ -75,8 +81,8 @@ small providers.
 ## Docker sidecar resources
 
 The `gha-runner-scale-set` chart's dind mode generates a Docker sidecar container with no values
-field to size it. Eleven of the twelve dind-mode scale sets (`codelooks-org`, `lgwebos`,
-`loupe`, `lurcher`, `networkops`, `nixconfig`, `nut`, `seedbox`, `subspy`, `truenas`, `truenas-br`) carry a `postRenderers` Kustomize patch that
+field to size it. Seventeen of the eighteen dind-mode scale sets (`codelooks-org`, `domainpulse`, `fieldkit-ios`, `lgwebos`, `loops`,
+`loupe`, `lurcher`, `networkops`, `nixconfig`, `nut`, `reconcilable`, `seedbox`, `subspy`, `tailscale-relay`, `truenas`, `truenas-br`, `understudy`) carry a `postRenderers` Kustomize patch that
 adds resource requests and limits to that sidecar after the chart renders. `talos-cluster`, the
 oldest scale set in the fleet, carries no such patch and sets its runner environment directly
 instead (`ACTIONS_RUNNER_CONTAINER_HOOKS`, `ACTIONS_RUNNER_POD_NAME`) rather than relying on the
