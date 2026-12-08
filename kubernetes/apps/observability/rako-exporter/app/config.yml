@@ -1,0 +1,37 @@
+---
+# The Rako hub's own read-only API, no sign-in: GET /api/v1 (what it runs, including the
+# coprocessor's installed and newest version) and GET /api/v1/firmware-upgrade/list (every hub
+# release Rako offers it, oldest first). Rako publishes the list nowhere else; Firmwatch reads
+# these labels to compare installed and latest.
+modules:
+  info:
+    metrics:
+      - name: rako_hub_firmware
+        type: object
+        help: Constant 1 carrying the hub firmware the hub runs.
+        path: "{ @ }"
+        labels:
+          hub: "{ .optionsMap.lan.hostName }"
+          installed: "{ .version }"
+        values:
+          info: 1
+      - name: rako_hub_coprocessor
+        type: object
+        help: Constant 1 carrying the coprocessor firmware the hub runs and the newest it offers.
+        path: "{ @ }"
+        labels:
+          hub: "{ .optionsMap.lan.hostName }"
+          installed: "{ .hubIo.picInfo.version }"
+          latest: "{ .hubIo.picInfo.latestVersion }"
+        values:
+          info: 1
+  releases:
+    metrics:
+      - name: rako_hub_release
+        type: object
+        help: Constant 1 carrying the newest hub firmware Rako offers this hub.
+        path: "{ .updates[-1:] }"
+        labels:
+          latest: "{ .userVersion }"
+        values:
+          info: 1

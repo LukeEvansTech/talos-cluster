@@ -36,6 +36,7 @@ resources:
   - ./prometheus-adapter/ks.yaml
   - ./pushoverquota/ks.yaml
   - ./qbittorrent-exporter/ks.yaml
+  - ./rako-exporter/ks.yaml
   - ./redfish-fleet/ks.yaml
   - ./ruckus-exporter/ks.yaml
   - ./sabnzbd-dashboard/ks.yaml

@@ -1,0 +1,37 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/probe_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: rako-exporter-info
+spec:
+  # Firmware changes rarely; 30m keeps the hub's load negligible.
+  jobName: rako-exporter
+  interval: 30m
+  scrapeTimeout: 30s
+  module: info
+  prober:
+    url: rako-exporter.observability.svc.cluster.local:7979
+    path: /probe
+  targets:
+    staticConfig:
+      static:
+        - http://${RAKO_HUB_ADDR}/api/v1
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/probe_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: rako-exporter-releases
+spec:
+  jobName: rako-exporter
+  interval: 30m
+  scrapeTimeout: 30s
+  module: releases
+  prober:
+    url: rako-exporter.observability.svc.cluster.local:7979
+    path: /probe
+  targets:
+    staticConfig:
+      static:
+        - http://${RAKO_HUB_ADDR}/api/v1/firmware-upgrade/list

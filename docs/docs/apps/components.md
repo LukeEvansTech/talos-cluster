@@ -54,6 +54,8 @@ loudly (hits a dead address) instead of silently succeeding against the wrong ho
 - `PRINTER_HL_ADDR`, `PRINTER_MFC_ADDR`, `PRINTER_QL_ADDR`, `PRINTER_PT_ADDR`: TEST-NET-1; the
   Brother printer fleet, polled by `snmp-exporter` over SNMPv3. Real addresses live in the
   `cluster-secrets` 1Password item.
+- `RAKO_HUB_ADDR`: TEST-NET-1; the Rako lighting hub, whose read-only firmware API
+  `rako-exporter` probes.
 
 ## volsync: shared kopia cache size (NFS path only)
 
