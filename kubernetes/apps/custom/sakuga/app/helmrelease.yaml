@@ -26,6 +26,8 @@ spec:
               tag: 0.13.0@sha256:bd822021558432872a5c159ad34c51c56c6031e9605cad37e3291d158c18ea2f
             env:
               TZ: ${TIMEZONE}
+              # The phone app's bundle; with the key in the secret, alerts also go to phones.
+              APNS_TOPIC: com.codelooks.sakuga
               SAKUGA_DATA: /data
               SAKUGA_PUBLIC_URL: https://sakuga.${SECRET_DOMAIN}
               # Sweeps every 30 minutes; at 08:00 one Pushover digest of new cels and the daily email.
