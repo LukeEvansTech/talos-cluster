@@ -30,7 +30,7 @@ spec:
           app:
             image:
               repository: docker.io/metabase/metabase
-              tag: v0.65.8@sha256:6ae46d8f7719fd38098cdd79183ded16efe364a74b877dbccad4557396cb32a4
+              tag: v0.65.9@sha256:9415620be2ef5d586fb0e3f09ed4c1253ed8ee72e264afd1a97aa606a0a7fd9c
             # Named ports are required: app-template doesn't synthesise them, and the
             # PodMonitor needs port: metrics.
             ports:
