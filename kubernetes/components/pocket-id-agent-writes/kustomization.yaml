@@ -1,0 +1,13 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+# Listed after pocket-id-phone, it lifts that component's read-only rule, so a program's token
+# (client agent-studio) may also change state in this app. Each app opts in on its own.
+patches:
+  - target:
+      kind: SecurityPolicy
+      name: .*-pocket-id
+    patch: |-
+      - op: remove
+        path: /spec/authorization
