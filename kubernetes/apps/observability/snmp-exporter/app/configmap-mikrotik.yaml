@@ -17,7 +17,18 @@ data:
           - 1.3.6.1.2.1.1.3                  # sysUpTime
           - 1.3.6.1.4.1.14988.1.1.3.100.1    # mtxrHealthTable
           - 1.3.6.1.4.1.14988.1.1.15.1.1     # mtxrPOETable
+        get:
+          - 1.3.6.1.4.1.14988.1.1.4.4.0      # mtxrLicVersion
+          - 1.3.6.1.4.1.14988.1.1.7.4.0      # mtxrFirmwareVersion
         metrics:
+          - name: mtxrLicVersion
+            oid: 1.3.6.1.4.1.14988.1.1.4.4
+            type: DisplayString
+            help: RouterOS version the switch is running
+          - name: mtxrFirmwareVersion
+            oid: 1.3.6.1.4.1.14988.1.1.7.4
+            type: DisplayString
+            help: RouterBOOT firmware version currently installed
           - name: sysUpTime
             oid: 1.3.6.1.2.1.1.3
             type: gauge
