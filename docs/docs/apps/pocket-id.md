@@ -90,6 +90,10 @@ client with no callback, named `agent-<who>`; it swaps the client's secret for a
 (client credentials) and sends that. The gateway accepts the token on `GET` and refuses any
 request from it that changes state. The component lists the accepted program clients.
 
+An app that a program should also write to adds the `pocket-id-agent-writes` component after
+`pocket-id-phone`; it removes that refusal for that app alone. Sleeper has it, so an agent can
+record grading submissions.
+
 ## One login per app
 
 A person signs in once per app. Which sign-in that is depends on the app:

@@ -13,6 +13,7 @@ spec:
     - ../../../../components/homepage
     - ../../../../components/pocket-id
     - ../../../../components/pocket-id-phone
+    - ../../../../components/pocket-id-agent-writes
     - ../../../../components/volsync
   dependsOn:
     - name: onepassword-connect
