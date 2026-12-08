@@ -91,6 +91,34 @@ spec:
           for: 30m
           labels:
             severity: warning
+        # SATA link (CRC) errors: the disk is fine, the path to it (cable, backplane, HBA port) is not.
+        # A lifetime counter, so growth: at most 1 an hour per disk in normal running, but a bad boot of
+        # the rear HBA link on 2026-12-08 added 15-51 an hour to all 12 rear disks until a reboot, and
+        # only surfaced once ZFS faulted a disk eight hours later. Keyed by serial (letters move on boot).
+        - alert: TrueNASDiskLinkErrorsGrowing
+          annotations:
+            summary: >-
+              TrueNAS disk {{ $labels.serial_number }} logged {{ $value | printf "%.0f" }} SATA link
+              (CRC) errors in the last hour: a cable, backplane or HBA link fault, not the disk. If
+              every disk on one backplane shows it, check that HBA's link; a reboot has cleared it.
+          expr: |-
+            max by (serial_number) (
+              smartctl_device_attribute{job="smartctl-exporter", attribute_name="UDMA_CRC_Error_Count", attribute_value_type="raw"}
+              * on (instance, device) group_left (serial_number) smartctl_device{job="smartctl-exporter"}
+            )
+            - on (serial_number)
+            min_over_time(
+              (
+                max by (serial_number) (
+                  smartctl_device_attribute{job="smartctl-exporter", attribute_name="UDMA_CRC_Error_Count", attribute_value_type="raw"}
+                  * on (instance, device) group_left (serial_number) smartctl_device{job="smartctl-exporter"}
+                )
+              )[1h:5m]
+            )
+            > 5
+          for: 15m
+          labels:
+            severity: warning
         # Growth, not presence: a disk can sit on a few stable pending sectors for months, and an
         # alert on any non-zero count pages daily for a drive that is worth keeping in service.
         # Keyed by serial: sdX letters can move after a reboot, which would make a disk look new.

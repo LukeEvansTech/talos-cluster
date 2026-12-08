@@ -1,0 +1,45 @@
+---
+# promtool unit tests for the main NAS's link (CRC) error alert; run by .github/scripts/check_prometheus_rules.py.
+# Keyed by serial_number. SER_A holds a steady 1168 and moves from sda to sdd at 5h (a reboot reletters
+# it): quiet. SER_B gains 1 an hour (normal running): quiet. From 5h SER_C gains 2 every 5 minutes, as
+# the rear disks did after the 2026-12-08 boot: fires once it has gained more than 5 in an hour for 15m.
+rule_files:
+  - kubernetes/apps/observability/truenas-exporter/app/prometheusrule.yaml
+evaluation_interval: 1m
+tests:
+  - interval: 5m
+    input_series:
+      - series: 'smartctl_device{job="smartctl-exporter",instance="nas:9633",device="sda",serial_number="SER_A"}'
+        values: "1x59"
+      - series: 'smartctl_device_attribute{job="smartctl-exporter",instance="nas:9633",device="sda",attribute_name="UDMA_CRC_Error_Count",attribute_value_type="raw"}'
+        values: "1168x59"
+      - series: 'smartctl_device{job="smartctl-exporter",instance="nas:9633",device="sdd",serial_number="SER_A"}'
+        values: "_x60 1x59"
+      - series: 'smartctl_device_attribute{job="smartctl-exporter",instance="nas:9633",device="sdd",attribute_name="UDMA_CRC_Error_Count",attribute_value_type="raw"}'
+        values: "_x60 1168x59"
+      - series: 'smartctl_device{job="smartctl-exporter",instance="nas:9633",device="sdb",serial_number="SER_B"}'
+        values: "1x119"
+      - series: 'smartctl_device_attribute{job="smartctl-exporter",instance="nas:9633",device="sdb",attribute_name="UDMA_CRC_Error_Count",attribute_value_type="raw"}'
+        values: "66 66 66 66 66 66 66 66 66 66 66 67 67 67 67 67 67 67 67 67 67 67 67 68 68 68 68 68 68 68 68 68 68 68 68 69 69 69 69 69 69 69 69 69 69 69 69 70 70 70 70 70 70 70 70 70 70 70 70 71 71 71 71 71 71 71 71 71 71 71 71 72 72 72 72 72 72 72 72 72 72 72 72 73 73 73 73 73 73 73 73 73 73 73 73 74 74 74 74 74 74 74 74 74 74 74 74 75 75 75 75 75 75 75 75 75 75 75 75 76"
+      - series: 'smartctl_device{job="smartctl-exporter",instance="nas:9633",device="sdc",serial_number="SER_C"}'
+        values: "1x119"
+      - series: 'smartctl_device_attribute{job="smartctl-exporter",instance="nas:9633",device="sdc",attribute_name="UDMA_CRC_Error_Count",attribute_value_type="raw"}'
+        values: "69x59 71+2x59"
+    alert_rule_test:
+      - eval_time: 5h
+        alertname: TrueNASDiskLinkErrorsGrowing
+        exp_alerts: []
+      - eval_time: 5h15m
+        alertname: TrueNASDiskLinkErrorsGrowing
+        exp_alerts: []
+      - eval_time: 5h40m
+        alertname: TrueNASDiskLinkErrorsGrowing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              serial_number: SER_C
+            exp_annotations:
+              summary: >-
+                TrueNAS disk SER_C logged 18 SATA link (CRC) errors in the last hour: a cable,
+                backplane or HBA link fault, not the disk. If every disk on one backplane shows it,
+                check that HBA's link; a reboot has cleared it.
