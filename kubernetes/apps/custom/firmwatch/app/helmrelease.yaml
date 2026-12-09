@@ -23,7 +23,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/firmwatch
-              tag: 0.9.0@sha256:67cd32e03c9a628a3769dfc7cdb714667533efcd6b0bc9d34c1f967c687b1c4c
+              tag: 0.10.0@sha256:77c562482967a36627472f2254ef558417c3e9af4f50d04fd21ba43255934ab9
             env:
               TZ: ${TIMEZONE}
               FIRMWATCH_DATA: /data
