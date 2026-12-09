@@ -3,7 +3,7 @@
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
-  name: loopwatch
+  name: loops
 spec:
   interval: 1h
   chart:
@@ -14,7 +14,7 @@ spec:
         tag: 5.4.0
   values:
     controllers:
-      loopwatch:
+      loops:
         annotations:
           reloader.stakater.com/auto: "true"
         # Recreate avoids a multi-attach deadlock on this RWO ceph-block PVC.
@@ -23,17 +23,17 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/loopwatch
-              tag: 0.1.0@sha256:d625c6cb0213c4f24ae4900e13ecc4e76fc5c6cf3bed0dead0bd5460ff4f7e1a
+              tag: 0.2.0@sha256:13e7a4fb5b7fc880a8418b2ef1621722c76f717eef7f3371c061f9b1bb741013
             env:
               TZ: ${TIMEZONE}
-              LOOPWATCH_DATA: /data
-              LOOPWATCH_ALLOWED_HOSTS: loopwatch.${SECRET_DOMAIN}
-              LOOPWATCH_TZ: Europe/London
+              LOOPS_DATA: /data
+              LOOPS_ALLOWED_HOSTS: loops.${SECRET_DOMAIN}
+              LOOPS_TZ: Europe/London
               # Run records are read every 5 minutes (the app's default); nothing is sent.
-              LOOPWATCH_LOGS_URL: http://victoria-logs-server.observability.svc.cluster.local:9428
+              LOOPS_LOGS_URL: http://victoria-logs-server.observability.svc.cluster.local:9428
             envFrom:
               - secretRef:
-                  name: loopwatch-secret
+                  name: loops-secret
             probes:
               liveness:
                 enabled: true
@@ -84,11 +84,11 @@ spec:
         annotations:
           gatus.home-operations.com/enabled: "true"
           gatus.home-operations.com/endpoint: |-
-            name: loopwatch-service
+            name: loops-service
             group: internal
-            url: http://loopwatch.custom.svc.cluster.local:8080/health
+            url: http://loops.custom.svc.cluster.local:8080/health
             conditions: ["[STATUS] == 200"]
-        controller: loopwatch
+        controller: loops
         ports:
           http:
             port: *port
@@ -105,13 +105,13 @@ spec:
     route:
       app:
         hostnames:
-          - "loopwatch.${SECRET_DOMAIN}"
+          - "loops.${SECRET_DOMAIN}"
         parentRefs:
           - name: envoy-internal
             namespace: network
     persistence:
       data:
-        existingClaim: loopwatch
+        existingClaim: loops
         globalMounts:
           - path: /data
       tmp:

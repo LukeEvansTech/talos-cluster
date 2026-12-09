@@ -2,7 +2,7 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: loopwatch
+  name: loops
 spec:
   accessModes:
     - ReadWriteOnce
