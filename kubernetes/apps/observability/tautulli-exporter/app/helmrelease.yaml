@@ -21,7 +21,7 @@ spec:
           app:
             image:
               repository: docker.io/mm404/tautulli-exporter
-              tag: 1.1.1@sha256:b3c9a3976cc30c42f9217c1bdef2819e43defa2bf36eee85b50fd7bc5aa8a89d
+              tag: 1.1.2@sha256:3cc1c29c7444a9b49296c740028f98778384511a486771edc40a5b73c3ecb912
             env:
               # The exporter appends /api/v2 itself, so this URL omits it.
               TAUTULLI_URL: http://tautulli.media.svc.cluster.local
