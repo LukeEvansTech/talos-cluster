@@ -12,7 +12,7 @@ spec:
     spec:
       url: oci://ghcr.io/rook/rook-ceph
       ref:
-        tag: 1.21.3
+        tag: 1.21.4
   values:
     # Rook v1.20 removed CSI driver deployment from the operator chart; the CephFS toggle, plugin
     # tolerations, RBD sidecar resources and liveness settings moved to the ceph-csi-drivers
