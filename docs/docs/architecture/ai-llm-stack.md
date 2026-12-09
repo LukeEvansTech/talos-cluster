@@ -176,7 +176,7 @@ LiteLLM `model_name` groups make the serving tier transparent to clients:
 ## In-cluster consumers
 
 The in-cluster apps below, all outside the `ai` namespace, route through LiteLLM at
-`http://litellm.ai.svc.cluster.local:4000/v1` and, except `suggestarr`, `paperless-ai`, the two curator judges and `arrqueue`, the `claude` model,
+`http://litellm.ai.svc.cluster.local:4000/v1` and, except `suggestarr`, `paperless-ai`, `firmwatch` (`self-hosted` only), the two curator judges and `arrqueue`, the `claude` model,
 falling back to `self-hosted` and then `openrouter/auto`. The judges' keys reach only `claude-opus`, which has no fallback.
 The model column is where to change it:
 
@@ -191,6 +191,7 @@ The model column is where to change it:
 | `sleeper`          | `default` | `SLEEPER_LLM_KEY`      | `SLEEPER_LLM_MODEL` (HelmRelease); vision                 |
 | `suggestarr`       | `media`   | none (AI settings)     | its AI settings                                           |
 | `toys`             | `custom`  | `TOYS_LLM_KEY`         | `TOYS_LLM_MODEL` (HelmRelease); vision, 10 USD cap        |
+| `firmwatch`        | `custom`  | `FIRMWATCH_LLM_KEY`    | `FIRMWATCH_LLM_MODEL` (HelmRelease); `self-hosted` only   |
 | `understudy`       | `custom`  | `UNDERSTUDY_LLM_KEY`   | `UNDERSTUDY_MODEL_*` (app defaults); 150 USD cap          |
 | `curatorfilmjudge` | `custom`  | `ANTHROPIC_AUTH_TOKEN` | `JUDGE_MODEL` (HelmRelease); `claude-opus`, key `curator` |
 | `curatortvjudge`   | `custom`  | `ANTHROPIC_AUTH_TOKEN` | `JUDGE_MODEL` (HelmRelease); `claude-opus`, key `curator` |
