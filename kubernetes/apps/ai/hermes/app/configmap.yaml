@@ -26,6 +26,12 @@ data:
       persistent_shell: true
     memory:
       provider: memini
+    # The dashboard container is a second Hermes process on the same
+    # HERMES_HOME. From v1.0.0 dashboard.sessions defaults to `gateway`, which
+    # lets the dashboard start a gateway of its own that the app container
+    # cannot retire from another container. Keep the in-process mode.
+    dashboard:
+      sessions: legacy
     # Auto-shrinks long conversations before they blow the model's context
     # window: once prompt_tokens crosses `threshold` of the model's context
     # limit, middle turns are summarized down to `target_ratio` of that
