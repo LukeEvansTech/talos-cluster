@@ -54,6 +54,7 @@ configMapGenerator:
       - icons/ittools.svg
       - icons/jellyfin.svg
       - icons/kopia.svg
+      - icons/loopwatch.svg
       - icons/lurcher.svg
       - icons/maintainerr.svg
       - icons/miniflux.svg

@@ -97,6 +97,26 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
+  name: allow-loopwatch-to-victoria-logs
+spec:
+  description: "Allow loopwatch (custom) to read every loop's run records from VictoriaLogs"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: victoria-logs-single
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: custom
+            app.kubernetes.io/name: loopwatch
+      toPorts:
+        - ports:
+            - port: "9428"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
   name: allow-firmwatch-to-prometheus
 spec:
   # By app, not namespace: the rest of custom has no business in observability.
