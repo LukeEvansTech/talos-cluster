@@ -1,0 +1,52 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: macrunner.rules
+spec:
+  groups:
+    - name: macrunner.rules
+      rules:
+        # 15m rides out a macOS update restart, which is back in a few minutes.
+        - alert: MacRunnerDown
+          annotations:
+            description: >-
+              The macOS CI runner host has not answered a node-exporter scrape for 15
+              minutes. iOS CI jobs queue until it is back; a repository falls back to
+              the hosted runner if its MAC_RUNNER variable is deleted.
+            summary: The macOS CI runner host is down or unreachable.
+          expr: |-
+            up{job="macrunner-node"} == 0
+          for: 15m
+          labels:
+            severity: warning
+        # The Data volume is where runner work folders, DerivedData and simulators land.
+        - alert: MacRunnerDiskFillHigh
+          annotations:
+            description: >-
+              The data volume on the macOS CI runner host is {{ $value | humanizePercentage }}
+              full. Runner work folders, Xcode DerivedData and simulator runtimes are
+              the usual growth.
+            summary: The macOS CI runner host's data volume is above 85% full.
+          expr: |-
+            1 - (
+              node_filesystem_avail_bytes{job="macrunner-node", mountpoint="/System/Volumes/Data"}
+              / node_filesystem_size_bytes{job="macrunner-node", mountpoint="/System/Volumes/Data"}
+            ) > 0.85
+          for: 30m
+          labels:
+            severity: warning
+        # A restart loop that `up` cannot see: the box answers between reboots.
+        - alert: MacRunnerRebootLoop
+          annotations:
+            description: >-
+              The macOS CI runner host has booted {{ $value }} times in the last hour.
+              Eleven simultaneous builds once starved WindowServer into a watchdog
+              restart on a larger Mac, so check the build-slot cap first.
+            summary: The macOS CI runner host keeps restarting.
+          expr: |-
+            changes(node_boot_time_seconds{job="macrunner-node"}[1h]) > 2
+          for: 5m
+          labels:
+            severity: warning

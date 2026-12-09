@@ -92,6 +92,7 @@ nav = [
     { "Kromgo" = "apps/kromgo.md" },
     { "kube-prometheus-stack" = "apps/kube-prometheus-stack.md" },
     { "LiteLLM" = "apps/litellm.md" },
+    { "macOS runner monitoring" = "apps/macrunner.md" },
     { "Metabase" = "apps/metabase.md" },
     { "miroir" = "apps/miroir.md" },
     { "NetBox" = "apps/netbox.md" },
