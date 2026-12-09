@@ -8,6 +8,7 @@ components:
   - ../../components/alerts
   - ../../components/netpol
 resources:
+  - ./loopwatch/ks.yaml
   - ./namespace.yaml
   - ./netpol.yaml
   - ./curator/ks.yaml
