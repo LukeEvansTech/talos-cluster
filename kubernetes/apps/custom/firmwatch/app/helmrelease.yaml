@@ -37,6 +37,10 @@ spec:
               # The recipient comes from the secret (FIRMWATCH_MAIL_TO).
               FIRMWATCH_SMTP_HOST: smtp.${SECRET_DOMAIN}
               FIRMWATCH_MAIL_FROM: noreply@${SECRET_DOMAIN}
+              # Release notes for each kept version, from the self-hosted model only (its key
+              # reaches nothing else). The key comes from the secret (FIRMWATCH_LLM_KEY).
+              FIRMWATCH_LLM_URL: http://litellm.ai.svc.cluster.local:4000/v1
+              FIRMWATCH_LLM_MODEL: self-hosted
             envFrom:
               - secretRef:
                   name: firmwatch-secret
