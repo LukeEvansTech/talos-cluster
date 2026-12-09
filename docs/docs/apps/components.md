@@ -48,6 +48,8 @@ loudly (hits a dead address) instead of silently succeeding against the wrong ho
 - `NUT_SERVER_ADDR`: TEST-NET-1; the estate's NUT server, an appliance outside the cluster,
   consumed by `nut-exporter`'s ServiceMonitor. See
   [device monitoring](../operations/device-monitoring.md) for why it runs outside the cluster.
+- `MAC_RUNNER_ADDR`: TEST-NET-1; the macOS CI runner host, scraped by the `macrunner-node`
+  ScrapeConfig. See [macOS runner monitoring](macrunner.md).
 - `OPNSENSE_ADDR`: TEST-NET-1; the firewall's LAN address, scraped by the `opnsense-node`
   ScrapeConfig for OS-level metrics the API exporter cannot see.
 - `GH_OPNSENSE_ADDR`: TEST-NET-1; the `opnsensegh` exporter's egress target.
