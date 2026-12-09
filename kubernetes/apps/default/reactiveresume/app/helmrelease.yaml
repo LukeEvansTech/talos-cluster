@@ -11,7 +11,7 @@ spec:
     spec:
       url: oci://ghcr.io/bjw-s-labs/helm/app-template
       ref:
-        tag: 5.3.0
+        tag: 5.4.0
   upgrade:
     remediation:
       # A rollback would start v5 against a schema its v6 migration already changed.
