@@ -56,7 +56,7 @@ spec:
                 cpu: 10m
                 memory: 1Gi
               limits:
-                memory: 2Gi
+                memory: 4Gi
 
           # Sidecar reusing this pod's existing repository mount, since kopia has no metrics
           # endpoint for its index blob count (docs/docs/apps/kopia.md).
