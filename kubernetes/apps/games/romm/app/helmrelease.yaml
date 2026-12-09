@@ -11,7 +11,7 @@ spec:
     spec:
       url: oci://ghcr.io/bjw-s-labs/helm/app-template
       ref:
-        tag: 5.3.0
+        tag: 5.4.0
   # Covers the startup probe's ~30m migration budget; the 5m default would roll back mid-migration.
   timeout: 35m
   values:
