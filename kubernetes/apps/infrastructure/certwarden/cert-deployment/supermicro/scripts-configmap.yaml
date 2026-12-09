@@ -92,7 +92,7 @@ data:
           restartPolicy: Never
           containers:
             - name: supermicro-deploy
-              image: ghcr.io/lukeevanstech/supermicro-ipmi-cert:0.3.0@sha256:14c19a469738ba6a607c93b31608cfb81425a3e1117e2297f739cd634b407986
+              image: ghcr.io/lukeevanstech/supermicro-ipmi-cert:0.3.0@sha256:77f464a8270f7a51c5ec17047e7f7ca39011c664455d515e33e8932c8d3f2714
               command:
                 - sh
                 - -c
