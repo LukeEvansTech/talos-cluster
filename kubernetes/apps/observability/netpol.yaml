@@ -97,9 +97,9 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: allow-loopwatch-to-victoria-logs
+  name: allow-loops-to-victoria-logs
 spec:
-  description: "Allow loopwatch (custom) to read every loop's run records from VictoriaLogs"
+  description: "Allow loops (custom) to read every loop's run records from VictoriaLogs"
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: victoria-logs-single
@@ -107,7 +107,7 @@ spec:
     - fromEndpoints:
         - matchLabels:
             io.kubernetes.pod.namespace: custom
-            app.kubernetes.io/name: loopwatch
+            app.kubernetes.io/name: loops
       toPorts:
         - ports:
             - port: "9428"

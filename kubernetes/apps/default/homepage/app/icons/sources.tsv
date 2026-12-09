@@ -36,7 +36,7 @@ homebridge	alpha	0.35	https://cdn.jsdelivr.net/npm/simple-icons@13.21.0/icons/ho
 ittools	knock	0.6	https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/it-tools.svg
 jellyfin	alpha	0.35	https://cdn.jsdelivr.net/npm/simple-icons@13.21.0/icons/jellyfin.svg
 kopia	knock	0.35	https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/kopia.svg
-loopwatch	alpha	0.35	https://cdn.jsdelivr.net/npm/@mdi/svg@7.4.47/svg/repeat.svg
+loops	alpha	0.35	https://cdn.jsdelivr.net/npm/@mdi/svg@7.4.47/svg/repeat.svg
 lurcher	alpha	0.35	https://cdn.jsdelivr.net/npm/@mdi/svg@7.4.47/svg/dog-side.svg
 maintainerr	knock	0.35	https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/maintainerr.svg
 miniflux	knock	0.35	https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/miniflux.svg

@@ -3,34 +3,34 @@
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
-  name: loopwatch
+  name: loops
   namespace: custom
 spec:
   groups:
-    - name: loopwatch
+    - name: loops
       rules:
         # Alerts on the outcome, not process health: a read counts only when the log store
         # answered. Reads run every 5 minutes, so 1h is many missed in a row; the metric is 0
         # until the first read ends, hence the wait.
-        - alert: LoopwatchNotReading
+        - alert: LoopsNotReading
           annotations:
             summary: >-
-              Loopwatch has not read the log store in over 1h, so its loops and runs are stale.
+              The Loops app has not read the log store in over 1h, so its loops and runs are stale.
             description: >-
-              The last Loopwatch read in which the log store answered finished
+              The last read by the Loops app in which the log store answered finished
               {{ $value | humanizeDuration }} ago. Its Reads page names what failed, or
-              kubectl -n custom logs deploy/loopwatch.
+              kubectl -n custom logs deploy/loops.
           expr: |-
-            time() - loopwatch_last_success_timestamp_seconds > 3600
+            time() - loops_last_success_timestamp_seconds > 3600
           for: 30m
           labels:
             severity: warning
-        - alert: LoopwatchMetricsMissing
+        - alert: LoopsMetricsMissing
           annotations:
             summary: >-
-              Loopwatch /metrics has not been scraped for 30m, so its reads are unmonitored.
+              The Loops app's /metrics has not been scraped for 30m, so its reads are unmonitored.
           expr: |-
-            absent(loopwatch_last_success_timestamp_seconds)
+            absent(loops_last_success_timestamp_seconds)
           for: 30m
           labels:
             severity: warning
