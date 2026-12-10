@@ -45,8 +45,10 @@ spec:
             resources:
               requests:
                 cpu: 5m
-              limits:
                 memory: 64Mi
+              limits:
+                # 64 sweep threads: about 66Mi at rest on the NAS, more mid-sweep.
+                memory: 256Mi
     defaultPodOptions:
       securityContext:
         runAsNonRoot: true
