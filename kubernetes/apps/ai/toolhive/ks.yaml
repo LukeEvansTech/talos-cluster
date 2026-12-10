@@ -17,9 +17,9 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: toolhive
+    namespace: ai
   targetNamespace: *namespace
   timeout: 15m
   # Unlike its siblings: the pod pulls a 610MB GGUF on first start, so dependents must
@@ -41,9 +41,9 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: toolhive
+    namespace: ai
   targetNamespace: *namespace
   timeout: 5m
   wait: false
@@ -66,9 +66,9 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: toolhive
+    namespace: ai
   targetNamespace: *namespace
   timeout: 5m
   wait: false
@@ -93,9 +93,9 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: toolhive
+    namespace: ai
   targetNamespace: *namespace
   timeout: 5m
   wait: false
@@ -124,9 +124,9 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: toolhive
+    namespace: ai
   targetNamespace: *namespace
   timeout: 5m
   wait: false

@@ -20,8 +20,8 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: snapshot-controller
+    namespace: kube-system
   targetNamespace: *namespace
   timeout: 5m

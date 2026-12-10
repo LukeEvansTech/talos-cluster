@@ -18,9 +18,9 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: dra-driver-nvidia-gpu
+    namespace: gpu-operator
   wait: false
   interval: 1h
   timeout: 5m

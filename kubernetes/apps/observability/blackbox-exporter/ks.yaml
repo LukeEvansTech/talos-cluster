@@ -14,7 +14,7 @@ spec:
   path: ./kubernetes/apps/observability/blackbox-exporter/lan
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: blackbox-exporter
+    namespace: observability
   wait: true

@@ -17,9 +17,9 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: docker-backup
+    namespace: observability
   targetNamespace: *namespace
   timeout: 5m
   # CR-only app: backups run on the Docker boxes, scraped via their own node-exporters.

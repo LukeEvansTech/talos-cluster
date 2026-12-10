@@ -87,6 +87,13 @@ Every app follows the same shape. The `ks.yaml` is the Flux entry point and uses
 `components` (`volsync`, `alerts`, `homepage`, `kopiur`, `pocket-id`) plus their `postBuild.substitute` values
 (`APP: *app`, `VOLSYNC_CAPACITY`) live in `ks.yaml`, never duplicated into `app/kustomization.yaml`.
 
+Each `ks.yaml` takes its source from the app's own `ExternalArtifact` (`sourceRef.kind:
+ExternalArtifact`, named after the app directory, in the app's namespace), not from the
+`flux-system` GitRepository. The `apps` ArtifactGenerator in
+`kubernetes/apps/flux-system/artifactgenerator.yaml` builds one per app directory with the shared
+components, so a commit reconciles only the apps whose files it touches. A manifest that reads a
+file outside its own app directory and `kubernetes/components/` will not find it.
+
 Inside `app/`:
 
 - **The chart source is inline in the HelmRelease**: `spec.chart.kind: OCIRepository` with

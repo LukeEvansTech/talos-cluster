@@ -16,8 +16,8 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: cilium-policies
+    namespace: kube-system
   timeout: 5m
   wait: false

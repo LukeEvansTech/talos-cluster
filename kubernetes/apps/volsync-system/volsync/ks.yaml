@@ -10,9 +10,9 @@ spec:
   path: ./kubernetes/apps/volsync-system/volsync/app
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: volsync
+    namespace: volsync-system
   targetNamespace: volsync-system
   wait: true
 ---
@@ -30,8 +30,8 @@ spec:
   path: ./kubernetes/apps/volsync-system/volsync/maintenance
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: volsync
+    namespace: volsync-system
   targetNamespace: volsync-system
   wait: false
