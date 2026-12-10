@@ -10,6 +10,7 @@ components:
 resources:
   - ./namespace.yaml
   - ./netpol.yaml
+  - ./artifactgenerator.yaml
   - ./flux-instance/ks.yaml
   - ./flux-operator/ks.yaml
   - ./konflate/ks.yaml
