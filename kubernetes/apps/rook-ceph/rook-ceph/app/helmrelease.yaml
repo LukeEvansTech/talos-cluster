@@ -16,10 +16,9 @@ spec:
   values:
     # Rook v1.20 removed CSI driver deployment from the operator chart; the CephFS toggle, plugin
     # tolerations, RBD sidecar resources and liveness settings moved to the ceph-csi-drivers
-    # HelmRelease (../csi-drivers), which the operator no longer owns.
-    csi:
-      serviceMonitor:
-        enabled: true
+    # HelmRelease (../csi-drivers), which the operator no longer owns. Rook v1.21.4 also removed
+    # csi.serviceMonitor: it had selected no targets since v1.20, so CSI metrics now come from
+    # ceph-csi-operator.
     # Don't let the operator prune crush rules it doesn't recognise.
     deleteUnusedCrushRules: false
     image:
