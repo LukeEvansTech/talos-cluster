@@ -26,6 +26,7 @@ configMapGenerator:
       - icons/autopulse.svg
       - icons/backrest.svg
       - icons/bazarr.svg
+      - icons/briefing.svg
       - icons/certwarden.svg
       - icons/cupdate.svg
       - icons/curator.svg

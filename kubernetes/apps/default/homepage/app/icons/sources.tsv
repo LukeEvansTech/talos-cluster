@@ -8,6 +8,7 @@ autobrr	knock	0.35	https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/a
 autopulse	knock	0.35	https://cdn.jsdelivr.net/gh/selfhst/icons@main/png/autopulse.png
 backrest	knock	0.35	https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/backrest.svg
 bazarr	knock	0.35	https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/bazarr.svg
+briefing	alpha	0.35	https://cdn.jsdelivr.net/npm/@mdi/svg@7.4.47/svg/newspaper-variant-outline.svg
 certwarden	alpha	0.35	https://cdn.jsdelivr.net/npm/@mdi/svg@7.4.47/svg/certificate.svg
 cupdate	invert	0.35	https://cdn.jsdelivr.net/gh/selfhst/icons@main/png/cupdate.png
 curator	alpha	0.35	https://cdn.jsdelivr.net/npm/@mdi/svg@7.4.47/svg/broom.svg
