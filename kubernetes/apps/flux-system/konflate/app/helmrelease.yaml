@@ -21,6 +21,8 @@ spec:
     config:
       # Public repository: needs the GitHub App identity for the rate limit and write-back.
       repo: github://LukeEvansTech/talos-cluster
+      # From the repository root, flate 0.8.2 also discovers .archive/ and fails every render on it.
+      clusterPath: kubernetes/flux/cluster
       # Backstop that re-renders open PRs when a webhook delivery is missed.
       refreshInterval: 15m
       logFormat: json
