@@ -16,6 +16,10 @@ spec:
     instance:
       distribution:
         artifact: oci://ghcr.io/controlplaneio-fluxcd/flux-operator-manifests:v0.64.1
+        # Held at 2.10.1: Flux 2.10.2 ships Helm 4.3.3, which refuses a values.schema.json that
+        # $refs a remote document, and app-template 5.4.0's schema is exactly that. Drop this pin
+        # once app-template inlines its schema (or the releases disable schema validation).
+        version: "2.10.1"
       cluster:
         networkPolicy: false
         size: medium
