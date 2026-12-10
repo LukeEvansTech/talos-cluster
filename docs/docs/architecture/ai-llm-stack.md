@@ -52,8 +52,10 @@ mounts natively. Weights are re-downloadable, so the cache carries no VolSync.
 Anti-affinity (`podAntiAffinity`) keeps one resident model per L4: the cluster has 3 cards and
 runs 2 replicas of the 1 model (4 slots behind one Service), leaving one card that the media GPU
 workloads share (Plex, Jellyfin, Tdarr, Dispatcharr, Pinchflat, Whisper; each prefers Plex's
-node). While that node is drained those workloads land beside a model replica with about 1 GiB of
-VRAM free, and the replica cannot return to a node until they have left it.
+node; each takes one of the card's eight DRA shares). The rule is required and works both ways:
+while the media node is drained those workloads cannot join a replica's node, so they wait, or
+preempt a `gpu-preemptible` replica and cut its requests short, and a replica cannot return to a
+node until they have left it.
 No model swapping occurs during normal operation. The `gpu-preemptible` PriorityClass is set on
 all llmkube pods so higher-priority workloads can evict them if needed.
 
