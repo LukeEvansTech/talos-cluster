@@ -1,0 +1,128 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: briefing
+spec:
+  interval: 1h
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
+  values:
+    controllers:
+      briefing:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        # Recreate avoids a multi-attach deadlock on this RWO ceph-block PVC.
+        strategy: Recreate
+        containers:
+          app:
+            image:
+              repository: ghcr.io/lukeevanstech/briefing
+              tag: 0.1.0@sha256:44259ce99beee39e779d94e27c5ca70d9266d776d4fa1ad7f5df1275e45e7887
+            env:
+              TZ: ${TIMEZONE}
+              BRIEFING_DATA: /data
+              BRIEFING_PUBLIC_URL: https://briefing.${SECRET_DOMAIN}
+              BRIEFING_TZ: Europe/London
+              # Feeds are read hourly; the day's edition is built and mailed at 06:15.
+              BRIEFING_FETCH_SCHEDULE: "7 * * * *"
+              BRIEFING_EDITION_SCHEDULE: "15 6 * * *"
+              # Items are sorted on the self-hosted model; ranking and summaries use claude.
+              BRIEFING_LLM_URL: http://litellm.ai.svc.cluster.local:4000/v1
+              BRIEFING_MODEL_SORT: self-hosted
+              BRIEFING_MODEL_WRITE: claude
+              # The mail goes through the cluster relay; the LAN name matches its certificate.
+              BRIEFING_SMTP_HOST: smtp.${SECRET_DOMAIN}
+              BRIEFING_MAIL_FROM: noreply@${SECRET_DOMAIN}
+            envFrom:
+              - secretRef:
+                  name: briefing-secret
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: &port 8080
+                  initialDelaySeconds: 10
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: *port
+                  initialDelaySeconds: 5
+                  periodSeconds: 10
+                  timeoutSeconds: 10
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+            resources:
+              requests:
+                cpu: 10m
+                memory: 96Mi
+              limits:
+                memory: 768Mi
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+    service:
+      app:
+        # The route only proves the sign-in redirect (pocket-id component); this checks the app.
+        annotations:
+          gatus.home-operations.com/enabled: "true"
+          gatus.home-operations.com/endpoint: |-
+            name: briefing-service
+            group: internal
+            url: http://briefing.custom.svc.cluster.local:8080/health
+            conditions: ["[STATUS] == 200"]
+        controller: briefing
+        ports:
+          http:
+            port: *port
+    # /metrics carries the last good fetch and edition; /health cannot see those.
+    serviceMonitor:
+      app:
+        serviceName: "{{ .Release.Name }}"
+        endpoints:
+          - port: http
+            scheme: http
+            path: /metrics
+            interval: 1m
+            scrapeTimeout: 10s
+    route:
+      app:
+        hostnames:
+          - "briefing.${SECRET_DOMAIN}"
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+    persistence:
+      data:
+        existingClaim: briefing
+        globalMounts:
+          - path: /data
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp

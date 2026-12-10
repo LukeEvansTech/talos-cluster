@@ -1,0 +1,60 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: briefing
+  namespace: custom
+spec:
+  groups:
+    - name: briefing
+      rules:
+        # Alerts on the outcome, not process health. Feeds are read hourly, so 4h is several
+        # missed reads; the metric is 0 until the first read ends, hence the wait.
+        - alert: BriefingNotFetching
+          annotations:
+            summary: >-
+              Briefing has not read its feeds in over 4h, so tomorrow's edition will be thin.
+            description: >-
+              The last fetch in which a source answered finished
+              {{ $value | humanizeDuration }} ago. Its Runs page names what failed, or
+              kubectl -n custom logs deploy/briefing.
+          expr: |-
+            time() - briefing_last_fetch_success_timestamp_seconds > 14400
+          for: 30m
+          labels:
+            severity: warning
+        # One edition a day at 06:15; 30h without one means a day was missed.
+        - alert: BriefingNoEdition
+          annotations:
+            summary: >-
+              Briefing has not built an edition in over 30h, so a day's mail was not sent.
+            description: >-
+              The last edition finished {{ $value | humanizeDuration }} ago. Its Runs page
+              names what failed.
+          expr: |-
+            time() - briefing_last_edition_success_timestamp_seconds > 108000
+            and briefing_last_edition_success_timestamp_seconds > 0
+          for: 30m
+          labels:
+            severity: warning
+        # The metric is 0 until the first edition succeeds, which the rule above leaves out.
+        # max() drops the pod labels, so a rollout does not restart the 30h wait.
+        - alert: BriefingNeverBuilt
+          annotations:
+            summary: >-
+              Briefing has run for over 30h without one successful edition.
+          expr: |-
+            max(briefing_last_edition_success_timestamp_seconds) == 0
+          for: 30h
+          labels:
+            severity: warning
+        - alert: BriefingMetricsMissing
+          annotations:
+            summary: >-
+              Briefing's /metrics has not been scraped for 30m, so its fetches are unmonitored.
+          expr: |-
+            absent(briefing_last_fetch_success_timestamp_seconds)
+          for: 30m
+          labels:
+            severity: warning
