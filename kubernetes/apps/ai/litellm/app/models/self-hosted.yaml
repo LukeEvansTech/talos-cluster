@@ -15,7 +15,8 @@ spec:
     apiKey: llama-nvidia
     additional:
       order: 1
-      max_parallel_requests: 2
+      # Two replicas of two slots each behind the one Service.
+      max_parallel_requests: 4
       # Forwards reasoning_effort despite drop_params off; the openai/ provider's default
       # allowlist would otherwise strip it (docs/docs/architecture/ai-llm-stack.md Gotchas).
       allowed_openai_params:
