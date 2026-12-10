@@ -39,12 +39,13 @@ spec:
           labels:
             severity: warning
         # The metric is 0 until the first edition succeeds, which the rule above leaves out.
+        # max() drops the pod labels, so a rollout does not restart the 30h wait.
         - alert: BriefingNeverBuilt
           annotations:
             summary: >-
               Briefing has run for over 30h without one successful edition.
           expr: |-
-            briefing_last_edition_success_timestamp_seconds == 0
+            max(briefing_last_edition_success_timestamp_seconds) == 0
           for: 30h
           labels:
             severity: warning
