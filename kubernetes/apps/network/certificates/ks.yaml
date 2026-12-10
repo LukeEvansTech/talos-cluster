@@ -14,8 +14,8 @@ spec:
   path: ./kubernetes/apps/network/certificates/app
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: certificates
+    namespace: network
   wait: true
   postBuild: {}

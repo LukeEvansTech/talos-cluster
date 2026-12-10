@@ -20,9 +20,9 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: syncdisboi
+    namespace: media
   targetNamespace: *namespace
   timeout: 5m
   # The only workload is a CronJob, which has nothing to health-check between runs.

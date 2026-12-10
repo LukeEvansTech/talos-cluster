@@ -79,13 +79,19 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: <app>
+    namespace: <namespace>
   targetNamespace: *namespace
   timeout: 5m
   wait: true
 ```
+
+The `sourceRef` names the app's own artifact: the `apps` ArtifactGenerator publishes every
+`kubernetes/apps/<namespace>/<app>` directory, plus the shared components, as an
+`ExternalArtifact` called `<app>` in `<namespace>`, so the app reconciles only when its own
+files or a component change. The name is the directory name, even when one `ks.yaml` holds
+several Kustomizations.
 
 If the app uses an `ExternalSecret`, add a `dependsOn` (alphabetically, after `commonMetadata`):
 

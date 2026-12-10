@@ -18,8 +18,8 @@ spec:
   prune: false # let's not make happy accidents
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
+    kind: ExternalArtifact
+    name: flux-instance
     namespace: flux-system
   targetNamespace: *namespace
   timeout: 5m

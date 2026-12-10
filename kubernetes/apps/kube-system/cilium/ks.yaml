@@ -15,9 +15,9 @@ spec:
   prune: false # Kustomize-controller won't garbage-collect this if it drops from the inventory.
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: cilium
+    namespace: kube-system
   targetNamespace: *namespace
   timeout: 5m
   wait: false

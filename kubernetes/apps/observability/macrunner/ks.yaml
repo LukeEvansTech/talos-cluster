@@ -17,9 +17,9 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: macrunner
+    namespace: observability
   targetNamespace: *namespace
   timeout: 5m
   # CR-only: node-exporter runs on the Mac itself, nothing in-cluster to health-check.

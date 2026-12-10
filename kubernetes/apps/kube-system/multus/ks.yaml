@@ -14,9 +14,9 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: multus
+    namespace: kube-system
   targetNamespace: *namespace
   timeout: 5m
   wait: true
@@ -46,9 +46,9 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: multus
+    namespace: kube-system
   targetNamespace: kube-system
   timeout: 5m
   wait: true

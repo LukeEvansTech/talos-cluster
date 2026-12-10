@@ -32,6 +32,6 @@ spec:
       VOLSYNC_CAPACITY: 1Gi
       GATUS_SUBDOMAIN: mailarchiver
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: mail-archiver
+    namespace: default

@@ -17,9 +17,9 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: cloudnative-pg
+    namespace: database
   targetNamespace: *namespace
   timeout: 5m
   wait: true
@@ -44,9 +44,9 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: cloudnative-pg
+    namespace: database
   targetNamespace: *namespace
   timeout: 5m
   wait: true
@@ -73,9 +73,9 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: cloudnative-pg
+    namespace: database
   targetNamespace: *namespace
   timeout: 5m
   wait: true
@@ -118,9 +118,9 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: cloudnative-pg
+    namespace: database
   targetNamespace: *namespace
   timeout: 5m
   wait: true
@@ -145,9 +145,9 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: cloudnative-pg
+    namespace: database
   targetNamespace: *namespace
   timeout: 5m
   wait: false

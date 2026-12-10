@@ -19,9 +19,9 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: cert-manager
+    namespace: cert-manager
   targetNamespace: *namespace
   timeout: 15m
   wait: true
@@ -49,9 +49,9 @@ spec:
   prune: true
   retryInterval: 2m
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: cert-manager
+    namespace: cert-manager
   targetNamespace: *namespace
   timeout: 15m
   wait: true
