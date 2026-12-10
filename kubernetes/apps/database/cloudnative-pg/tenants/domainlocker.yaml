@@ -51,3 +51,11 @@ spec:
   name: domain_locker
   owner: domain_locker
   databaseReclaimPolicy: retain
+  # CNPG 1.31 revokes CONNECT from PUBLIC on databases it creates; the backup dump role and
+  # the metrics exporter reach every tenant database only through it, so grant them CONNECT.
+  permissions:
+    connect:
+      - name: pgbackup
+        type: grant
+      - name: cnpg_metrics_exporter
+        type: grant

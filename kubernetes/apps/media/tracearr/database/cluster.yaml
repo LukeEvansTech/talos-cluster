@@ -25,6 +25,8 @@ spec:
         serverName: tracearr-postgres
   primaryUpdateStrategy: unsupervised
   failoverDelay: 60
+  # CNPG 1.31 drops the 180s default; set 0 explicitly so drains and switchovers do not wait on it.
+  smartShutdownTimeout: 0
   affinity:
     podAntiAffinityType: required
   storage:

@@ -17,6 +17,8 @@ spec:
   # 60s avoids spurious failovers during control-plane restarts (Talos node apply,
   # kube-controller-manager leader churn), which typically resolve in ~10-25s.
   failoverDelay: 60
+  # CNPG 1.31 drops the 180s default; set 0 explicitly so drains and switchovers do not wait on it.
+  smartShutdownTimeout: 0
 
   storage:
     size: 200Gi
