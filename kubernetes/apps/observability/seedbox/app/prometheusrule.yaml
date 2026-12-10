@@ -171,6 +171,35 @@ spec:
           for: 5m
           labels:
             severity: critical
+        # The box's healthchecks.io ping is liveness only, so these two faults alert here.
+        # The stamp is written by appdata-snapshot-promote on each successful hourly swap.
+        - alert: SeedboxAppdataSnapshotStale
+          annotations:
+            summary: "Seedbox appdata snapshot has not been promoted for over 3 hours."
+            description: >-
+              backrest backs up `snapshots/latest`. If the hourly snapshot stops being
+              promoted, backups keep succeeding against frozen data. Check
+              `systemctl status appdata-snapshot appdata-snapshot-promote` on the box.
+          expr: |-
+            time() - appdata_snapshot_last_success_timestamp_seconds{job="seedbox-node"} > 10800
+            or (
+              absent(appdata_snapshot_last_success_timestamp_seconds{job="seedbox-node"})
+              and on() up{job="seedbox-node"} == 1
+            )
+          for: 15m
+          labels:
+            severity: warning
+        - alert: SeedboxAppdataReadOnly
+          annotations:
+            summary: "Seedbox appdata filesystem is mounted read-only."
+            description: >-
+              btrfs remounts read-only on error, and every app config write then fails.
+              Check `dmesg | grep -i btrfs` on the box.
+          expr: |-
+            node_filesystem_readonly{job="seedbox-node",mountpoint="/var/mnt/appdata"} == 1
+          for: 5m
+          labels:
+            severity: critical
         # FCOS never reports `/`, and the OS array appears at four paths; both mounts are pinned.
         # /boot is left out because at 367 MB it needs its own threshold.
         - alert: SeedboxDiskFillHigh
