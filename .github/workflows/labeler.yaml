@@ -4,10 +4,8 @@ name: "Labeler"
 
 on:
   workflow_dispatch:
-  # zizmor: ignore[dangerous-triggers]
-  # actions/labeler must write PR labels even for forks, where pull_request's token is read-only.
-  # This workflow never checks out PR code or runs PR-supplied commands, so no injection risk.
-  pull_request_target:
+  # GitHub blocks pull_request_target on public repositories by default (since 2026-12-03).
+  pull_request:
     branches:
       - "main"
 
@@ -17,6 +15,8 @@ permissions:
 jobs:
   labeler:
     name: Labeler
+    # A fork PR's token is read-only here, so the label write would fail the check.
+    if: github.event.pull_request.head.repo.fork != true
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
