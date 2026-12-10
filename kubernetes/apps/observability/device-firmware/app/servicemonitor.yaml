@@ -1,0 +1,18 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/servicemonitor_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: &app device-firmware
+  labels:
+    app.kubernetes.io/name: *app
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: *app
+  endpoints:
+    # The page changes once a sweep (15m); scraping more often keeps the series inside
+    # Prometheus's staleness window for Firmwatch's instant queries.
+    - port: metrics
+      interval: 60s
+      path: /metrics
