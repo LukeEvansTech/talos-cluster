@@ -1,0 +1,65 @@
+---
+# The account the alert-repair job uses from outside the cluster. It can read
+# what is unwell and make two repairs: delete a job, and delete a pod so its
+# owner starts a fresh one. It is bound only in the namespaces listed in
+# rolebindings.yaml, so it has no rights over nodes, Flux, or the storage,
+# database and system namespaces. A database that lives inside an app's own
+# namespace is not excluded here: the job itself refuses pods that belong to
+# one.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: alert-repair
+  namespace: observability
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: alert-repair-token
+  namespace: observability
+  annotations:
+    kubernetes.io/service-account.name: alert-repair
+type: kubernetes.io/service-account-token
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: alert-repair
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - "pods"
+      - "events"
+    verbs:
+      - "get"
+      - "list"
+  - apiGroups:
+      - ""
+    resources:
+      - "pods"
+    verbs:
+      - "delete"
+  - apiGroups:
+      - "batch"
+    resources:
+      - "jobs"
+      - "cronjobs"
+    verbs:
+      - "get"
+      - "list"
+  - apiGroups:
+      - "batch"
+    resources:
+      - "jobs"
+    verbs:
+      - "delete"
+  - apiGroups:
+      - "apps"
+    resources:
+      - "deployments"
+      - "statefulsets"
+      - "daemonsets"
+    verbs:
+      - "get"
+      - "list"
