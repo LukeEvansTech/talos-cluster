@@ -1,0 +1,80 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: rex
+spec:
+  interval: 1h
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
+  values:
+    controllers:
+      rex:
+        # The home volume is ReadWriteOnce and holds the one Tailscale identity.
+        strategy: Recreate
+        containers:
+          app:
+            # No route or Service: clients reach it over the tailnet through Rex's embedded
+            # Tailscale node, which only dials out.
+            image:
+              repository: ghcr.io/lukeevanstech/rex
+              tag: 1.0.1@sha256:a1357ec69ceeda232566a2e8c2ebde8a63f53ea91c848ae97861c98f2844cc7c
+            env:
+              TZ: ${TIMEZONE}
+              HOME: /home/rex
+              REX_RUNTIME_DIR: /run/rex/socket
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command:
+                      - /usr/bin/rex
+                      - --autostart=false
+                      - --timeout
+                      - 2s
+                      - server
+                      - status
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              readiness: *probes
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 100m
+                memory: 512Mi
+              limits:
+                memory: 8Gi
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: { type: RuntimeDefault }
+    persistence:
+      home:
+        existingClaim: "{{ .Release.Name }}"
+        globalMounts:
+          - path: /home/rex
+      run:
+        type: emptyDir
+        globalMounts:
+          - path: /run/rex
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp

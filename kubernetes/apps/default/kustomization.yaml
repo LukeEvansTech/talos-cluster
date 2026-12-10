@@ -51,6 +51,7 @@ resources:
   - ./privatebin/ks.yaml
   - ./rackula/ks.yaml
   - ./reactiveresume/ks.yaml
+  - ./rex/ks.yaml
   - ./searxng/ks.yaml
   - ./securo/ks.yaml
   - ./shlink/ks.yaml
