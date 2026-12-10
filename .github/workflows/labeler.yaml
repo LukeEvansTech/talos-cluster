@@ -5,7 +5,6 @@ name: "Labeler"
 on:
   workflow_dispatch:
   # GitHub blocks pull_request_target on public repositories by default (since 2026-12-03).
-  # Fork PRs get a read-only token here, so they go unlabelled.
   pull_request:
     branches:
       - "main"
@@ -16,6 +15,8 @@ permissions:
 jobs:
   labeler:
     name: Labeler
+    # A fork PR's token is read-only here, so the label write would fail the check.
+    if: github.event.pull_request.head.repo.fork != true
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
