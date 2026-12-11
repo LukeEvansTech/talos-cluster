@@ -55,10 +55,13 @@ data:
       api_max_retries: 2
       # "Thinking" depth passed to the model (OpenRouter / Nous Portal).
       reasoning_effort: medium
-    dashboard:
-      # v1 defaults to "gateway", where the dashboard container starts its own gateway on the
-      # shared /opt/data and locks the app container's gateway out.
-      sessions: legacy
+    # Replaces the deprecated `hermes dashboard` container. 0.0.0.0 because the route cannot
+    # reach a loopback bind; sign-in is the HERMES_DASHBOARD_BASIC_AUTH_* pair.
+    webapp:
+      enabled: true
+      host: 0.0.0.0
+      port: 9120
+      public_url: https://hermes.${SECRET_DOMAIN}
     approvals:
       # manual: every flagged terminal command is queued for approval. Hermes
       # has a terminal + cluster-adjacent MCP tools, so the Pod is the only

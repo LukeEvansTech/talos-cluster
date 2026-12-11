@@ -2,8 +2,7 @@
 
 set -o nounset
 set -o errexit
-# A cluster rebuilt with initdb under operator 1.31+ refuses pgbackup on `postgres` until it is
-# granted CONNECT there; fail the run instead of writing an empty list.
+# Fail the run when psql cannot connect, instead of writing an empty list.
 set -o pipefail
 
 # File to store the list of databases

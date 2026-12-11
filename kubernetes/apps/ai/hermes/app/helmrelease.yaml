@@ -72,7 +72,7 @@ spec:
               HOME: /opt/data
               TZ: ${TIMEZONE}
               # Off by default upstream; turns on /v1/* and /health on :8642, which the
-              # dashboard's health probe and the hermes-app Service need.
+              # hermes-app Service needs.
               API_SERVER_ENABLED: "true"
               # Not the 127.0.0.1 default: the hermes-app Service can't reach a loopback-only
               # bind (same trap as mcp-searxng). Auth is still enforced by API_SERVER_KEY.
@@ -98,28 +98,8 @@ spec:
               - containerPort: &port 8642
                 name: http
                 protocol: TCP
-          dashboard:
-            image: *image
-            args:
-              - dashboard
-              - --host
-              - "0.0.0.0"
-            env:
-              GATEWAY_HEALTH_URL: http://localhost:8642
-              TZ: ${TIMEZONE}
-            envFrom:
-              - secretRef:
-                  name: hermes
-            resources:
-              requests:
-                cpu: 10m
-              limits:
-                memory: 1Gi
-            ports:
-              # Named `dashboard`: container port names must be unique per pod, and
-              # `app` already claims `http`.
-              - containerPort: &dashboard_port 9119
-                name: dashboard
+              - containerPort: &webapp_port 9120
+                name: webapp
                 protocol: TCP
     service:
       app:
@@ -127,11 +107,8 @@ spec:
         ports:
           http:
             port: *port
-      dashboard:
-        controller: hermes
-        ports:
-          http:
-            port: *dashboard_port
+          webapp:
+            port: *webapp_port
     route:
       app:
         hostnames:
@@ -141,8 +118,8 @@ spec:
             namespace: network
         rules:
           - backendRefs:
-              - identifier: dashboard
-                port: http
+              - identifier: app
+                port: webapp
     persistence:
       config:
         existingClaim: "{{ .Release.Name }}"

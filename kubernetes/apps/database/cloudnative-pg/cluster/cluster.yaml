@@ -21,6 +21,12 @@ spec:
   # wait, so restarts and node drains are quicker.
   smartShutdownTimeout: 0
 
+  bootstrap:
+    initdb:
+      # Operator 1.31 revokes CONNECT on `postgres` from PUBLIC at initdb, and the hourly dump
+      # lists databases through it; this keeps a rebuilt cluster backing up.
+      allowPublicConnectToPostgres: true
+
   storage:
     size: 200Gi
     storageClass: miroir-local
