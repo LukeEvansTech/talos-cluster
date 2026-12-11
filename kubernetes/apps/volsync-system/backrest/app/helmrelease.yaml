@@ -24,7 +24,7 @@ spec:
           seed-config:
             image:
               repository: docker.io/garethgeorge/backrest
-              tag: v1.15.0@sha256:1622d039cb77c35146409b6e3aa5f0455d7055eaeb24f35db8b1b8af4368c1db
+              tag: v1.15.1@sha256:6336dc6ec7d0daf4a2256235b1191e548d2d4d93bbd038e92fbb912822a37e5d
             command:
               - "sh"
               - "/seed/seed-config.sh"
@@ -43,7 +43,7 @@ spec:
           app:
             image:
               repository: docker.io/garethgeorge/backrest
-              tag: v1.15.0@sha256:1622d039cb77c35146409b6e3aa5f0455d7055eaeb24f35db8b1b8af4368c1db
+              tag: v1.15.1@sha256:6336dc6ec7d0daf4a2256235b1191e548d2d4d93bbd038e92fbb912822a37e5d
             env:
               BACKREST_PORT: &port 9898
               BACKREST_DATA: /data
@@ -80,7 +80,7 @@ spec:
           indexer:
             image:
               repository: docker.io/garethgeorge/backrest
-              tag: v1.15.0@sha256:1622d039cb77c35146409b6e3aa5f0455d7055eaeb24f35db8b1b8af4368c1db
+              tag: v1.15.1@sha256:6336dc6ec7d0daf4a2256235b1191e548d2d4d93bbd038e92fbb912822a37e5d
             command:
               - "sh"
               - "/seed/index-snapshots.sh"
