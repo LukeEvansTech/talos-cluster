@@ -25,6 +25,9 @@ spec:
         serverName: tracearr-postgres
   primaryUpdateStrategy: unsupervised
   failoverDelay: 60
+  # Operator 1.31 dropped the 180s default but stored specs keep it; 0 stops an isolated
+  # primary taking writes it will lose and shortens node drains.
+  smartShutdownTimeout: 0
   affinity:
     podAntiAffinityType: required
   storage:

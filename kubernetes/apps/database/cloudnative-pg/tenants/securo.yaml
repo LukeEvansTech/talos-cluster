@@ -51,6 +51,10 @@ spec:
   name: securo
   owner: securo
   databaseReclaimPolicy: retain
+  # From operator 1.31 a new database revokes CONNECT from PUBLIC, the hourly dump's only way in.
+  permissions:
+    connect:
+      - name: pgbackup
   # pgvector is an untrusted extension, so the app role's migration cannot create it itself.
   extensions:
     - name: vector
