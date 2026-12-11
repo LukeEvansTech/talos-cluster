@@ -51,3 +51,7 @@ spec:
   name: tandoor
   owner: tandoor
   databaseReclaimPolicy: retain
+  # From operator 1.31 a new database revokes CONNECT from PUBLIC, the hourly dump's only way in.
+  permissions:
+    connect:
+      - name: pgbackup
