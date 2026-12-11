@@ -13,7 +13,7 @@ re-targeted to this cluster: **NVIDIA L4 GPUs + llama.cpp (llmkube)**.
 | `open-webui`  | chat UI (SearXNG web search, Dragonfly websockets)                                 | live     |
 | `toolhive`    | MCP servers (9 read-only) + a VirtualMCPServer gateway                             | live     |
 | `memini`      | agent long-term memory (SQLite + CPU embed/rerank)                                 | live     |
-| `hermes`      | NousResearch hermes-agent gateway + dashboard (memini-backed, ToolHive VMCP-wired) | live     |
+| `hermes`      | NousResearch hermes-agent gateway + Webapp (memini-backed, ToolHive VMCP-wired)    | live     |
 | `hermeswebui` | chat web frontend for hermes (via its API server)                                  | live     |
 | `repowiki`    | AI-generated per-repository wiki (mkdocs-material + CronJob)                       | live     |
 | `foreman`     | LLMKube coder/gate/reviewer control plane. Trialled, manifests in `.archive/`      | archived |
