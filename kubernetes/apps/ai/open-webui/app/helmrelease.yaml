@@ -50,14 +50,14 @@ spec:
               - name: WEB_SEARCH_CONCURRENT_REQUESTS
                 value: "5"
               # RAG embeddings (web search + file upload) route through LiteLLM on the
-              # all-minilm model (backend/open_webui/config.py:984,990,1080-1081).
-              - name: RAG_EMBEDDING_ENGINE
+              # all-minilm model. v0.14.0 dropped the RAG_ prefix from these four names.
+              - name: EMBEDDING_ENGINE
                 value: openai
-              - name: RAG_EMBEDDING_MODEL
+              - name: EMBEDDING_MODEL
                 value: all-minilm
-              - name: RAG_OPENAI_API_BASE_URL
+              - name: EMBEDDING_OPENAI_API_BASE_URL
                 value: http://litellm.ai.svc.cluster.local:4000/v1
-              - name: RAG_OPENAI_API_KEY
+              - name: EMBEDDING_OPENAI_API_KEY
                 valueFrom:
                   secretKeyRef:
                     name: litellm-key-open-webui
