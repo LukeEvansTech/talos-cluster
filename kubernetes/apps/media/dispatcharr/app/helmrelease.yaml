@@ -227,16 +227,6 @@ spec:
                     operator: In
                     values:
                       - "true"
-        # The inference model holds two of the three cards, so the media GPU workloads share the
-        # third: follow Plex there. Preferred, so a drain never wedges this Pending.
-        podAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-            - weight: 100
-              podAffinityTerm:
-                topologyKey: kubernetes.io/hostname
-                labelSelector:
-                  matchLabels:
-                    app.kubernetes.io/name: plex
         podAntiAffinity:
           # Keeps transcoders off the card holding the inference model (~21 of 23 GiB, no VRAM
           # isolation from time-slicing). Preferred not required, or a hard rule wedges these
@@ -251,6 +241,13 @@ spec:
                 labelSelector:
                   matchLabels:
                     llm-gpu-model: "true"
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              gpu-workload: "true"
     service:
       app:
         controller: dispatcharr
