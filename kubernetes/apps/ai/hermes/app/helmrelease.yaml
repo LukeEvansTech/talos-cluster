@@ -104,6 +104,8 @@ spec:
     service:
       app:
         controller: hermes
+        # A lone Service would be named `hermes`; hermeswebui dials hermes-app.
+        forceRename: hermes-app
         ports:
           http:
             port: *port
