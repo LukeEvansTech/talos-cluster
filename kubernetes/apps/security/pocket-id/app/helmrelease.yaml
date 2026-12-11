@@ -29,7 +29,7 @@ spec:
           app:
             image:
               repository: ghcr.io/pocket-id/pocket-id
-              tag: v2.19.3@sha256:189e03bb73bb86d7108fe81cbe2237c408cff2176b14cd7a39cc12a2ee8b2762
+              tag: v3.0.0@sha256:1245337d448f53626d7dad60babd8971360ffc1feef7950a49664b6ba69d7002
             env:
               TZ: ${TIMEZONE}
               ALLOW_USER_SIGNUPS: "withToken" # Can be: disabled, withToken, open
@@ -42,6 +42,8 @@ spec:
               EMAIL_VERIFICATION: "optional"
               KEYS_STORAGE: database
               UI_CONFIG_DISABLED: "true"
+              # v3 sends mail only when this is set; v2 sent whenever SMTP_HOST was.
+              SMTP_ENABLED: "true"
               SMTP_FROM: "pocket-id@${SECRET_DOMAIN}"
               SMTP_HOST: "smtp.${SECRET_DOMAIN}"
               SMTP_PORT: "25"
@@ -116,6 +118,15 @@ spec:
             app:
               - path: /tmp
                 subPath: tmp
+      cache:
+        # v3's cache folder: the one-off v2 to v3 database upgrade writes and runs its
+        # helper binary here, so it must be writable and exec-capable (not /tmp).
+        type: emptyDir
+        sizeLimit: 512Mi
+        advancedMounts:
+          pocket-id:
+            app:
+              - path: /app/cache
       geolite:
         # ~60 MiB mmdb plus its in-flight replacement during a refresh.
         type: emptyDir
