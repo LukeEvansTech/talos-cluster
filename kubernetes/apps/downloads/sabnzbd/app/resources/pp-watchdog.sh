@@ -28,7 +28,7 @@ log_kill() {
 }
 
 mkdir -p "$STATE_DIR" || exit 1
-rm -f "$STATE_DIR"/*
+rm -f "${STATE_DIR:?}"/*
 log "started: stall=${STALL_SECONDS}s min_progress=${MIN_PROGRESS_BYTES}B interval=${INTERVAL_SECONDS}s kill_log=${KILL_LOG}"
 
 while :; do
