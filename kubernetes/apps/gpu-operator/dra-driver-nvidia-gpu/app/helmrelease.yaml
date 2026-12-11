@@ -24,8 +24,7 @@ spec:
       # chart down to a DaemonSet with no controller or webhook Deployment.
       computeDomains:
         enabled: false
-    # Began as the literal equivalent of the device plugin's replicas: 5 (migration doc above).
-    # Eight because the six media GPU workloads share one card now the model holds two.
+    # The literal equivalent of the device plugin's replicas: 5; see the migration doc above.
     featureGates:
       ConsumableShares: true
-    consumableShares: 8
+    consumableShares: 5

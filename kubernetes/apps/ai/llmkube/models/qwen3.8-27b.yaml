@@ -1,7 +1,6 @@
 ---
-# 0bserverx RVN Heretic-abliterated Qwen3.8-27B; the cluster's only GPU model, two replicas,
-# serving both self-hosted and self-hosted-uncensored
-# (docs/docs/architecture/ai-llm-stack.md Model serving).
+# 0bserverx RVN Heretic-abliterated Qwen3.8-27B; the cluster's only GPU model, serving both
+# self-hosted and self-hosted-uncensored (docs/docs/architecture/ai-llm-stack.md Model serving).
 apiVersion: inference.llmkube.dev/v1alpha1
 kind: Model
 metadata:
@@ -38,7 +37,7 @@ spec:
   rolloutPolicy:
     waitForIdle: true
     idleTimeoutSeconds: 86400
-  replicas: 2
+  replicas: 1
   runtimeClassName: nvidia
   priorityClassName: gpu-preemptible
   # VRAM budget: ≥1.5Gi must stay free after an OOM at 22.5Gi
@@ -69,15 +68,25 @@ spec:
           labelSelector:
             matchLabels:
               llm-gpu-model: "true"
-        # Two replicas take two of the three cards. The media GPU workloads (Plex, Jellyfin,
-        # Tdarr, Dispatcharr, Pinchflat, Whisper) share the third and this model needs nearly
-        # all 24 GiB, so it never joins them. Pod affinity is namespace-scoped, hence `namespaces`.
+        # Reciprocal of whisper's rule: its model can hold several GiB on its card, and this one
+        # needs nearly all 24. Pod affinity is namespace-scoped, hence `namespaces`.
         - topologyKey: kubernetes.io/hostname
           namespaces:
             - "media"
           labelSelector:
             matchLabels:
-              gpu-workload: "true"
+              app.kubernetes.io/name: whisper
+      # Plex prefers to avoid this pod but nothing stopped a reschedule landing on Plex's card,
+      # which would leave its transcodes about 1 GiB of VRAM.
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          podAffinityTerm:
+            topologyKey: kubernetes.io/hostname
+            namespaces:
+              - "media"
+            labelSelector:
+              matchLabels:
+                app.kubernetes.io/name: plex
   # No runAsNonRoot: the cache-prep init container needs scoped root to chown CephFS
   # (docs/docs/architecture/ai-llm-stack.md Rollout and staging safety).
   podSecurityContext:

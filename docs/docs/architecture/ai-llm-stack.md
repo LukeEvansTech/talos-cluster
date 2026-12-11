@@ -50,12 +50,7 @@ existed only because of the "Talos has no ceph kernel module" misdiagnosis (KB-0
 mounts natively. Weights are re-downloadable, so the cache carries no VolSync.
 
 Anti-affinity (`podAntiAffinity`) keeps one resident model per L4: the cluster has 3 cards and
-runs 2 replicas of the 1 model (4 slots behind one Service), leaving one card that the media GPU
-workloads share (Plex, Jellyfin, Tdarr, Dispatcharr, Pinchflat, Whisper; each prefers Plex's
-node; each takes one of the card's eight DRA shares). The rule is required and works both ways:
-while the media node is drained those workloads cannot join a replica's node, so they wait, or
-preempt a `gpu-preemptible` replica and cut its requests short, and a replica cannot return to a
-node until they have left it.
+runs 1 model, preserving two cards for other GPU workloads (Plex/Jellyfin transcodes, Whisper).
 No model swapping occurs during normal operation. The `gpu-preemptible` PriorityClass is set on
 all llmkube pods so higher-priority workloads can evict them if needed.
 
