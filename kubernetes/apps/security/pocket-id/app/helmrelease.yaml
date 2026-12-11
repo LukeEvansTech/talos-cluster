@@ -29,19 +29,19 @@ spec:
           app:
             image:
               repository: ghcr.io/pocket-id/pocket-id
-              tag: v2.19.3@sha256:189e03bb73bb86d7108fe81cbe2237c408cff2176b14cd7a39cc12a2ee8b2762
+              tag: v3.0.0@sha256:1245337d448f53626d7dad60babd8971360ffc1feef7950a49664b6ba69d7002
             env:
               TZ: ${TIMEZONE}
               ALLOW_USER_SIGNUPS: "withToken" # Can be: disabled, withToken, open
               ANALYTICS_DISABLED: "true"
               APP_URL: "https://id.${SECRET_DOMAIN}"
-              DB_PROVIDER: postgres
               # Replaces a bare EMAILS_VERIFIED: "true", which marked any user-edited
               # email as OIDC-verified without proving the user controlled it. v2.19.0 renamed
               # EMAIL_VERIFICATION_ENABLED: "true" to this; "optional" is the same behaviour.
               EMAIL_VERIFICATION: "optional"
-              KEYS_STORAGE: database
               UI_CONFIG_DISABLED: "true"
+              # v3 sends no mail unless this is set, and the UI switch is locked by UI_CONFIG_DISABLED.
+              SMTP_ENABLED: "true"
               SMTP_FROM: "pocket-id@${SECRET_DOMAIN}"
               SMTP_HOST: "smtp.${SECRET_DOMAIN}"
               SMTP_PORT: "25"
@@ -49,24 +49,33 @@ spec:
               SESSION_DURATION: "43800"
               TRUST_PROXY: "true"
               UPLOAD_PATH: /app/data/uploads
-              # GeoLite2-City is a redownloadable cache, so it stays off the VolSync-backed PVC.
-              GEOLITE_DB_PATH: /app/geolite/GeoLite2-City.mmdb
             envFrom:
               - secretRef:
                   name: pocket-id-secret
             probes:
-              liveness: &probes
+              # /healthz answers 503 while v3 starts or upgrades its database; only /livez may restart the pod.
+              liveness:
                 enabled: true
                 custom: true
                 spec:
                   httpGet:
-                    path: /healthz
+                    path: /livez
                     port: &port 1411
                   initialDelaySeconds: 0
                   periodSeconds: 10
                   timeoutSeconds: 1
                   failureThreshold: 3
-              readiness: *probes
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: *port
+                  initialDelaySeconds: 0
+                  periodSeconds: 10
+                  timeoutSeconds: 1
+                  failureThreshold: 3
             securityContext:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
@@ -78,7 +87,7 @@ spec:
                 cpu: 10m
                 memory: 64Mi
               limits:
-                memory: 256Mi
+                memory: 512Mi
 
     defaultPodOptions:
       securityContext:
@@ -116,11 +125,11 @@ spec:
             app:
               - path: /tmp
                 subPath: tmp
-      geolite:
-        # ~60 MiB mmdb plus its in-flight replacement during a refresh.
+      cache:
+        # v3 keeps GeoLite and avatars here and runs its v2 upgrade tool from it, so it must be writable and exec-capable.
         type: emptyDir
-        sizeLimit: 256Mi
+        sizeLimit: 512Mi
         advancedMounts:
           pocket-id:
             app:
-              - path: /app/geolite
+              - path: /app/cache
