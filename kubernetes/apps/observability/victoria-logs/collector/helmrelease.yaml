@@ -11,7 +11,7 @@ spec:
     spec:
       url: oci://ghcr.io/victoriametrics/helm-charts/victoria-logs-collector
       ref:
-        tag: 0.3.10
+        tag: 0.3.11
       provider: generic
   values:
     fullnameOverride: victoria-logs-collector
