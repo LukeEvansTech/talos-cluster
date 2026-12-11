@@ -32,7 +32,7 @@ spec:
           app:
             image:
               repository: prowlercloud/prowler-api
-              tag: 5.54.0@sha256:dce0fc019b65ba1d4a674e9bf4218b1946079d66d561badeada5765be18d398d
+              tag: 5.55.0@sha256:d9f7cd24e83af25395bf79b7dc22a42e8251167dc2ad54e212a4b0ce4f7680fa
             # Without `command`, args:[beat] appends to the hardcoded prod entrypoint and OOMs.
             command:
               - "../docker-entrypoint.sh"
