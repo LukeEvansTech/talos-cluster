@@ -15,6 +15,6 @@ spec:
     - self-hosted
     - self-hosted-uncensored
     - openrouter/auto
-    # Used by RAG_EMBEDDING_MODEL in helmrelease.yaml; must stay in scope or
+    # Used by EMBEDDING_MODEL in helmrelease.yaml; must stay in scope or
     # web-search/file-upload embedding fails.
     - all-minilm
