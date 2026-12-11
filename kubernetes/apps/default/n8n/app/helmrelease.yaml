@@ -22,7 +22,7 @@ spec:
           app:
             image:
               repository: ghcr.io/n8n-io/n8n
-              tag: 3.6.1@sha256:5f144f6b0c9c2f3ca5e6b1cd181992d6de6271f03781be7a5e48c638cf6e3aef
+              tag: 3.6.2@sha256:073bf1e2d5ca68aa319312e70ff1e75bfbaf2e876018e2683fec6b631b904c3d
             env:
               GENERIC_TIMEZONE: ${TIMEZONE}
               N8N_HOST: "{{ .Release.Name }}.${SECRET_DOMAIN}"
@@ -54,7 +54,7 @@ spec:
           runners:
             image:
               repository: ghcr.io/n8n-io/runners
-              tag: 3.6.1@sha256:0bcf4339dbe122949129fccb7a5bf19a4c3f29a83bb06e5b79d05730cd573aba
+              tag: 3.6.2@sha256:909ca7c91e7f5ba5edc86f2c7af7a15e9d5d63958c0f1d54434ebbc4f40cb48a
             env:
               GENERIC_TIMEZONE: ${TIMEZONE}
               N8N_RUNNERS_AUTH_TOKEN:
