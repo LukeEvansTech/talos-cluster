@@ -35,13 +35,13 @@ spec:
               ALLOW_USER_SIGNUPS: "withToken" # Can be: disabled, withToken, open
               ANALYTICS_DISABLED: "true"
               APP_URL: "https://id.${SECRET_DOMAIN}"
-              DB_PROVIDER: postgres
               # Replaces a bare EMAILS_VERIFIED: "true", which marked any user-edited
               # email as OIDC-verified without proving the user controlled it. v2.19.0 renamed
               # EMAIL_VERIFICATION_ENABLED: "true" to this; "optional" is the same behaviour.
               EMAIL_VERIFICATION: "optional"
-              KEYS_STORAGE: database
               UI_CONFIG_DISABLED: "true"
+              # v3 sends no mail unless this is set, and the UI switch is locked by UI_CONFIG_DISABLED.
+              SMTP_ENABLED: "true"
               SMTP_FROM: "pocket-id@${SECRET_DOMAIN}"
               SMTP_HOST: "smtp.${SECRET_DOMAIN}"
               SMTP_PORT: "25"
@@ -49,8 +49,6 @@ spec:
               SESSION_DURATION: "43800"
               TRUST_PROXY: "true"
               UPLOAD_PATH: /app/data/uploads
-              # GeoLite2-City is a redownloadable cache, so it stays off the VolSync-backed PVC.
-              GEOLITE_DB_PATH: /app/geolite/GeoLite2-City.mmdb
             envFrom:
               - secretRef:
                   name: pocket-id-secret
@@ -78,7 +76,7 @@ spec:
                 cpu: 10m
                 memory: 64Mi
               limits:
-                memory: 256Mi
+                memory: 512Mi
 
     defaultPodOptions:
       securityContext:
@@ -116,11 +114,11 @@ spec:
             app:
               - path: /tmp
                 subPath: tmp
-      geolite:
-        # ~60 MiB mmdb plus its in-flight replacement during a refresh.
+      cache:
+        # v3 keeps GeoLite and avatars here and runs its v2 upgrade tool from it, so it must be writable and exec-capable.
         type: emptyDir
-        sizeLimit: 256Mi
+        sizeLimit: 512Mi
         advancedMounts:
           pocket-id:
             app:
-              - path: /app/geolite
+              - path: /app/cache
