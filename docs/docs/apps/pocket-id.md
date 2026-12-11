@@ -24,8 +24,8 @@ flag is written only at signup or on an email change, existing rows were untouch
 
 ## GeoLite2 cache
 
-`GEOLITE_DB_PATH` points at `/app/geolite/GeoLite2-City.mmdb`, an `emptyDir` capped at 256Mi,
-rather than the default path under `/app/data` on the VolSync-backed PVC. Pocket ID downloads the
+Since v3 the database lives at the default `/app/cache/GeoLite2-City.mmdb`. `/app/cache` is an
+`emptyDir` capped at 512Mi, not the VolSync-backed PVC at `/app/data`. Pocket ID downloads the
 GeoLite2-City database on start if it is missing and refreshes it every 14 days, writing a temp
 file and renaming it into place in the same directory. The database is a rebuildable copy of a
 public MaxMind artifact rather than state, so it follows the same rule as this cluster's other
