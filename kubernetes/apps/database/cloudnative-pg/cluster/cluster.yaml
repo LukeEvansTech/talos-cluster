@@ -17,8 +17,8 @@ spec:
   # 60s avoids spurious failovers during control-plane restarts (Talos node apply,
   # kube-controller-manager leader churn), which typically resolve in ~10-25s.
   failoverDelay: 60
-  # Operator 1.31 dropped the 180s default but stored specs keep it; 0 stops an isolated
-  # primary taking writes it will lose and shortens node drains.
+  # Operator 1.31 dropped the 180s default but stored specs keep it; 0 skips the smart-shutdown
+  # wait, so restarts and node drains are quicker.
   smartShutdownTimeout: 0
 
   storage:
