@@ -1,18 +1,22 @@
-"""Firmware versions of LAN devices that publish them without a sign-in.
+"""Firmware versions of LAN devices: read without a sign-in, or with a read-only token.
 
 Serves the results on /metrics, so Firmwatch can read each device's installed
 version from Prometheus.
 
 Each sweep asks every address in DEVICE_FIRMWARE_SUBNET for three public pages:
 - JetKVM: /metrics, the jetkvm_build_info series. A unit that protects its
-  metrics answers 401 and is skipped.
+  metrics answers 401; it is read through its API instead when JETKVM_TOKENS
+  holds a token for its address, and skipped otherwise.
 - SMLIGHT coordinators: /ha_info, the JSON Home Assistant's integration reads.
 - Sonos: :1400/xml/device_description.xml.
 
 The leases are not reserved, so devices are found by asking, not listed, and named
 by a hardware id where the page gives one (SMLIGHT's MAC, Sonos's RINCON id). A
-JetKVM's metrics carry none, so a JetKVM is named by its address. It never signs
-in to anything.
+JetKVM's metrics carry none, so a JetKVM is named by its address. The only
+credentials it holds are the JetKVM tokens (view role), each sent to its own
+address and nowhere else, redirects included; it signs in to nothing with a
+password. A token is chosen by address alone, so give one only to a unit whose
+address is reserved: after a lease moves, the token would go to the new holder.
 """
 
 from __future__ import annotations
@@ -32,6 +36,8 @@ SUBNET = os.environ["DEVICE_FIRMWARE_SUBNET"]
 EVERY_S = int(os.environ.get("DEVICE_FIRMWARE_EVERY_S", "900"))
 PORT = int(os.environ.get("METRICS_PORT", "9186"))
 TIMEOUT_S = 2
+# Address -> view-role API token, for JetKVMs with a password set. JSON, from the secret.
+JETKVM_TOKENS: dict[str, str] = json.loads(os.environ.get("JETKVM_TOKENS") or "{}")
 PAGE = b""  # the last sweep's rendering; empty until the first sweep finishes
 SWEPT = time.time()  # when PAGE was last refreshed
 # A sweep takes about 20 s; past this, the sweeper has died or hung.
@@ -45,14 +51,38 @@ def get(url: str) -> str:
         return r.read(262144).decode("utf-8", "replace")
 
 
-def jetkvm(ip: str) -> dict | None:
-    """A JetKVM's version from its Prometheus metrics."""
-    m = re.search(
-        r'^jetkvm_build_info\{[^}]*\bversion="([^"]+)"',
-        get(f"http://{ip}/metrics"),
-        re.M,
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Refuses every redirect, so a token never follows one to another address."""
+
+    def redirect_request(self, *_args, **_kwargs):
+        return None
+
+
+def jetkvm_api(ip: str, token: str) -> str:
+    """A JetKVM's version from its API, which a unit with a password still answers."""
+    req = urllib.request.Request(
+        f"http://{ip}/api/rpc",
+        data=b'{"jsonrpc":"2.0","id":1,"method":"getLocalVersion","params":{}}',
+        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
     )
-    return m and {"kind": "jetkvm", "device": ip, "model": "JetKVM", "version": m[1]}
+    with urllib.request.build_opener(NoRedirect).open(req, timeout=TIMEOUT_S) as r:
+        return json.loads(r.read(65536))["result"]["appVersion"]
+
+
+def jetkvm(ip: str) -> dict | None:
+    """A JetKVM's version: from its API where it has a token, else from its metrics."""
+    if token := JETKVM_TOKENS.get(ip):
+        version = jetkvm_api(ip, token)
+    else:
+        m = re.search(
+            r'^jetkvm_build_info\{[^}]*\bversion="([^"]+)"',
+            get(f"http://{ip}/metrics"),
+            re.M,
+        )
+        if not m:
+            return None
+        version = m[1]
+    return {"kind": "jetkvm", "device": ip, "model": "JetKVM", "version": version}
 
 
 def smlight(ip: str) -> dict | None:
@@ -106,7 +136,7 @@ def escape(v: str) -> str:
 def render(rows: list[dict], now: float) -> str:
     """The metrics page for one sweep."""
     lines = [
-        "# HELP device_firmware_info Firmware a LAN device reports without a sign-in.",
+        "# HELP device_firmware_info Firmware a LAN device reports.",
         "# TYPE device_firmware_info gauge",
     ]
     for row in sorted(rows, key=lambda r: (r["kind"], r["device"])):

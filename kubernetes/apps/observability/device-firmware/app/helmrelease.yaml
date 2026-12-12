@@ -29,6 +29,9 @@ spec:
             env:
               DEVICE_FIRMWARE_SUBNET: ${CR_LAN_CIDR}
               METRICS_PORT: &port 9186
+            envFrom:
+              - secretRef:
+                  name: device-firmware-secret
             probes:
               liveness: &probe
                 enabled: true
