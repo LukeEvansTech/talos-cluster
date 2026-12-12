@@ -62,6 +62,13 @@ data:
       host: 0.0.0.0
       port: 9120
       public_url: https://hermes.${SECRET_DOMAIN}
+    # A recorded "no" to uploading metrics to the vendor: offer_version marks the question as
+    # answered, so the Webapp does not ask again after each rollout rewrites this file.
+    telemetry:
+      shared_metrics:
+        enabled: false
+        send: false
+        offer_version: 2
     approvals:
       # manual: every flagged terminal command is queued for approval. Hermes
       # has a terminal + cluster-adjacent MCP tools, so the Pod is the only
