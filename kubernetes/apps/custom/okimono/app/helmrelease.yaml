@@ -15,8 +15,6 @@ spec:
   values:
     controllers:
       okimono:
-        # Held at zero until the data is copied from the toys volume; the next change removes this.
-        replicas: 0
         annotations:
           reloader.stakater.com/auto: "true"
         # Recreate avoids a multi-attach deadlock on this RWO ceph-block PVC.
@@ -93,7 +91,7 @@ spec:
       app:
         # The route only proves the sign-in redirect (pocket-id component); this checks the app.
         annotations:
-          gatus.home-operations.com/enabled: "false" # until the workload is started
+          gatus.home-operations.com/enabled: "true"
           gatus.home-operations.com/endpoint: |-
             name: okimono-service
             group: internal

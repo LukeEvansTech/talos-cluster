@@ -29,7 +29,6 @@ resources:
   - ./sakuga/ks.yaml
   - ./sleeper/ks.yaml
   - ./subspy/ks.yaml
-  - ./toys/ks.yaml
   - ./understudy/ks.yaml
 patches:
   # Every app here sits in the Custom homepage group (first on the page; homepage
