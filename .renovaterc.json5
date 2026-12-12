@@ -205,6 +205,7 @@
         "/gateway-api/", // Envoy Gateway CRDs; envoyproxy itself is protected below
         "/cilium/",
         "/cert-manager/",
+        "/trust-manager/", // 0.x chart; publishes the Postgres CA that clients verify against
         "/coredns/",
         "/fluxcd\\//", // Flux controllers
         "/controlplaneio-fluxcd/", // flux-operator + flux-instance

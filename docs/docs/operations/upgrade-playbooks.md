@@ -231,6 +231,28 @@ cert-manager.
 
 **Rollback caveats:** CRD downgrades are not supported; a bad minor is fixed forward.
 
+## trust-manager
+
+**Arrives as:** `trust-manager` (chart from `quay.io/jetstack/charts`), on its own: it is not in
+the `Cert-Manager` group. Protected because it is a 0.x chart on a `v1alpha1` API.
+
+**Repository paths:** `kubernetes/apps/cert-manager/trustmanager/app/helmrelease.yaml` (the
+default CA package is off) and `bundles/postgres-ca.yaml`. The Bundle copies the Postgres server
+CA from `kubernetes/apps/cert-manager/cert-manager/tls/postgres-ca.yaml` into a `postgres-ca`
+ConfigMap in every namespace labelled `trust-manager/postgres-ca: "true"`.
+
+**Read before merging:** the trust-manager release notes for changes to the `Bundle` API and to
+how `namespaceSelector` is read. Upstream has said an empty selector will stop meaning every
+namespace; the Bundle here already selects by label.
+
+**Known breaking patterns:** none here yet.
+
+**After merge:** the `postgres-ca` Bundle is `Synced`; the ConfigMap exists in each labelled
+namespace and its `ca.crt` still holds one certificate matching the CA Secret's `tls.crt`.
+
+**Rollback caveats:** re-pin the tag. CRD downgrades are not supported; a bad minor is fixed
+forward.
+
 ## external-secrets and onepassword-connect
 
 **Arrives as:** separate PRs. `external-secrets` (chart) and `1password` (connect chart, the

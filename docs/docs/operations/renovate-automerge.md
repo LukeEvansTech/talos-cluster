@@ -74,7 +74,7 @@ The protected-infra guard keeps these on manual review for all update types (inc
 | Node upgrades | `tuppr` (drives Talos + Kubernetes node upgrades) |
 | Backups | `volsync` (backup mover), `snapshot-controller` (CSI VolumeSnapshot controller) |
 | GitOps | `fluxcd/` (controllers), `controlplaneio-fluxcd` (operator + instance) |
-| Certs / DNS / secrets | `cert-manager`, `coredns`, `external-secrets`, `1password` (onepassword-connect) |
+| Certs / DNS / secrets | `cert-manager`, `trust-manager`, `coredns`, `external-secrets`, `1password` (onepassword-connect) |
 | Image mirror | `spegel` |
 | Database | `cloudnative-pg` (operator + `postgresql` image + Barman plugin) |
 | GPU | `nvidia`, `dcgm` |
