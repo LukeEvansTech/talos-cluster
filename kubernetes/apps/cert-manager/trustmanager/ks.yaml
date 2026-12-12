@@ -3,7 +3,7 @@
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: &app trust-manager
+  name: &app trustmanager
   namespace: &namespace cert-manager
 spec:
   commonMetadata:
@@ -13,12 +13,12 @@ spec:
     - name: cert-manager
       namespace: cert-manager
   interval: 1h
-  path: ./kubernetes/apps/cert-manager/trust-manager/app
+  path: ./kubernetes/apps/cert-manager/trustmanager/app
   prune: true
   retryInterval: 2m
   sourceRef:
     kind: ExternalArtifact
-    name: trust-manager
+    name: trustmanager
     namespace: cert-manager
   targetNamespace: *namespace
   timeout: 15m
@@ -28,24 +28,24 @@ spec:
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: &app trust-manager-bundles
+  name: &app trustmanager-bundles
   namespace: &namespace cert-manager
 spec:
   commonMetadata:
     labels:
       app.kubernetes.io/name: *app
   dependsOn:
-    - name: trust-manager
+    - name: trustmanager
       namespace: cert-manager
     - name: cert-manager-tls
       namespace: cert-manager
   interval: 1h
-  path: ./kubernetes/apps/cert-manager/trust-manager/bundles
+  path: ./kubernetes/apps/cert-manager/trustmanager/bundles
   prune: true
   retryInterval: 2m
   sourceRef:
     kind: ExternalArtifact
-    name: trust-manager
+    name: trustmanager
     namespace: cert-manager
   targetNamespace: *namespace
   timeout: 5m
