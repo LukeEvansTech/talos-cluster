@@ -63,6 +63,7 @@ configMapGenerator:
       - icons/n8n.svg
       - icons/netronome.svg
       - icons/nodered.svg
+      - icons/okimono.svg
       - icons/openwebui.svg
       - icons/pairdrop.svg
       - icons/paperless.svg

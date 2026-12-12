@@ -11,6 +11,7 @@ resources:
   - ./firmwatch.yaml
   - ./jobops.yaml
   - ./lurcher.yaml
+  - ./okimono.yaml
   - ./paperless-ai.yaml
   - ./sakuga.yaml
   - ./sleeper.yaml

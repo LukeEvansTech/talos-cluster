@@ -1,0 +1,40 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app okimono
+  namespace: &namespace custom
+spec:
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  components:
+    - ../../../../components/homepage
+    - ../../../../components/pocket-id
+    - ../../../../components/pocket-id-phone
+  dependsOn:
+    - name: litellm
+      namespace: ai
+    - name: onepassword-connect
+      namespace: external-secrets
+  interval: 1h
+  path: ./kubernetes/apps/custom/okimono/app
+  postBuild:
+    substitute:
+      APP: *app
+      VOLSYNC_CAPACITY: 5Gi
+      VOLSYNC_PUID: "65532"
+      VOLSYNC_PGID: "65532"
+      HOMEPAGE_NAME: Okimono
+      HOMEPAGE_ICON: /icons/dracula/okimono.svg
+      HOMEPAGE_DESCRIPTION: Statue collection and new listings
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: ExternalArtifact
+    name: okimono
+    namespace: custom
+  targetNamespace: *namespace
+  timeout: 5m
+  wait: false
