@@ -3,26 +3,6 @@
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
-  # Not postgres18-ca: the operator owns a Secret of that name for its client CA.
-  name: postgres18-server-ca
-spec:
-  isCA: true
-  commonName: postgres18 server CA
-  secretName: postgres18-server-ca
-  # Long-lived so clients on verify-full trust one CA across every 90-day leaf renewal.
-  duration: 87600h # 10 years
-  renewBefore: 8760h # 1 year
-  privateKey:
-    algorithm: ECDSA
-    size: 256
-  issuerRef:
-    name: postgres18-selfsigned-issuer
-    kind: Issuer
----
-# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cert-manager.io/certificate_v1.json
-apiVersion: cert-manager.io/v1
-kind: Certificate
-metadata:
   name: postgres18-tls
 spec:
   secretName: postgres18-tls
@@ -37,8 +17,8 @@ spec:
     - key encipherment
     - server auth
   issuerRef:
-    name: postgres18-server-ca-issuer
-    kind: Issuer
+    name: postgres-server-ca
+    kind: ClusterIssuer
   dnsNames:
     - postgres18-r
     - postgres18-r.database
