@@ -6,7 +6,7 @@ resources:
   - ./externalsecret.yaml
   - ./pvc.yaml
   - ./helmrelease.yaml
-  # ./prometheusrule.yaml joins when the workload is started.
+  - ./prometheusrule.yaml
   # Backups only, not the full volsync component: its pvc.yaml would provision the PVC from a
   # ReplicationDestination.
   - ../../../../components/volsync/nfs

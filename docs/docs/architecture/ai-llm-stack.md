@@ -190,7 +190,6 @@ The model column is where to change it:
 | `sakuga`           | `custom`  | `SAKUGA_LLM_KEY`       | `SAKUGA_LLM_MODEL` (HelmRelease); vision                  |
 | `sleeper`          | `default` | `SLEEPER_LLM_KEY`      | `SLEEPER_LLM_MODEL` (HelmRelease); vision                 |
 | `suggestarr`       | `media`   | none (AI settings)     | its AI settings                                           |
-| `toys`             | `custom`  | `TOYS_LLM_KEY`         | `TOYS_LLM_MODEL` (HelmRelease); vision, 10 USD cap        |
 | `firmwatch`        | `custom`  | `FIRMWATCH_LLM_KEY`    | `FIRMWATCH_LLM_MODEL` (HelmRelease); `self-hosted` only   |
 | `understudy`       | `custom`  | `UNDERSTUDY_LLM_KEY`   | `UNDERSTUDY_MODEL_*` (app defaults); 150 USD cap          |
 | `briefing`         | `custom`  | `BRIEFING_LLM_KEY`     | `BRIEFING_MODEL_*` (app defaults); 60 USD per 30 days     |
