@@ -21,7 +21,7 @@ spec:
           migrate:
             image: &backendImage
               repository: ghcr.io/securo-finance/securo-backend
-              tag: 0.25.0@sha256:bce52e4a8dde69304ca501031800b788d1cc59a3c7675363f68b614ef5bb5033
+              tag: 0.26.0@sha256:7e7026fcad20e18deefb5a33f47af3e38b7bf470862284aa78f0c56dcd153a39
             command:
               - "alembic"
               - "upgrade"
