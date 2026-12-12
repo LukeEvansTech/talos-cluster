@@ -30,10 +30,19 @@ spec:
               ENDGAME_PUBLIC_URL: https://endgame.${SECRET_DOMAIN}
               # Behind the gateway sign-in: adds a "Sign out" link to the pages.
               ENDGAME_SIGN_OUT_URL: /oauth2/logout
-              # The collection pages alone: the watch for new listings stays off until its
-              # shop reads work, so no model key, mail or notification settings yet.
-              ENDGAME_SCHEDULE: "off"
+              # One sweep a day: the shops and the group-buy list. The mail goes out when it
+              # found something new, or a wanted group buy is about to close.
+              ENDGAME_SCHEDULE: "0 7 * * *"
               ENDGAME_TZ: Europe/London
+              ENDGAME_LLM_URL: http://litellm.ai.svc.cluster.local:4000/v1
+              ENDGAME_LLM_MODEL: claude
+              # The mail goes through the cluster relay; the LAN name matches its certificate.
+              # The recipient comes from the secret (ENDGAME_MAIL_TO).
+              ENDGAME_SMTP_HOST: smtp.${SECRET_DOMAIN}
+              ENDGAME_MAIL_FROM: noreply@${SECRET_DOMAIN}
+            envFrom:
+              - secretRef:
+                  name: endgame-secret
             probes:
               liveness:
                 enabled: true
