@@ -3,5 +3,7 @@ apiVersion: v1
 kind: Namespace
 metadata:
   name: _
+  labels:
+    trust-manager/postgres-ca: "true"
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
