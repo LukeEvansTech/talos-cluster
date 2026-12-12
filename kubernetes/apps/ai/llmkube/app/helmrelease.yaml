@@ -11,7 +11,7 @@ spec:
     spec:
       url: oci://ghcr.io/defilantech/charts/llmkube
       ref:
-        tag: 0.11.1
+        tag: 0.11.2
   install:
     remediation:
       retries: 3
