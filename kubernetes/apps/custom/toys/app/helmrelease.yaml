@@ -23,7 +23,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/toys
-              tag: 0.12.1@sha256:688b511ea393bb608196ebf3c57e54ddd5fb399b850964f79a23ed46b7d862e5
+              tag: 0.13.0@sha256:ea0be37417edc54cdf8feaca99183568261d84834a59668a3e046702e8b4c339
             env:
               TZ: ${TIMEZONE}
               # The phone app's bundle; with the key in the secret, alerts also go to phones.
