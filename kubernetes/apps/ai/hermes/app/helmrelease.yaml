@@ -71,10 +71,9 @@ spec:
               HERMES_HOME: /opt/data
               HOME: /opt/data
               TZ: ${TIMEZONE}
-              # Off by default upstream; turns on /v1/* and /health on :8642, which the
-              # hermes-app Service needs.
+              # Off by default upstream; turns on /v1/* and /health on :8642.
               API_SERVER_ENABLED: "true"
-              # Not the 127.0.0.1 default: the hermes-app Service can't reach a loopback-only
+              # Not the 127.0.0.1 default: the Service can't reach a loopback-only
               # bind (same trap as mcp-searxng). Auth is still enforced by API_SERVER_KEY.
               API_SERVER_HOST: 0.0.0.0
               # API_SERVER_KEY itself comes via envFrom below, from the `hermes` Secret's
@@ -104,7 +103,7 @@ spec:
     service:
       app:
         controller: hermes
-        # A lone Service would be named `hermes`; hermeswebui dials hermes-app.
+        # A lone Service would be renamed `hermes`, dropping the name the API has always had.
         forceRename: hermes-app
         ports:
           http:
