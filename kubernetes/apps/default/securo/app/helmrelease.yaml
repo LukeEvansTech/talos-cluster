@@ -17,6 +17,8 @@ spec:
       securo:
         annotations:
           reloader.stakater.com/auto: "true"
+        # RWO ceph-block PVC: Recreate avoids a multi-attach deadlock waiting on the old pod.
+        strategy: Recreate
         initContainers:
           migrate:
             image: &backendImage
