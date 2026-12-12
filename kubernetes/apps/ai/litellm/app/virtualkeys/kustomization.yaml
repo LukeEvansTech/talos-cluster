@@ -8,6 +8,7 @@ resources:
   - ./claudecode.yaml
   - ./changedetection.yaml
   - ./curator.yaml
+  - ./endgame.yaml
   - ./firmwatch.yaml
   - ./jobops.yaml
   - ./lurcher.yaml
