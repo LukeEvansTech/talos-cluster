@@ -42,7 +42,7 @@ WATCH = "watch: "
 
 # image (no tag): reason
 # Private packages pulled with an imagePullSecret; the check reads registries anonymously.
-PRIVATE = {"ghcr.io/lukeevanstech/subspy", "ghcr.io/lukeevanstech/understudy"}
+PRIVATE = {"ghcr.io/lukeevanstech/subspy"}
 
 IGNORE = {
     "ghcr.io/claabs/epicgames-freegames-node": "upstream publishes only `latest`",
