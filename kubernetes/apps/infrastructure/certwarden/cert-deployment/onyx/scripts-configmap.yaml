@@ -92,7 +92,7 @@ data:
           restartPolicy: Never
           containers:
             - name: onyx-deploy
-              image: ghcr.io/lukeevanstech/onyx-deployer:0.1.0@sha256:3c190f6d43b7607eb9aca0b50a4481673ae290242d9cba2905454cf0320957b7
+              image: ghcr.io/lukeevanstech/onyx-deployer:0.1.0@sha256:4e99ad97c36801a22b40e26eee4480855932d5fb4003f1b46263aea71a643885
               command:
                 - sh
                 - -c
