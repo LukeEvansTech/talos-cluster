@@ -34,6 +34,9 @@ spec:
               # The survey's issue label and branch prefix, shown on the Recommendations tab.
               PRWATCH_RECOMMEND: upstream-survey
               PRWATCH_LOGS_URL: http://victoria-logs-server.observability.svc.cluster.local:9428
+              # Where it opens a pull request for a pushed branch that has none, and which branches.
+              PRWATCH_OPEN_REPOS: LukeEvansTech/talos-cluster
+              PRWATCH_OPEN_PREFIXES: alert-repair/
             envFrom:
               - secretRef:
                   name: prwatch-secret
