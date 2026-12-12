@@ -99,7 +99,6 @@ configMapGenerator:
       - icons/tautulli.svg
       - icons/tdarr.svg
       - icons/termix.svg
-      - icons/toys.svg
       - icons/tracearr.svg
       - icons/understudy.svg
       - icons/uptimekuma.svg
