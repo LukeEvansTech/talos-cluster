@@ -360,6 +360,12 @@ class SubjectBucketTests(unittest.TestCase):
         buckets = [_subject_bucket(n) for n in range(4000)]
         self.assertFalse(any(b < 25 and buckets.count(b) > 1 for b in set(buckets)))
 
+    def test_a_week_of_deletions_leaves_a_large_subject_alone(self):
+        """2,500 dramas less 75 is still plenty: the verdicts on the rest must stand."""
+        self.assertEqual(_subject_bucket(2500), _subject_bucket(2425))
+        self.assertEqual(_subject_bucket(25), _subject_bucket(4000))
+        self.assertNotEqual(_subject_bucket(25), _subject_bucket(24))
+
 
 class ImdbOnlyCompletionsAreSeenTests(unittest.TestCase):
     """The crosswalk holds IMDb-only entries, and they count.
