@@ -12,6 +12,7 @@ spec:
   components:
     - ../../../../components/homepage
     - ../../../../components/pocket-id
+    - ../../../../components/pocket-id-phone
   dependsOn:
     - name: onepassword-connect
       namespace: external-secrets
