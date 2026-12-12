@@ -81,7 +81,6 @@ nav = [
     { "Glasshouse TV monitoring" = "apps/glasshouse.md" },
     { "GPU operator" = "apps/gpu-operator.md" },
     { "Grafana" = "apps/grafana.md" },
-    { "Hermes WebUI" = "apps/hermeswebui.md" },
     { "Homebridge" = "apps/homebridge.md" },
     { "Imgur proxy" = "apps/imgur-proxy.md" },
     { "iSponsorBlockTV" = "apps/isponsorblocktv.md" },

@@ -14,7 +14,6 @@ re-targeted to this cluster: **NVIDIA L4 GPUs + llama.cpp (llmkube)**.
 | `toolhive`    | MCP servers (9 read-only) + a VirtualMCPServer gateway                             | live     |
 | `memini`      | agent long-term memory (SQLite + CPU embed/rerank)                                 | live     |
 | `hermes`      | NousResearch hermes-agent gateway + Webapp (memini-backed, ToolHive VMCP-wired)    | live     |
-| `hermeswebui` | chat web frontend for hermes (via its API server)                                  | live     |
 | `repowiki`    | AI-generated per-repository wiki (mkdocs-material + CronJob)                       | live     |
 | `foreman`     | LLMKube coder/gate/reviewer control plane. Trialled, manifests in `.archive/`      | archived |
 
@@ -247,7 +246,7 @@ provider is live: `openrouter/auto` is an active `LiteLLMModel` serving as the `
 group's fallback. The remaining cloud-provider stubs are commented reference in
 `litellm/app/models/kustomization.yaml`.
 
-> Since ported from Jory's repository: `hermes` (plus a `hermeswebui` chat frontend). Still not
+> Since ported from Jory's repository: `hermes`. Still not
 > ported: `openclaw` (agent runtime) and `agentmemory` (memini covers agent memory here).
 
 ## How to extend LiteLLM
