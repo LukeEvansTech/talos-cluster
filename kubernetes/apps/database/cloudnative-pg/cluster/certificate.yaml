@@ -6,12 +6,29 @@ metadata:
   name: postgres18-tls
 spec:
   secretName: postgres18-tls
+  secretTemplate:
+    labels:
+      cnpg.io/reload: ""
+  commonName: postgres18-rw.database.svc.cluster.local
   duration: 2160h # 90 days
   renewBefore: 720h # 30 days
+  usages:
+    - digital signature
+    - key encipherment
+    - server auth
   issuerRef:
-    name: postgres18-selfsigned-issuer
-    kind: Issuer
+    name: postgres-server-ca
+    kind: ClusterIssuer
   dnsNames:
+    - postgres18-r
+    - postgres18-r.database
+    - postgres18-r.database.svc
     - postgres18-r.database.svc.cluster.local
+    - postgres18-ro
+    - postgres18-ro.database
+    - postgres18-ro.database.svc
     - postgres18-ro.database.svc.cluster.local
+    - postgres18-rw
+    - postgres18-rw.database
+    - postgres18-rw.database.svc
     - postgres18-rw.database.svc.cluster.local
