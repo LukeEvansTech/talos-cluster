@@ -103,6 +103,8 @@ spec:
     service:
       app:
         controller: hermes
+        # A lone Service would be renamed `hermes`, dropping the name the API has always had.
+        forceRename: hermes-app
         ports:
           http:
             port: *port
