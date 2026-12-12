@@ -22,6 +22,7 @@ resources:
   - ./examprep/ks.yaml
   - ./firmwatch/ks.yaml
   - ./lurcher/ks.yaml
+  - ./okimono/ks.yaml
   - ./prwatch/ks.yaml
   - ./reconcilable/ks.yaml
   - ./redditvault/ks.yaml
