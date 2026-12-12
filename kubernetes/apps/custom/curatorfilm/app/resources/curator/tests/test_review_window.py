@@ -23,9 +23,11 @@ from curator.ledger import Ledger
 from curator.model import HistoryStatus, Outcome
 from curator.planner import (
     CAP_WINDOW_DAYS,
+    _banded_bucket,
     accepted_baseline,
     assess,
     build_decision_record,
+    fact_fingerprint,
     lapsed_proposals,
     select_batch,
 )
@@ -927,6 +929,45 @@ class CurrentPlanTests(unittest.TestCase):
     def test_an_ordinary_plan_has_no_reasons(self):
         plan = {"generated_at": NOW.isoformat(), "blocks": []}
         self.assertEqual(reporting.current_plan(plan, NOW), (plan, []))
+
+
+class BandedRecordTests(unittest.TestCase):
+    """A verdict recorded when large genres were counted in bands of 25."""
+
+    @staticmethod
+    def recorded(count: int):
+        """A title and the delete an earlier run left for it, with the fingerprint of that time."""
+        film = make_film(genres=("Drama",))
+        judged = run(film, ctx=context(genre_counts={"Drama": count}))
+        entry = {**judged.to_json(), "proposal": proposals.judged("delete", REASON, WEEK_AGO, 6)}
+        record = proposals.record(entry, "movie_id", "run-earlier")
+        record["fact_fingerprint"] = fact_fingerprint(
+            film,
+            judged.provenance,
+            judged.viewing,
+            False,
+            judged.siblings_owned,
+            judged.subject_counts,
+            bucket=_banded_bucket,
+        )
+        return film, record
+
+    def test_it_stands_while_its_genre_stays_in_the_band_it_was_recorded_in(self):
+        film, record = self.recorded(2510)
+        self.assertNotEqual(
+            record["fact_fingerprint"], run(film, ctx=context(genre_counts={"Drama": 2510})).fingerprint
+        )
+        result = run(film, ctx=with_record(record, genre_counts={"Drama": 2501}))
+        self.assertIs(result.outcome, Outcome.PROPOSED)
+
+    def test_it_lapses_once_when_the_band_moves_and_the_new_record_then_stands(self):
+        film, record = self.recorded(2510)
+        lapsed = run(film, ctx=with_record(record, genre_counts={"Drama": 2490}))
+        self.assertIs(lapsed.outcome, Outcome.CANDIDATE)
+        entry = {**lapsed.to_json(), "proposal": proposals.judged("delete", REASON, NOW, 6)}
+        fresh = proposals.record(entry, "movie_id", "run-now")
+        result = run(film, ctx=with_record(fresh, genre_counts={"Drama": 2300}))
+        self.assertIs(result.outcome, Outcome.PROPOSED)
 
 
 if __name__ == "__main__":

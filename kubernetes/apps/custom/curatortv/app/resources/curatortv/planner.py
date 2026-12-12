@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
@@ -81,12 +81,16 @@ class PlanContext:
 def _subject_bucket(count: int) -> int:
     """Bucket a subject count so small changes matter and large ones do not.
 
-    Bucketed values start past the exact range, so a grouped 56 can never be
-    mistaken for an exact 2.
+    Every large subject shares one value. Bands of 25 put a boundary beside every
+    count, so a week's deletions moved the fingerprint of most of the library and
+    ended verdicts whose facts had not changed.
     """
-    if count < SUBJECT_EXACT_BELOW:
-        return count
-    return SUBJECT_EXACT_BELOW + count // SUBJECT_EXACT_BELOW
+    return min(count, SUBJECT_EXACT_BELOW)
+
+
+def _banded_bucket(count: int) -> int:
+    """The bucket records were written with before large subjects shared one value."""
+    return count if count < SUBJECT_EXACT_BELOW else SUBJECT_EXACT_BELOW + count // SUBJECT_EXACT_BELOW
 
 
 def fact_fingerprint(
@@ -94,6 +98,7 @@ def fact_fingerprint(
     provenance: Provenance,
     viewing: Viewing,
     subject_counts: dict[str, int] | None = None,
+    bucket: Callable[[int], int] = _subject_bucket,
 ) -> str:
     """Hash the facts a spare decision rested on.
 
@@ -111,7 +116,7 @@ def fact_fingerprint(
         "has_file": show.has_file,
         # Bucketed so ordinary library growth doesn't reopen a decision; a subject
         # collapsing from 20 shows to one still does.
-        "subjects": {g: _subject_bucket(c) for g, c in sorted((subject_counts or {}).items())},
+        "subjects": {g: bucket(c) for g, c in sorted((subject_counts or {}).items())},
     }
     blob = json.dumps(payload, sort_keys=True).encode()
     return hashlib.sha256(blob).hexdigest()[:16]
@@ -236,7 +241,7 @@ def _evidence_gate(viewing: Viewing, result: Assessment) -> bool:
     return False
 
 
-def _settled(show: Show, viewing: Viewing, ctx: PlanContext, result: Assessment, fingerprint: str) -> bool:
+def _settled(show: Show, viewing: Viewing, ctx: PlanContext, result: Assessment, fingerprints: tuple[str, ...]) -> bool:
     """Apply what a person or an earlier run already decided about a series. True when something did.
 
     Reached only once every gate has passed, so nothing here can outrank a protection.
@@ -246,7 +251,7 @@ def _settled(show: Show, viewing: Viewing, ctx: PlanContext, result: Assessment,
     # asked for, and that review would otherwise keep the series listed as waiting.
     if TAG_HUMAN_DISMISSED in show.tags:
         # Applied via the UI with no ledger record, so requiring one would make the tag inert.
-        if not (stored and stored.get("fact_fingerprint") != fingerprint):
+        if not (stored and stored.get("fact_fingerprint") not in fingerprints):
             result.outcome = Outcome.SPARED
             result.reasons.append("dismissed by a person; no relevant fact has changed since")
             return True
@@ -261,7 +266,7 @@ def _settled(show: Show, viewing: Viewing, ctx: PlanContext, result: Assessment,
         result.reasons.append("marked cleanup-eligible by a person; due at this run")
         return True
 
-    if stored and decision_still_binding(stored, fingerprint, ctx.now):
+    if stored and any(decision_still_binding(stored, f, ctx.now) for f in fingerprints):
         verdict = stored.get("verdict", VERDICT_SPARED)
         # The judge's own review stays in front of a person until they act on it;
         # a spare is settled and asks nothing of anyone.
@@ -276,7 +281,7 @@ def _settled(show: Show, viewing: Viewing, ctx: PlanContext, result: Assessment,
 
     # A verdict already on record is not asked for again while its facts hold; one whose
     # facts moved falls through and is judged afresh.
-    if standing and proposals.stands(standing, fingerprint, viewing.play_count):
+    if standing and any(proposals.stands(standing, f, viewing.play_count) for f in fingerprints):
         result.outcome = Outcome.PROPOSED
         result.proposal = proposals.summary(standing)
         result.reasons.append(
@@ -326,7 +331,10 @@ def assess(
     # Requiring a feed tag parked everything else in a queue nobody could clear.
     fingerprint = fact_fingerprint(show, provenance, viewing, result.subject_counts)
     result.fingerprint = fingerprint
-    if _settled(show, viewing, ctx, result, fingerprint):
+    # shortcut: a record written before large subjects shared one bucket still stands while its
+    # old fingerprint matches; drop this once the judge's year-long keeps of 2026 have run out.
+    banded = fact_fingerprint(show, provenance, viewing, result.subject_counts, bucket=_banded_bucket)
+    if _settled(show, viewing, ctx, result, (fingerprint, banded)):
         return result
 
     result.outcome = Outcome.CANDIDATE
