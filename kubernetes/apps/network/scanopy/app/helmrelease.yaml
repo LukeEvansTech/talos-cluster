@@ -35,7 +35,7 @@ spec:
           app:
             image:
               repository: ghcr.io/scanopy/scanopy/server
-              tag: v0.20.4@sha256:212fc4d561ce79ba75fcff523945e0390a42bcb95f2351486eccd4008856b1fd
+              tag: v0.20.5@sha256:4375a5a53b218e27516ab855b99636ef042871181c347e7effaf062709d594a1
             env:
               TZ: ${TIMEZONE}
               SCANOPY_LOG_LEVEL: info
