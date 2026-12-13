@@ -26,6 +26,8 @@ spec:
               tag: 0.17.0@sha256:57772b63a812c9ac3824ec1763fe0570624ba47ac41e89c73624d70150a59199
             env:
               TZ: ${TIMEZONE}
+              # The phone app's bundle; with the key in the secret, alerts also go to phones.
+              APNS_TOPIC: com.codelooks.firmwatch
               FIRMWATCH_DATA: /data
               FIRMWATCH_PUBLIC_URL: https://firmwatch.${SECRET_DOMAIN}
               # One check a day; an alert goes out only for a version newer than one handled.
