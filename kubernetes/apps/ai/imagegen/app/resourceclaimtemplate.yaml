@@ -1,0 +1,16 @@
+---
+# Namespaced copy of media's any-nvidia-gpu: claim templates cannot be shared across namespaces.
+# spec is immutable, so changing the request needs force: true on the Kustomization or a manual
+# delete.
+apiVersion: resource.k8s.io/v1
+kind: ResourceClaimTemplate
+metadata:
+  name: any-nvidia-gpu
+  namespace: ai
+spec:
+  spec:
+    devices:
+      requests:
+        - name: nvidia-gpu
+          exactly:
+            deviceClassName: gpu.nvidia.com
