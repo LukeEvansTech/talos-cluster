@@ -156,9 +156,10 @@ spec:
             {{ if eq .Status "firing" }}1{{ else }}0{{ end }}
           sendResolved: true
           sound: gamelan
+          # A title annotation shared by every alert in the notification replaces the alert name.
           title: &title >-
             [{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}]
-            {{ .CommonLabels.alertname }}
+            {{ or .CommonAnnotations.title .CommonLabels.alertname }}
           ttl: 86400s
           token:
             name: *secret

@@ -1,0 +1,77 @@
+---
+# promtool unit tests for the notification titles of the shared app alerts; run by
+# .github/scripts/check_prometheus_rules.py. One app's two ledgers must render one title, or the
+# notification that groups them falls back to the alert name. An interrupted run (sleeper's second
+# series) must not fire the "recently" alert: a rollout interrupts whatever run is in progress.
+rule_files:
+  - kubernetes/apps/custom/prometheusrule.yaml
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'fieldkit_run_last_status{job="sleeper", namespace="custom", status="interrupted"}'
+        values: "1x60"
+      - series: 'fieldkit_run_last_failure_timestamp_seconds{job="sleeper", namespace="custom", status="interrupted"}'
+        values: "0x60"
+      - series: 'fieldkit_run_last_failure_timestamp_seconds{job="briefing", namespace="custom", status="failed"}'
+        values: "0x60"
+      - series: 'fieldkit_run_last_failure_timestamp_seconds{job="briefing", namespace="custom", ledger="edition", status="failed"}'
+        values: "0x60"
+      - series: 'fieldkit_notification_last_timestamp_seconds{job="lurcher", namespace="custom", status="failed"}'
+        values: "0x60"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: CustomAppRunFailed
+        exp_alerts:
+          - exp_labels:
+              job: sleeper
+              namespace: custom
+              severity: warning
+              status: interrupted
+            exp_annotations:
+              title: "Sleeper: a run was interrupted"
+              summary: The newest run of sleeper ended interrupted.
+              description: >-
+                No later run of sleeper has finished since. Its Runs page names what
+                failed, or kubectl -n custom logs deploy/sleeper.
+      - eval_time: 40m
+        alertname: CustomAppRunFailedRecently
+        exp_alerts:
+          - exp_labels:
+              job: briefing
+              namespace: custom
+              severity: warning
+              status: failed
+            exp_annotations:
+              title: "Briefing: a run failed in the last hour"
+              summary: A run of briefing failed in the last hour.
+              description: >-
+                The briefing run failed 40m 0s ago and a later one may have succeeded. Its Runs page names what
+                failed, or kubectl -n custom logs deploy/briefing.
+          - exp_labels:
+              job: briefing
+              ledger: edition
+              namespace: custom
+              severity: warning
+              status: failed
+            exp_annotations:
+              title: "Briefing: a run failed in the last hour"
+              summary: A run of briefing failed in the last hour.
+              description: >-
+                The briefing edition run failed 40m 0s ago and a later one may have succeeded. Its Runs page names what
+                failed, or kubectl -n custom logs deploy/briefing.
+      - eval_time: 40m
+        alertname: CustomAppNotificationFailed
+        exp_alerts:
+          - exp_labels:
+              job: lurcher
+              namespace: custom
+              severity: warning
+              status: failed
+            exp_annotations:
+              title: "Lurcher: an alert or mail failed to send"
+              summary: lurcher could not send an alert or mail in the last hour.
+              description: >-
+                The failed send was 40m 0s ago, so something
+                lurcher meant to tell its owner may not have arrived. See
+                kubectl -n custom logs deploy/lurcher.
