@@ -23,7 +23,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/briefing
-              tag: 0.14.1@sha256:080a9a33e355a2f0dee50ec1af65e2eeb39057799e71d7d41330fb1d0d03d4b6
+              tag: 0.15.0@sha256:bfdac0b8da6c4be4eca1e1f78c27bf597d78098bf9488f39fc2369b6d31bce6f
             env:
               TZ: ${TIMEZONE}
               # The phone app's bundle; with the key in the secret, alerts also go to phones.
