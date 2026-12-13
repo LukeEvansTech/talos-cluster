@@ -23,7 +23,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/loopwatch
-              tag: 0.7.0@sha256:aabe618226a3edfbb1efa1b8f6df6b8cb656115a0ab4251ed9fe6c79f6723184
+              tag: 0.7.1@sha256:c3dcd5a3889aa3feaeeb2f3f25ab4ffa2b7f7187b6c161f670e53cba6ac232d3
             env:
               TZ: ${TIMEZONE}
               LOOPS_DATA: /data
