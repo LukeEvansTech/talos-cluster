@@ -13,7 +13,7 @@ spec:
         - alert: GlasshouseNeverScraped
           annotations:
             summary: >-
-              Glasshouse on {{ $labels.tv }} has not answered a scrape in 7 days.
+              Glasshouse on the {{ $labels.room }} TV ({{ $labels.tv }}) has not answered a scrape in 7 days.
               Check prometheus.enabled, the token and the TV's address.
           expr: |-
             max_over_time(up{job="glasshouse"}[7d]) == 0
