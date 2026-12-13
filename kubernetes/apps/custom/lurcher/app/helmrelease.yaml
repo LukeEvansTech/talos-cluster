@@ -24,7 +24,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/lurcher
-              tag: 3.17.0@sha256:906f46ae5cb13842d239763fa2d24504a61cab253ff14c947439d1412fbf2e13
+              tag: 3.17.1@sha256:2ef0ae8b3541acbee08707b8e2fd91eca022aedfee4d22f9bb17278a62bc859b
             env:
               TZ: ${TIMEZONE}
               # The phone app's bundle; with the key in the secret, alerts also go to phones.
