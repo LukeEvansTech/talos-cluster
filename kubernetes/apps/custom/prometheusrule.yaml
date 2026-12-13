@@ -1,0 +1,53 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: custom-apps
+  namespace: custom
+spec:
+  groups:
+    # One group for every app here built on the shared library: each exports the same
+    # fieldkit_* series, so the job label names the app. The net under each app's own alert.
+    - name: custom-apps
+      rules:
+        # Holds until another run finishes. 30m lets a retry or the next run of a frequent app
+        # clear it first; an app that runs daily stays failed far longer than that.
+        - alert: CustomAppRunFailed
+          annotations:
+            summary: >-
+              The newest run of {{ $labels.job }} ended {{ $labels.status }}.
+            description: >-
+              No later run of {{ $labels.job }} has finished since. Its Runs page names what
+              failed, or kubectl -n {{ $labels.namespace }} logs deploy/{{ $labels.job }}.
+          expr: |-
+            fieldkit_run_last_status{status=~"failed|interrupted"} == 1
+          for: 30m
+          labels:
+            severity: warning
+        # Catches the failure a later good run would hide from the rule above. The series is
+        # absent on an app whose library predates it, which returns nothing and stays quiet.
+        - alert: CustomAppRunFailedRecently
+          annotations:
+            summary: >-
+              A run of {{ $labels.job }} ended {{ $labels.status }} in the last hour.
+            description: >-
+              The run was {{ $value | humanizeDuration }} ago (an interrupted run is timed
+              from its start) and a later one may have succeeded. Its Runs page names what
+              failed, or kubectl -n {{ $labels.namespace }} logs deploy/{{ $labels.job }}.
+          expr: |-
+            time() - fieldkit_run_last_failure_timestamp_seconds < 3600
+          labels:
+            severity: warning
+        - alert: CustomAppNotificationFailed
+          annotations:
+            summary: >-
+              {{ $labels.job }} could not send an alert or mail in the last hour.
+            description: >-
+              The failed send was {{ $value | humanizeDuration }} ago, so something
+              {{ $labels.job }} meant to tell its owner may not have arrived. See
+              kubectl -n {{ $labels.namespace }} logs deploy/{{ $labels.job }}.
+          expr: |-
+            time() - fieldkit_notification_last_timestamp_seconds{status="failed"} < 3600
+          labels:
+            severity: warning
