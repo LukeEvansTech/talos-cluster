@@ -12,6 +12,7 @@ resources:
   - ./loops/ks.yaml
   - ./namespace.yaml
   - ./netpol.yaml
+  - ./prometheusrule.yaml
   - ./curator/ks.yaml
   - ./curatorfilm/ks.yaml
   - ./curatorfilmjudge/ks.yaml
