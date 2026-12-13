@@ -23,7 +23,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/understudy
-              tag: 0.17.0@sha256:377d06acb228ddf7569e259f6fe786a4ff18ad0bb4a505dcdf3cd2018838b3f3
+              tag: 0.17.1@sha256:caacecd5f94cd3b81db8cef86a180de728e3475821b5d6d4b0773a83f20755b8
             env:
               TZ: ${TIMEZONE}
               # The phone app's bundle; with the key in the secret, alerts also go to phones.
