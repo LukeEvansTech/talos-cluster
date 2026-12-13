@@ -25,6 +25,24 @@ spec:
           for: 30m
           labels:
             severity: warning
+        # The opener's own outcome: the sweep above succeeds whether or not a pull request could
+        # be opened. The series exists only while the opener is on, and is 0 after a restart
+        # until the next sweep, hence the wait.
+        - alert: PrwatchNotOpening
+          annotations:
+            summary: >-
+              prwatch has not finished a clean look for branches to open in over 2h, so a pushed
+              branch may be waiting with no pull request.
+            description: >-
+              The last clean run of the prwatch opener finished {{ $value | humanizeDuration }}
+              ago. A branch is left once its tip is 7 days old. The reason is one line per branch
+              in kubectl -n custom logs deploy/prwatch: a refused or expired token, or branches
+              that could not be read.
+          expr: |-
+            time() - prwatch_open_last_success_timestamp_seconds > 7200
+          for: 30m
+          labels:
+            severity: warning
         - alert: PrwatchMetricsMissing
           annotations:
             summary: >-
