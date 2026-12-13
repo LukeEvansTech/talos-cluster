@@ -68,7 +68,7 @@ spec:
           app:
             image:
               repository: ghcr.io/leejet/stable-diffusion.cpp
-              tag: master-cuda@sha256:5123ff7cfc48c98f424b9cbd5041fd162b1c0cc75d4ba490bcbd4e62b3697b02
+              tag: master-cuda@sha256:c7c6639cfec9c51e495ebb963c36a18e737db738d86ef4267aa32f888c972fd7
             # The image's entrypoint is the one-shot CLI; the server ships beside it.
             command:
               - /sd-server
