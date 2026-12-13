@@ -1,0 +1,26 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: device-firmware
+  namespace: observability
+spec:
+  groups:
+    - name: device-firmware
+      rules:
+        # The tokens last a year and nothing renews them. The date is the vault item's expiry
+        # field, so 30 days of warning needs that field kept right when the tokens are remade.
+        - alert: JetKVMTokensExpiring
+          annotations:
+            summary: >-
+              The JetKVM tokens the device-firmware exporter reads versions with expire in
+              under 30 days; after that the JetKVMs drop out of Firmwatch.
+            description: >-
+              They expire in {{ $value | humanizeDuration }}. Revoke the firmware-exporter token
+              on each unit, delete the device-firmware vault item and make new ones.
+          expr: |-
+            device_firmware_jetkvm_tokens_expiry_timestamp_seconds - time() < 2592000
+          for: 1h
+          labels:
+            severity: warning

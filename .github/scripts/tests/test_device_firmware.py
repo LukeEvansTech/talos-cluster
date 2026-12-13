@@ -105,5 +105,22 @@ class JetkvmTest(unittest.TestCase):
         self.assertEqual(load({self.unit: "expired"}).probe(self.unit), [])
 
 
+class ExpiryTest(unittest.TestCase):
+    """The tokens' expiry date, as the vault may give it."""
+
+    def test_the_expiry_is_published_from_either_date_form(self):
+        """Seconds and a plain date both become the metric; nonsense publishes nothing."""
+        exporter = load({})
+        self.assertEqual(exporter.when("1828569600"), 1828569600)
+        self.assertEqual(exporter.when("2027-12-12"), 1828569600)
+        self.assertIsNone(exporter.when("soon"))
+        self.assertNotIn("expiry", exporter.render([], 0))
+        exporter.JETKVM_TOKENS_EXPIRE = exporter.when("2027-12-12")
+        self.assertIn(
+            "device_firmware_jetkvm_tokens_expiry_timestamp_seconds 1828569600\n",
+            exporter.render([], 0),
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
