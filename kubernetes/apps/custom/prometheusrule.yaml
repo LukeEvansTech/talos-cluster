@@ -13,13 +13,14 @@ spec:
       rules:
         # The title annotation is the push notification's title, so it names the app. A ledger
         # (an app's second kind of run) stays out of it: two ledgers of one app share one title.
+        # prwatch is the one app whose written name is not its job with a capital first letter.
         # Holds until another run finishes. 30m lets a retry or the next run of a frequent app
         # clear it first; an app that runs daily stays failed far longer than that.
         - alert: CustomAppRunFailed
           annotations:
             title: >-
-              {{ $labels.job | title }}: a run
-              {{ if eq $labels.status "interrupted" }}was interrupted{{ else }}failed{{ end }}
+              {{ if eq $labels.job "prwatch" }}PRwatch{{ else }}{{ $labels.job | title }}{{ end }}:
+              a run {{ if eq $labels.status "interrupted" }}was interrupted{{ else }}failed{{ end }}
             summary: >-
               The newest run of {{ $labels.job }} ended {{ $labels.status }}.
             description: >-
@@ -38,7 +39,8 @@ spec:
         - alert: CustomAppRunFailedRecently
           annotations:
             title: >-
-              {{ $labels.job | title }}: a run failed in the last hour
+              {{ if eq $labels.job "prwatch" }}PRwatch{{ else }}{{ $labels.job | title }}{{ end }}:
+              a run failed in the last hour
             summary: >-
               A run of {{ $labels.job }} failed in the last hour.
             description: >-
@@ -53,7 +55,8 @@ spec:
         - alert: CustomAppNotificationFailed
           annotations:
             title: >-
-              {{ $labels.job | title }}: an alert or mail failed to send
+              {{ if eq $labels.job "prwatch" }}PRwatch{{ else }}{{ $labels.job | title }}{{ end }}:
+              an alert or mail failed to send
             summary: >-
               {{ $labels.job }} could not send an alert or mail in the last hour.
             description: >-
