@@ -21,7 +21,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/domainpulse
-              tag: 1.15.0@sha256:d6a6103b26aeda431b6e5bb76953baab26eefd2331e20b558bcc4764db9d6fe5
+              tag: 1.15.1@sha256:9d9e9dca7d2bc50fbb1f63ba920c10445d1d42f12507d8246820510541328695
             env:
               TZ: ${TIMEZONE}
               DEBUG: "false"
