@@ -28,7 +28,6 @@ spec:
               DATABASE_URL: "sqlite:///./data/domainpulse.db"
               # The app has no sign-in of its own from 1.4.0: it answers pages only under this name.
               DOMAINPULSE_ALLOWED_HOSTS: "{{ .Release.Name }}.${SECRET_DOMAIN}"
-              # The address its alerts link back to.
               DOMAINPULSE_PUBLIC_URL: https://domainpulse.${SECRET_DOMAIN}
               SCAN_WORKERS: "10"
               SCAN_SCHEDULE_HOUR: "2"
