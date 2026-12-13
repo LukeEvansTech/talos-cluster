@@ -23,7 +23,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/endgame
-              tag: 0.4.2@sha256:ff4e627aafb8378739cb96f50be24ca514a45af47b25ed9fa55e514efbe8c111
+              tag: 0.5.0@sha256:aaf40502e822482d782378d4047e11f4be198227866c4bfafed65aad78c6995f
             env:
               TZ: ${TIMEZONE}
               ENDGAME_DATA: /data
