@@ -21,6 +21,7 @@ address is reserved: after a lease moves, the token would go to the new holder.
 
 from __future__ import annotations
 
+import calendar
 import html
 import http.server
 import ipaddress
@@ -38,6 +39,22 @@ PORT = int(os.environ.get("METRICS_PORT", "9186"))
 TIMEOUT_S = 2
 # Address -> view-role API token, for JetKVMs with a password set. JSON, from the secret.
 JETKVM_TOKENS: dict[str, str] = json.loads(os.environ.get("JETKVM_TOKENS") or "{}")
+
+
+def when(text: str) -> float | None:
+    """A date as the vault gives it, seconds since 1970 or YYYY-MM-DD; None when unreadable."""
+    try:
+        return float(text)
+    except ValueError:
+        pass
+    try:
+        return calendar.timegm(time.strptime(text.strip(), "%Y-%m-%d"))
+    except ValueError:
+        return None
+
+
+# When those tokens stop working, from the vault item's own expiry date, so it can be alerted on.
+JETKVM_TOKENS_EXPIRE = when(os.environ.get("JETKVM_TOKENS_EXPIRE", ""))
 PAGE = b""  # the last sweep's rendering; empty until the first sweep finishes
 SWEPT = time.time()  # when PAGE was last refreshed
 # A sweep takes about 20 s; past this, the sweeper has died or hung.
@@ -142,6 +159,12 @@ def render(rows: list[dict], now: float) -> str:
     for row in sorted(rows, key=lambda r: (r["kind"], r["device"])):
         labels = ",".join(f'{k}="{escape(str(v))}"' for k, v in row.items())
         lines.append(f"device_firmware_info{{{labels}}} 1")
+    if JETKVM_TOKENS_EXPIRE is not None:
+        lines += [
+            "# HELP device_firmware_jetkvm_tokens_expiry_timestamp_seconds When the JetKVM tokens expire.",
+            "# TYPE device_firmware_jetkvm_tokens_expiry_timestamp_seconds gauge",
+            f"device_firmware_jetkvm_tokens_expiry_timestamp_seconds {JETKVM_TOKENS_EXPIRE:.0f}",
+        ]
     lines += [
         "# HELP device_firmware_sweep_timestamp_seconds When the last sweep finished.",
         "# TYPE device_firmware_sweep_timestamp_seconds gauge",

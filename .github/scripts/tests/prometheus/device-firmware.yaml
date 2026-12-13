@@ -1,0 +1,28 @@
+---
+# promtool unit tests for JetKVMTokensExpiring; run by .github/scripts/check_prometheus_rules.py.
+# The expiry is a fixed timestamp, so the test moves the clock towards it.
+rule_files:
+  - kubernetes/apps/observability/device-firmware/app/prometheusrule.yaml
+evaluation_interval: 1h
+tests:
+  # Expiry 40 days after the start: silent at 5 days in, firing at 15 days in (25 days left).
+  - interval: 1h
+    input_series:
+      - series: "device_firmware_jetkvm_tokens_expiry_timestamp_seconds"
+        values: "3456000x400"
+    alert_rule_test:
+      - eval_time: 5d
+        alertname: JetKVMTokensExpiring
+        exp_alerts: []
+      - eval_time: 15d
+        alertname: JetKVMTokensExpiring
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: >-
+                The JetKVM tokens the device-firmware exporter reads versions with expire in
+                under 30 days; after that the JetKVMs drop out of Firmwatch.
+              description: >-
+                They expire in 25d 0h 0m 0s. Revoke the firmware-exporter token
+                on each unit, delete the device-firmware vault item and make new ones.
