@@ -30,6 +30,8 @@ spec:
               # GitHub and the log store are read every 15 minutes; nothing is sent.
               PRWATCH_SCHEDULE: "*/15 * * * *"
               PRWATCH_ALLOWED_HOSTS: prwatch.${SECRET_DOMAIN}
+              # The gateway's sign-out path; the Sign out link shows only when this is set.
+              PRWATCH_SIGN_OUT_URL: /oauth2/logout
               PRWATCH_TZ: Europe/London
               # The survey's issue label and branch prefix, shown on the Recommendations tab.
               PRWATCH_RECOMMEND: upstream-survey

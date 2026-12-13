@@ -24,12 +24,12 @@ spec:
               tag: 1.15.0@sha256:d6a6103b26aeda431b6e5bb76953baab26eefd2331e20b558bcc4764db9d6fe5
             env:
               TZ: ${TIMEZONE}
-              # The phone app's bundle; with the key in the secret, alerts also go to phones.
-              APNS_TOPIC: com.codelooks.domainpulse
               DEBUG: "false"
               DATABASE_URL: "sqlite:///./data/domainpulse.db"
               # The app has no sign-in of its own from 1.4.0: it answers pages only under this name.
               DOMAINPULSE_ALLOWED_HOSTS: "{{ .Release.Name }}.${SECRET_DOMAIN}"
+              # The address its alerts link back to.
+              DOMAINPULSE_PUBLIC_URL: https://domainpulse.${SECRET_DOMAIN}
               SCAN_WORKERS: "10"
               SCAN_SCHEDULE_HOUR: "2"
               SCAN_SCHEDULE_MINUTE: "0"
