@@ -41,6 +41,28 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
+  name: allow-imgur-proxy-from-subspy
+spec:
+  # subspy (custom namespace) keeps a copy of the pictures a matched post links on imgur; from a
+  # pod the relay's LoadBalancer address is an in-cluster source, which allow-world-ingress leaves out.
+  description: "Allow the subspy app (custom) to reach the imgur relay"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: imgur-proxy
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: custom
+            app.kubernetes.io/name: subspy
+      toPorts:
+        - ports:
+            - port: "8443"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
   name: allow-world-ingress
 spec:
   description: "Allow world ingress only to the pod behind this namespace's LoadBalancer service"
