@@ -21,7 +21,7 @@ spec:
           app:
             image:
               repository: itzg/minecraft-server
-              tag: java25@sha256:f9553fde1405edf648d3a92d5f45d314232d2dbb4c535350f9925affe471e088
+              tag: java25@sha256:5ad6d8c6e34dd3fa9095cf5401f726aaf0dfe878f04b287e7cda07ff28b2286b
             env:
               TZ: "${TIMEZONE}"
               TYPE: "PAPER"
