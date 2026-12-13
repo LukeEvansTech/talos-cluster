@@ -61,6 +61,16 @@ spec:
               PLEX_PREFERENCE_14: "WanPerStreamMaxUploadRate=20000"
               # ~5 concurrent at the per-stream cap; declared to match the live UI value.
               PLEX_PREFERENCE_15: "WanTotalMaxUploadRate=100000"
+              # Analysis and artwork generation default to "asap", so every import reads whole
+              # files back over the read-only NFS mount; "scheduled" holds them to the butler window.
+              PLEX_PREFERENCE_16: "LoudnessAnalysisBehavior=scheduled"
+              PLEX_PREFERENCE_17: "GenerateVADBehavior=scheduled"
+              PLEX_PREFERENCE_18: "GenerateIntroMarkerBehavior=scheduled"
+              PLEX_PREFERENCE_19: "GenerateCreditsMarkerBehavior=scheduled"
+              PLEX_PREFERENCE_20: "GenerateAdMarkerBehavior=scheduled"
+              PLEX_PREFERENCE_21: "GenerateBIFBehavior=scheduled"
+              PLEX_PREFERENCE_22: "GenerateChapterThumbBehavior=scheduled"
+              PLEX_PREFERENCE_23: "MusicAnalysisBehavior=scheduled"
             probes:
               liveness: &probes
                 enabled: true
