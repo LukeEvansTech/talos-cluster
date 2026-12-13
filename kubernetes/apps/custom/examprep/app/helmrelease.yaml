@@ -21,7 +21,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/examprep
-              tag: 0.13.0@sha256:feb438983e52280c653e934e6217ec88dc278cc35e3c121dbe63843c8c0f6b47
+              tag: 0.13.1@sha256:93d31046f33d92562326fc898ae3a18db9a7a6c1e47499acb9a7a24a8fe361b0
             env:
               TZ: ${TIMEZONE}
               # The pages answer only under this host.
