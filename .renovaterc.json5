@@ -446,6 +446,17 @@
       minimumGroupSize: 1,
     },
     {
+      description: "Securo Group (backend + frontend ship under one release tag)",
+      groupName: "Securo",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["/^ghcr\\.io\\/securo-finance\\//"],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+      // Counts references, not images: the backend alias is used four times, plus the frontend.
+      minimumGroupSize: 5,
+    },
+    {
       description: "Rook-Ceph Group",
       groupName: "Rook-Ceph",
       matchDatasources: ["docker"],
