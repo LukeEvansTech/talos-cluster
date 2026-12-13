@@ -21,7 +21,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/domainpulse
-              tag: 1.14.0@sha256:c6b3a980818be7488cd052319459a42bd90adb0aa0c4c1dae074d7e167c82012
+              tag: 1.15.0@sha256:d6a6103b26aeda431b6e5bb76953baab26eefd2331e20b558bcc4764db9d6fe5
             env:
               TZ: ${TIMEZONE}
               # The phone app's bundle; with the key in the secret, alerts also go to phones.
