@@ -12,6 +12,7 @@ resources:
   - ./netpol.yaml
   - ./arrmcp/ks.yaml
   - ./hermes/ks.yaml
+  - ./imagegen/ks.yaml
   - ./litellm/ks.yaml
   - ./litellm-operator/ks.yaml
   - ./llmkube/ks.yaml

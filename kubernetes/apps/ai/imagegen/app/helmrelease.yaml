@@ -1,0 +1,179 @@
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: imagegen
+spec:
+  accessModes:
+    - "ReadWriteOnce"
+  resources:
+    requests:
+      storage: 20Gi
+  storageClassName: ceph-block
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: imagegen
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
+  interval: 1h
+  values:
+    controllers:
+      imagegen:
+        # One GPU seat and one RWO volume: the old pod must go before the new one starts.
+        strategy: Recreate
+        pod:
+          resourceClaims:
+            - name: gpu
+              resourceClaimTemplateName: any-nvidia-gpu
+        initContainers:
+          # Public files, no HF token needed; downloaded once into the RWO PVC (about 10 GiB),
+          # reused on restart.
+          model-download:
+            image:
+              repository: python
+              tag: 3.15-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
+            command:
+              - /bin/sh
+              - -ec
+              - |
+                fetch() {
+                  if [ ! -s "/models/$2" ]; then
+                    command -v hf >/dev/null || pip install --no-cache-dir "huggingface_hub[hf_transfer]"
+                    hf download "$1" "$2" --local-dir /models
+                    echo "$2 download complete"
+                  else
+                    echo "$2 already present, skipping"
+                  fi
+                }
+                fetch leejet/Z-Image-Turbo-GGUF z_image_turbo-Q8_0.gguf
+                fetch unsloth/Qwen3-4B-Instruct-2507-GGUF Qwen3-4B-Instruct-2507-Q6_K.gguf
+                fetch Comfy-Org/z_image_turbo split_files/vae/ae.safetensors
+            env:
+              HF_HUB_ENABLE_HF_TRANSFER: "1"
+            resources:
+              requests:
+                cpu: 250m
+                memory: 512Mi
+              limits:
+                memory: 2Gi
+        containers:
+          app:
+            image:
+              repository: ghcr.io/leejet/stable-diffusion.cpp
+              tag: master-cuda@sha256:5c679660e9c0578c034c6b6157ad641e577eb61d482b25a51dfc38fb8d641819
+            # The image's entrypoint is the one-shot CLI; the server ships beside it.
+            command:
+              - /sd-server
+            args:
+              - --listen-ip
+              - 0.0.0.0
+              - --listen-port
+              - "8080"
+              - --model-dir
+              - /models
+              - --diffusion-model
+              - /models/z_image_turbo-Q8_0.gguf
+              - --llm
+              - /models/Qwen3-4B-Instruct-2507-Q6_K.gguf
+              - --vae
+              - /models/split_files/vae/ae.safetensors
+              # Z-Image-Turbo is distilled: no guidance, 8 steps.
+              - --cfg-scale
+              - "1.0"
+              - --steps
+              - "8"
+              # Weights load on the first request and leave RAM and VRAM after 5 idle minutes, so
+              # the card's other tenants get the memory back; there is no VRAM isolation between
+              # DRA shares.
+              - --weight-residency-ttl
+              - "300"
+            env:
+              NVIDIA_DRIVER_CAPABILITIES: compute,utility
+            resources:
+              requests:
+                cpu: 500m
+                memory: 4Gi
+              limits:
+                memory: 16Gi
+              claims:
+                - name: gpu
+            # No /health endpoint; listing models does not load weights or reset the idle timer.
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /v1/models
+                    port: 8080
+                  periodSeconds: 30
+                  failureThreshold: 6
+              readiness: *probe
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /v1/models
+                    port: 8080
+                  failureThreshold: 30
+                  periodSeconds: 5
+    defaultPodOptions:
+      runtimeClassName: nvidia
+      # Yields its GPU seat to default-priority transcodes, as the text model does.
+      priorityClassName: gpu-preemptible
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: nvidia.com/gpu.present
+                    operator: In
+                    values:
+                      - "true"
+        podAntiAffinity:
+          # Required: the text model leaves about 1 GiB of VRAM on its card and this one needs
+          # several GiB, so co-locating fails at load.
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  llm-gpu-model: "true"
+          # Preferred only: three mutually exclusive pods on three cards would leave one Pending
+          # on any drain. Pod affinity is namespace-scoped, hence `namespaces`.
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                namespaces:
+                  - "media"
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: whisper
+            - weight: 50
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                namespaces:
+                  - "media"
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: plex
+    persistence:
+      models:
+        existingClaim: imagegen
+        globalMounts:
+          - path: /models
+    # In-cluster only: no route, so the server's web UI stays unexposed.
+    service:
+      app:
+        ports:
+          http:
+            port: 8080
