@@ -23,7 +23,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/briefing
-              tag: 0.14.0@sha256:02b6b1f03caa0ab725973c747fb8251230408e93dafc907c076f79acd7003d0e
+              tag: 0.14.1@sha256:080a9a33e355a2f0dee50ec1af65e2eeb39057799e71d7d41330fb1d0d03d4b6
             env:
               TZ: ${TIMEZONE}
               BRIEFING_DATA: /data
