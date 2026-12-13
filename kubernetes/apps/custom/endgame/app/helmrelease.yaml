@@ -26,6 +26,8 @@ spec:
               tag: 0.7.0@sha256:7b929c1eabbded84fb9d98b6d42c0fe1d8880ed41b7f7343f99fc799980ff55b
             env:
               TZ: ${TIMEZONE}
+              # The phone app's bundle; with the key in the secret, alerts also go to phones.
+              APNS_TOPIC: com.codelooks.endgame
               ENDGAME_DATA: /data
               ENDGAME_PUBLIC_URL: https://endgame.${SECRET_DOMAIN}
               # Behind the gateway sign-in: adds a "Sign out" link to the pages.

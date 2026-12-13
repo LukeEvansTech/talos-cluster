@@ -26,6 +26,8 @@ spec:
               tag: 0.14.1@sha256:080a9a33e355a2f0dee50ec1af65e2eeb39057799e71d7d41330fb1d0d03d4b6
             env:
               TZ: ${TIMEZONE}
+              # The phone app's bundle; with the key in the secret, alerts also go to phones.
+              APNS_TOPIC: com.codelooks.briefing
               BRIEFING_DATA: /data
               BRIEFING_PUBLIC_URL: https://briefing.${SECRET_DOMAIN}
               BRIEFING_TZ: Europe/London
