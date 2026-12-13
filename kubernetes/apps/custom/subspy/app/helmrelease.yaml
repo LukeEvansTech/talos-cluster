@@ -21,7 +21,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/subspy
-              tag: 1.16.0@sha256:d3fe9ec9b08454df3b5e9931f855348979126f95de5d5d12eafa75103624edad
+              tag: 1.17.0@sha256:d079bba6c0724362ca01e01965542ee79abe12c48de297396ccdb6b3936026b7
             env:
               TZ: ${TIMEZONE}
               # The phone app's bundle; with the key in the secret, alerts also go to phones.
