@@ -11,36 +11,49 @@ spec:
     # fieldkit_* series, so the job label names the app. The net under each app's own alert.
     - name: custom-apps
       rules:
+        # The title annotation is the push notification's title, so it names the app. A ledger
+        # (an app's second kind of run) stays out of it: two ledgers of one app share one title.
         # Holds until another run finishes. 30m lets a retry or the next run of a frequent app
         # clear it first; an app that runs daily stays failed far longer than that.
         - alert: CustomAppRunFailed
           annotations:
+            title: >-
+              {{ $labels.job | title }}: a run
+              {{ if eq $labels.status "interrupted" }}was interrupted{{ else }}failed{{ end }}
             summary: >-
               The newest run of {{ $labels.job }} ended {{ $labels.status }}.
             description: >-
-              No later run of {{ $labels.job }} has finished since. Its Runs page names what
-              failed, or kubectl -n {{ $labels.namespace }} logs deploy/{{ $labels.job }}.
+              No later {{ with $labels.ledger }}{{ . }} {{ end }}run of {{ $labels.job }} has
+              finished since. Its Runs page names what failed, or
+              kubectl -n {{ $labels.namespace }} logs deploy/{{ $labels.job }}.
           expr: |-
             fieldkit_run_last_status{status=~"failed|interrupted"} == 1
           for: 30m
           labels:
             severity: warning
-        # Catches the failure a later good run would hide from the rule above. The series is
-        # absent on an app whose library predates it, which returns nothing and stays quiet.
+        # Catches the failure a later good run would hide from the rule above. Failed only: a
+        # rollout interrupts whatever run is in progress, and the rule above covers an interrupted
+        # run nothing has succeeded since. The series is absent on an app whose library predates
+        # it, which returns nothing and stays quiet.
         - alert: CustomAppRunFailedRecently
           annotations:
+            title: >-
+              {{ $labels.job | title }}: a run failed in the last hour
             summary: >-
-              A run of {{ $labels.job }} ended {{ $labels.status }} in the last hour.
+              A run of {{ $labels.job }} failed in the last hour.
             description: >-
-              The run was {{ $value | humanizeDuration }} ago (an interrupted run is timed
-              from its start) and a later one may have succeeded. Its Runs page names what
-              failed, or kubectl -n {{ $labels.namespace }} logs deploy/{{ $labels.job }}.
+              The {{ $labels.job }} {{ with $labels.ledger }}{{ . }} {{ end }}run failed
+              {{ $value | humanizeDuration }} ago and a later one may have succeeded. Its Runs
+              page names what failed, or
+              kubectl -n {{ $labels.namespace }} logs deploy/{{ $labels.job }}.
           expr: |-
-            time() - fieldkit_run_last_failure_timestamp_seconds < 3600
+            time() - fieldkit_run_last_failure_timestamp_seconds{status="failed"} < 3600
           labels:
             severity: warning
         - alert: CustomAppNotificationFailed
           annotations:
+            title: >-
+              {{ $labels.job | title }}: an alert or mail failed to send
             summary: >-
               {{ $labels.job }} could not send an alert or mail in the last hour.
             description: >-
