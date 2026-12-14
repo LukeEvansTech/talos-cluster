@@ -48,6 +48,8 @@ Before generating files:
 
 1. Read 1–2 existing apps in the **same namespace** (`kubernetes/apps/<namespace>/*/`).
 2. Match local patterns for probes, persistence, routes, resources, and secret templates.
+   When the workload already runs elsewhere (a NAS container, a script on another host), size its
+   resources from that host's measured usage (`docker stats`, `kubectl top`); a neighbour's limits fit the neighbour.
 3. Note the namespace's `kustomization.yaml` components (typically `global-vars` + `alerts`).
 
 ### Step 3: Create the app directory
