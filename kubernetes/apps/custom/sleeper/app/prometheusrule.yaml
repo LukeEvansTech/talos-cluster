@@ -37,3 +37,17 @@ spec:
           for: 30m
           labels:
             severity: warning
+        # Alerts go to the phone app alone: with no phone registered they go nowhere, and a
+        # sweep still counts as delivering, so SleeperNotDelivering would stay quiet.
+        - alert: SleeperNoPhones
+          annotations:
+            summary: >-
+              sleeper has no phone registered, so card deal alerts go nowhere.
+            description: >-
+              Apple refused every registered phone as gone, or none ever registered. Open the
+              Sleeper app on the phone to register it again; deals still reach the daily email.
+          expr: |-
+            fieldkit_phones_registered{namespace="custom", job="sleeper"} == 0
+          for: 1h
+          labels:
+            severity: warning
