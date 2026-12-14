@@ -56,3 +56,24 @@ spec:
           for: 30m
           labels:
             severity: warning
+        # Alerts go to the phone app alone. With no phone registered an alert fails, and
+        # LurcherNotDelivering fires only after 36h, and never on a day with nothing to alert.
+        - alert: LurcherNoPhones
+          annotations:
+            summary: >-
+              lurcher reports no phone registered, or no phone count at all, so contract
+              alerts may be going nowhere.
+            description: >-
+              Open the Lurcher app on the phone, sign in and allow notifications; that
+              registers it and creates the count. If the count stays missing or 0, check
+              kubectl -n custom logs deploy/lurcher, and the Notifications page for what was
+              sent. Missed roles still arrive in the daily email.
+          expr: |-
+            fieldkit_phones_registered{namespace="custom", job="lurcher"} == 0
+            or (
+              lurcher_last_success_timestamp_seconds
+              unless on (namespace, job) fieldkit_phones_registered{namespace="custom", job="lurcher"}
+            )
+          for: 1h
+          labels:
+            severity: warning
