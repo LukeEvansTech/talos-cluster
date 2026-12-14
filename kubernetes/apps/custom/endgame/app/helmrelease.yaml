@@ -23,7 +23,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/endgame
-              tag: 0.11.0@sha256:8e2af75d6aacb78a2802fd849034827053a25d70490a6c3c417f1ead47d27e7f
+              tag: 0.12.0@sha256:06b0c68b40709ad79f78aa8d983d9458a9271c6423eb029132a8764337b8a79c
             env:
               TZ: ${TIMEZONE}
               # The phone app's bundle; with the key in the secret, alerts also go to phones.
