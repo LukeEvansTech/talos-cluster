@@ -22,9 +22,24 @@ cross-cutting "what lives where and how to update it" reference.
 | UPS (NUT)      | `hon95/prometheus-nut-exporter`   | `nut-exporter`                                | `${NUT_SERVER_ADDR}`         | None (anonymous NUT protocol read)     |
 | Server BMCs    | `mrlhansen/idrac_exporter`        | `bmc-exporter`                                | ExternalSecret (`/discover`) | one item per BMC (shared with certwarden) |
 | Workstation BMC | `mrlhansen/idrac_exporter`       | `bmc-exporter-workstation`                    | ExternalSecret (`/discover`) | `workstation-ipmi`                     |
+| LAN device firmware | in-repo script (`device_firmware.py`) | `device-firmware` | `${CR_LAN_CIDR}` sweep | `device-firmware` (`JETKVM_TOKENS`, view role, one per reserved address; `expires` feeds an alert) |
 
 All of these run on **least-privilege, dedicated read-only accounts**, never an
 admin credential.
+
+**A new exporter for another device runs here, on the cluster.** The NAS runs
+exporters for the NAS only (its node-exporter, smartctl and Docker state);
+anything that polls other devices on the LAN belongs in
+`kubernetes/apps/observability/`, scraped the way its neighbours are (a
+ServiceMonitor for a single endpoint, a ScrapeConfig or Probe for a
+multi-target exporter like `bmc-exporter`). The one exception is a collector
+that must outlive the cluster, like the NUT appliance below.
+
+`device-firmware` sends each JetKVM token to an address, so a JetKVM with a
+token keeps a reserved address. To renumber one, move its entry in
+`JETKVM_TOKENS`, and release the old address only once the Secret has synced
+and the exporter pod has restarted on it (until then the running pod still
+sends the token to the old address).
 
 Since PR #3768 (2026-07-21), UPS monitoring follows the same shape as everything
 else in this table: `nut-exporter` scrapes an **external** NUT appliance (a

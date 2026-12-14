@@ -17,6 +17,11 @@ credentials it holds are the JetKVM tokens (view role), each sent to its own
 address and nowhere else, redirects included; it signs in to nothing with a
 password. A token is chosen by address alone, so give one only to a unit whose
 address is reserved: after a lease moves, the token would go to the new holder.
+
+A device that stops answering drops out of the next page without an alert, by
+design: what Firmwatch does with a missing series is Firmwatch's concern, the
+same for every installed-version source. Only a stale sweep is an error here
+(/metrics answers 503).
 """
 
 from __future__ import annotations
