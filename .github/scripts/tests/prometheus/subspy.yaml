@@ -1,0 +1,64 @@
+---
+# promtool unit tests for subspy's polling alert; run by .github/scripts/check_prometheus_rules.py.
+# The last poll finished at 0. The app's schedule gap is 9h at night and 1h in the day; an image that
+# does not publish one is held to the hour.
+rule_files:
+  - kubernetes/apps/custom/subspy/app/prometheusrule.yaml
+evaluation_interval: 1m
+tests:
+  # The night: 4h since the last poll, inside the 9h gap.
+  - interval: 5m
+    input_series:
+      - series: 'subspy_last_success_timestamp_seconds{job="subspy", namespace="custom"}'
+        values: "0x60"
+      - series: 'fieldkit_schedule_interval_seconds{job="subspy", namespace="custom"}'
+        values: "32400x60"
+    alert_rule_test:
+      - eval_time: 4h
+        alertname: SubspyNotPolling
+        exp_alerts: []
+  # The day: 2h since the last poll, past the 1h gap.
+  - interval: 5m
+    input_series:
+      - series: 'subspy_last_success_timestamp_seconds{job="subspy", namespace="custom"}'
+        values: "0x30"
+      - series: 'fieldkit_schedule_interval_seconds{job="subspy", namespace="custom"}'
+        values: "3600x30"
+    alert_rule_test:
+      - eval_time: 2h
+        alertname: SubspyNotPolling
+        exp_alerts:
+          - exp_labels:
+              job: subspy
+              namespace: custom
+              severity: warning
+            exp_annotations:
+              summary: >-
+                subspy has not completed a poll in its expected time, so new posts are not being
+                seen.
+              description: >-
+                The last successful subspy poll finished 2h 0m 0s ago. Check kubectl -n custom
+                logs deploy/subspy.
+  # No schedule published: held to the hour.
+  - interval: 5m
+    input_series:
+      - series: 'subspy_last_success_timestamp_seconds{job="subspy", namespace="custom"}'
+        values: "0x30"
+    alert_rule_test:
+      - eval_time: 50m
+        alertname: SubspyNotPolling
+        exp_alerts: []
+      - eval_time: 2h
+        alertname: SubspyNotPolling
+        exp_alerts:
+          - exp_labels:
+              job: subspy
+              namespace: custom
+              severity: warning
+            exp_annotations:
+              summary: >-
+                subspy has not completed a poll in its expected time, so new posts are not being
+                seen.
+              description: >-
+                The last successful subspy poll finished 2h 0m 0s ago. Check kubectl -n custom
+                logs deploy/subspy.
