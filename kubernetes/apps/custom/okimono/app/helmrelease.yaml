@@ -23,7 +23,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/okimono
-              tag: 0.31.0@sha256:c1bb3a1095b335d640c26e7277e1fde2f562726dfdfda7202a4e7683aa6c8516
+              tag: 0.32.0@sha256:2427990462a4fcb1f732373b0449a324fa86cce799edf6ad7a19edb27f38be65
             env:
               TZ: ${TIMEZONE}
               # The phone app's bundle; with the key in the secret, alerts also go to phones.
