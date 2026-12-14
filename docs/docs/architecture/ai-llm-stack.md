@@ -192,7 +192,6 @@ The model column is where to change it:
 | `sleeper`          | `default` | `SLEEPER_LLM_KEY`      | `SLEEPER_LLM_MODEL` (HelmRelease); vision                 |
 | `suggestarr`       | `media`   | none (AI settings)     | its AI settings                                           |
 | `firmwatch`        | `custom`  | `FIRMWATCH_LLM_KEY`    | `FIRMWATCH_LLM_MODEL` (HelmRelease); `self-hosted` only   |
-| `understudy`       | `custom`  | `UNDERSTUDY_LLM_KEY`   | `UNDERSTUDY_MODEL_*` (app defaults); 150 USD cap          |
 | `briefing`         | `custom`  | `BRIEFING_LLM_KEY`     | `BRIEFING_MODEL_*` (app defaults); 60 USD per 30 days     |
 | `curatorfilmjudge` | `custom`  | `ANTHROPIC_AUTH_TOKEN` | `JUDGE_MODEL` (HelmRelease); `claude-opus`, key `curator` |
 | `curatortvjudge`   | `custom`  | `ANTHROPIC_AUTH_TOKEN` | `JUDGE_MODEL` (HelmRelease); `claude-opus`, key `curator` |

@@ -100,7 +100,6 @@ configMapGenerator:
       - icons/tdarr.svg
       - icons/termix.svg
       - icons/tracearr.svg
-      - icons/understudy.svg
       - icons/uptimekuma.svg
       - icons/wallos.svg
       - icons/watchstate.svg
