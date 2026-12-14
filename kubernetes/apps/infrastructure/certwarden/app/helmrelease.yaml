@@ -48,7 +48,7 @@ spec:
           app:
             image:
               repository: ghcr.io/gregtwallace/certwarden
-              tag: v0.31.0@sha256:0db81a87e9679430c2e7fe4600b205371f0c17c42c040cca4f293b492254ec36
+              tag: v0.32.0@sha256:b60032f7a46a601ed9fb365059b5475a0fe4e20be19c4bb0c71024f2214c5c73
             env:
               - name: PATH
                 value: "/shared-bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
