@@ -29,6 +29,8 @@ spec:
               REDDIT_USER_AGENT: RedditVault/1.0
               # The daily sync runs inside the app (default 05:30) in this zone.
               REDDITVAULT_TZ: ${TIMEZONE}
+              # The phone app's bundle; with the key in the secret, a failed sync alerts the phone.
+              APNS_TOPIC: com.codelooks.redditvault
             envFrom:
               - secretRef:
                   name: redditvault-secret
