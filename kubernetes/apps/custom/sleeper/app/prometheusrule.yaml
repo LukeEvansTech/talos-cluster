@@ -42,11 +42,14 @@ spec:
         - alert: SleeperNoPhones
           annotations:
             summary: >-
-              sleeper has no phone registered, so card deal alerts go nowhere.
+              sleeper reports no phone registered, or no phone count at all, so card deal
+              alerts may be going nowhere.
             description: >-
-              No phone is registered for alerts (signed out, notifications turned off, or the
-              app removed), so new deals are neither alerted nor listed as new in the daily
-              email. Open the Sleeper app, sign in and allow notifications to register again.
+              A count of 0 means no phone is registered (signed out, notifications turned off,
+              or the app removed): open the Sleeper app, sign in and allow notifications. No
+              count at all means the app could not read its phones table: check
+              kubectl -n custom logs deploy/sleeper. Meanwhile new deals are not alerted, and
+              the daily email lists them under "Other new listings", not as deals.
           expr: |-
             fieldkit_phones_registered{namespace="custom", job="sleeper"} == 0
             or (
