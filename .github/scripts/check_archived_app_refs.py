@@ -52,11 +52,16 @@ LIVE_PREFIX = ("kubernetes", "apps")
 # "path::app": reason
 _LOUPE_RUNNER = "kubernetes/apps/actions-runner-system/actions-runner-controller/runners/"
 _LOUPE_REASON = "the loupe repository's CI runner, kept while the app is archived temporarily"
+_UNDERSTUDY_REASON = "the understudy repository's CI runner, kept while the app is archived temporarily"
 ALLOWLIST: dict[str, str] = {
     f"{_LOUPE_RUNNER}kustomization.yaml::loupe": _LOUPE_REASON,
     f"{_LOUPE_RUNNER}loupe/externalsecret.yaml::loupe": _LOUPE_REASON,
     f"{_LOUPE_RUNNER}loupe/helmrelease.yaml::loupe": _LOUPE_REASON,
     f"{_LOUPE_RUNNER}loupe/kustomization.yaml::loupe": _LOUPE_REASON,
+    f"{_LOUPE_RUNNER}kustomization.yaml::understudy": _UNDERSTUDY_REASON,
+    f"{_LOUPE_RUNNER}understudy/externalsecret.yaml::understudy": _UNDERSTUDY_REASON,
+    f"{_LOUPE_RUNNER}understudy/helmrelease.yaml::understudy": _UNDERSTUDY_REASON,
+    f"{_LOUPE_RUNNER}understudy/kustomization.yaml::understudy": _UNDERSTUDY_REASON,
 }
 
 
