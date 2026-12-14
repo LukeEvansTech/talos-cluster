@@ -17,6 +17,31 @@ spec:
       rex:
         # The home volume is ReadWriteOnce and holds the one Tailscale identity.
         strategy: Recreate
+        initContainers:
+          nix-bootstrap:
+            image:
+              repository: docker.io/nixos/nix
+              tag: 2.36.0@sha256:746280551ddc1c72177d1a597c05eacac86dfaa18d5d649bf86411278bcd5470
+            command:
+              - sh
+              - -euc
+              - |
+                if [ ! -e /mnt/nix/.seeded ]; then
+                  # An interrupted copy leaves read-only files, so a retry starts over.
+                  if [ -e /mnt/nix/store ]; then chmod -R u+w /mnt/nix/store; fi
+                  rm -rf /mnt/nix/store /mnt/nix/var
+                  cp -a /nix/store /mnt/nix/
+                  mkdir -p /mnt/nix/var/nix/db
+                  cp -a /nix/var/nix/profiles /nix/var/nix/gcroots /mnt/nix/var/nix/
+                  cp /nix/var/nix/db/db.sqlite /nix/var/nix/db/schema /mnt/nix/var/nix/db/
+                  touch /mnt/nix/.seeded
+                fi
+                # fsGroup makes new directories setgid, and the Nix builder refuses a chmod that keeps the bit.
+                find /mnt/nix -xdev -mindepth 1 -path /mnt/nix/store -prune -o -type d -user "$(id -u)" -perm -2000 -exec chmod g-s {} + || true
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
         containers:
           app:
             # No route or Service: clients reach it over the tailnet through Rex's embedded
@@ -28,6 +53,14 @@ spec:
               TZ: ${TIMEZONE}
               HOME: /home/rex
               REX_RUNTIME_DIR: /run/rex/socket
+              # The seeded profile is last: it is copied once and never updated, so it must not shadow Debian's tools.
+              PATH: /home/rex/.nix-profile/bin:/home/rex/.local/bin:/usr/local/bin:/usr/bin:/bin:/nix/var/nix/profiles/default/bin
+              NIX_SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
+              # Single-user Nix as a non-root user: no build users, and no sandbox because it needs namespaces.
+              NIX_CONFIG: |
+                experimental-features = nix-command flakes
+                sandbox = false
+                build-users-group =
             probes:
               liveness: &probes
                 enabled: true
@@ -45,10 +78,7 @@ spec:
                   timeoutSeconds: 5
                   failureThreshold: 5
               readiness: *probes
-            securityContext:
-              allowPrivilegeEscalation: false
-              readOnlyRootFilesystem: true
-              capabilities: { drop: ["ALL"] }
+            securityContext: *securityContext
             resources:
               requests:
                 cpu: 100m
@@ -70,6 +100,20 @@ spec:
         existingClaim: "{{ .Release.Name }}"
         globalMounts:
           - path: /home/rex
+      # Rebuildable package store, so it stays out of the VolSync backup.
+      nix:
+        # The default name is the release name, which is already the home PVC.
+        forceRename: "{{ .Release.Name }}-nix"
+        type: persistentVolumeClaim
+        storageClass: ceph-block
+        accessMode: ReadWriteOnce
+        size: 50Gi
+        advancedMounts:
+          rex:
+            app:
+              - path: /nix
+            nix-bootstrap:
+              - path: /mnt/nix
       run:
         type: emptyDir
         globalMounts:
