@@ -44,10 +44,15 @@ spec:
             summary: >-
               sleeper has no phone registered, so card deal alerts go nowhere.
             description: >-
-              Apple refused every registered phone as gone, or none ever registered. Open the
-              Sleeper app on the phone to register it again; deals still reach the daily email.
+              Apple refused every registered phone as gone, or none ever registered, so new
+              deals are neither alerted nor listed as new in the daily email. Open the Sleeper
+              app on the phone to register it again.
           expr: |-
             fieldkit_phones_registered{namespace="custom", job="sleeper"} == 0
+            or (
+              sleeper_last_success_timestamp_seconds
+              unless on (namespace, job) fieldkit_phones_registered{namespace="custom", job="sleeper"}
+            )
           for: 1h
           labels:
             severity: warning
