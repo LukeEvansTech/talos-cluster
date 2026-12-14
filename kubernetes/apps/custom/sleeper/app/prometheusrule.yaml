@@ -47,8 +47,8 @@ spec:
             description: >-
               Open the Sleeper app on the phone, sign in and allow notifications; that
               registers it and creates the count. If the count stays missing or 0, check
-              kubectl -n custom logs deploy/sleeper. Deals found meanwhile are on the Deals
-              page; they were not alerted.
+              kubectl -n custom logs deploy/sleeper, and the Notifications page for what was
+              sent.
           expr: |-
             fieldkit_phones_registered{namespace="custom", job="sleeper"} == 0
             or (
