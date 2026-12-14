@@ -33,7 +33,7 @@ spec:
               # Four sweeps a day, as the Mac watch it replaces ran.
               SLEEPER_SCHEDULE: "0 2,9,14,20 * * *"
               SLEEPER_TZ: Europe/London
-              # Daily summary email at 08:30 through smtp2graph; the LAN name matches its
+              # Daily summary email at 09:30 through smtp2graph; the LAN name matches its
               # certificate. The recipient comes from the secret (SLEEPER_SUMMARY_TO).
               SLEEPER_SMTP_HOST: smtp.${SECRET_DOMAIN}
               SLEEPER_MAIL_FROM: noreply@${SECRET_DOMAIN}
