@@ -20,6 +20,23 @@ use the same listener.
 - The listener binds `:5514`, not `:514`, because the pod runs non-root. The LoadBalancer Service
   in `extraObjects` remaps the LAN-facing `514` to the pod's `5514`.
 
+### Senders that go quiet
+
+`SyslogSenderQuiet` (in the vmalert HelmRelease) fires when an address that logged in at least 12
+separate hours of the last 7 days has sent nothing for 24 hours. It also clears once fewer than 12
+active hours are left in that window: up to a week for a busy sender, sooner for a sparse one. So a
+device retired on purpose needs no rule change, but a resolved alert does not prove the sender is back.
+
+- **Grouped by `remote_ip`, not `hostname`.** Some devices send RFC3164 lines with no hostname, and
+  the parser then takes the first word of the message instead (`last message repeated 2 times`
+  becomes the host `last`). `syslog.useRemoteIP` records the real address, which the LoadBalancer
+  preserves because Cilium runs in DSR mode. The alert shows the hostname that address logged most
+  lines under.
+- **24 hours, not the 3 hours this was adapted from.** The switches log only on events. Over the 28
+  days to 2026-12-15 the quietest went 18 hours between lines. Backtested every 6 hours from
+  2026-11-24, grouped by hostname because older lines have no `remote_ip`, a 3-hour window fired on
+  both switches throughout; 24 hours fired only for the one real outage.
+
 ## Tailnet access for the seedbox collector
 
 `extraObjects` adds a second Service (`victoria-logs-tailnet`) alongside the chart's own server
