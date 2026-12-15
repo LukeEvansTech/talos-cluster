@@ -125,21 +125,21 @@ spec:
               interval: 15m
               rules:
                 - alert: SyslogSenderQuiet
-                  # Why 24h and why grouped by address: docs/docs/apps/victoria-logs.md.
+                  # Why 24h and why grouped by address: docs/docs/apps/victoria-logs.md. The hostname is looked
+                  # up in the annotation because grouping on it would re-fire the alert when it changes.
                   expr: >-
                     _time:7d format:in(rfc3164,rfc5424) remote_ip:*
-                    | stats by (remote_ip, hostname, _time:1h) count() as n, count() if (_time:24h) as n24
-                    | stats by (remote_ip, hostname) count() as hours, sum(n) as lines, sum(n24) as lines24
-                    | stats by (remote_ip) sum(hours) as active_hours, sum(lines24) as recent,
-                    row_max(lines, hostname) as top
-                    | filter active_hours:>=12 recent:=0
-                    | unpack_json from top fields (hostname)
-                    | stats by (remote_ip, hostname) max(active_hours) as active_hours
+                    | stats by (remote_ip, _time:1h) count() as n, count() if (_time:24h) as n24
+                    | stats by (remote_ip) count() as active_hours, sum(n24) as recent
+                    | filter active_hours:>=12 recent:=0 | fields remote_ip, active_hours
                   labels:
                     severity: warning
                     namespace: observability
                   annotations:
-                    summary: "{{ $labels.hostname }} ({{ $labels.remote_ip }}) has sent no syslog for 24h. Check the device is up and still has the log server as its syslog target."
+                    summary: >-
+                      {{ $q := printf "_time:7d format:in(rfc3164,rfc5424) remote_ip:=%q | stats by (hostname) count() as lines | sort by (lines desc) | limit 1" $labels.remote_ip -}}
+                      {{ range query $q }}{{ label "hostname" . }} {{ end }}({{ $labels.remote_ip }}) has sent no syslog for 24h.
+                      Check the device is up and still has the log server as its syslog target.
             # Run records written by scheduled agent runs, one stream per loop. Rules stay generic:
             # a loop registers itself through its own records and states its allowance in max_age_s.
             - name: loops
