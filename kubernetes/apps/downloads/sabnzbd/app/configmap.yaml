@@ -11,22 +11,7 @@ data:
     import os
     import os.path
 
-    try:
-        (
-            scriptname,
-            directory,
-            orgnzbname,
-            jobname,
-            reportnumber,
-            category,
-            group,
-            postprocstatus,
-            url,
-        ) = sys.argv
-    except:
-        print("No commandline parameters found")
-        sys.exit(1)
-
+    directory = os.environ["SAB_COMPLETE_DIR"]
     files = os.listdir(directory)
 
     for src in files:
@@ -38,25 +23,11 @@ data:
     sys.exit(0)
   clean.py: |-
     #!/usr/bin/env python3
-    import sys
+    import os
     import re
+    import sys
 
-    sys.argv = sys.argv[:9]
-    try:
-        (
-            scriptname,
-            nzbname,
-            postprocflags,
-            category,
-            script,
-            prio,
-            downloadsize,
-            grouplist,
-        ) = sys.argv
-    except:
-        sys.exit(1)
-
-    fwp = nzbname
+    fwp = os.environ["SAB_FINAL_NAME"]
     fwp = re.sub(r"(?i)-4P$", "", fwp)
     fwp = re.sub(r"(?i)-4Planet$", "", fwp)
     fwp = re.sub(r"(?i)-AlternativeToRequested$", "", fwp)

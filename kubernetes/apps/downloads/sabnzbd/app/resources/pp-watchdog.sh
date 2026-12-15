@@ -1,11 +1,11 @@
 #!/bin/sh
-# Kills a par2/unrar/7z helper that stalls, so it can't hang the whole post-processing queue
+# Kills an unrar/7z helper that stalls, so it can't hang the whole post-processing queue
 # behind it (docs/docs/troubleshooting/kb/059-sabnzbd-post-processing-helper-hang.md).
 # A pipe write-blocked unrar is a hang (sabnzbd/sabnzbd#3638); pipe read-blocked is Direct
 # Unpack waiting on the next volume, and is left alone.
 
 STALL_SECONDS="${PP_WATCHDOG_STALL_SECONDS:-1800}"
-# Progress below this within STALL_SECONDS counts as stalled: a hung par2 can still trickle
+# Progress below this within STALL_SECONDS counts as stalled: a hung helper can still trickle
 # ~0.5 MB every few minutes, which a "no I/O at all" rule never catches.
 MIN_PROGRESS_BYTES="${PP_WATCHDOG_MIN_PROGRESS_BYTES:-16777216}"
 INTERVAL_SECONDS="${PP_WATCHDOG_INTERVAL_SECONDS:-60}"
@@ -37,7 +37,7 @@ while :; do
     for dir in /proc/[0-9]*; do
         comm=$(cat "$dir/comm" 2>/dev/null) || continue
         case "$comm" in
-        par2* | unrar* | 7z*) ;;
+        unrar* | 7z*) ;;
         *) continue ;;
         esac
         # Zombies and processes owned by another user have no readable io.
