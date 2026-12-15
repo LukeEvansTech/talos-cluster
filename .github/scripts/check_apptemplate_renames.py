@@ -13,6 +13,10 @@ name, `-<identifier>` appended when more than one entry of the kind is enabled (
 An identifier present on both sides whose computed name changes is reported. Fix: set
 `forceRename` on the existing entry to the name it had.
 
+A deliberate rename goes in ALLOWLIST: the text between `::error::` and the first "; ", with a
+reason. It holds both names, so an entry left behind after the merge accepts no other rename. A
+name this check cannot evaluate has no old name to match on, so it cannot be allowlisted.
+
 Run locally:  python3 .github/scripts/check_apptemplate_renames.py --diff-base origin/main
 """
 
@@ -39,6 +43,9 @@ KINDS = (
     "networkpolicies",
     "rawResources",
 )
+
+# "path: release: kind.identifier renders as 'new', was 'old'": reason
+ALLOWLIST: dict[str, str] = {}
 
 yaml.SafeLoader.add_multi_constructor("", lambda _loader, _suffix, _node: None)
 
@@ -136,6 +143,12 @@ def renames(base_text: str, head_text: str, chart_urls: dict[str, str] | None = 
     return problems
 
 
+def unaccepted(problems: list[str], allowlist: dict[str, str]) -> list[str]:
+    """Drop the renames whose text before the first "; " is an allowlist key."""
+    # Only the cannot-evaluate message contains "{{"; a computed rename never does.
+    return [line for line in problems if "{{" in line or line.split("; ", 1)[0] not in allowlist]
+
+
 def is_app_template(doc: dict, chart_urls: dict[str, str]) -> bool:
     """True when the HelmRelease's chart is app-template, by chartRef, inline OCI URL or chart name."""
     spec = doc.get("spec") or {}
@@ -183,9 +196,13 @@ def main() -> int:
         urls = _chart_urls(pathlib.Path(path).parent)
         for line in renames(_git("show", f"{args.diff_base}:{old_path}"), head_text, urls):
             problems.append(f"{path}: {line}")
+    found = len(problems)
+    problems = unaccepted(problems, ALLOWLIST)
     for line in problems:
         print(f"::error::{line}")
-    print(f"app-template renames: {len(changed)} changed file(s), {len(problems)} rename(s)")
+    print(
+        f"app-template renames: {len(changed)} changed file(s), {found} rename(s), {found - len(problems)} allowlisted"
+    )
     return 1 if problems else 0
 
 

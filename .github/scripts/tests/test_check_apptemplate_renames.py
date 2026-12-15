@@ -43,6 +43,18 @@ class Renames(unittest.TestCase):
         self.assertEqual(len(problems), 1)
         self.assertIn("route.app renders as 'garage-app', was 'garage'", problems[0])
 
+    def test_allowlist_accepts_only_the_exact_rename(self) -> None:
+        problems = check.renames(ONE_ROUTE, TWO_ROUTES)
+        key = "garage: route.app renders as 'garage-app', was 'garage'"
+        self.assertEqual(check.unaccepted(problems, {key: "wanted"}), [])
+        self.assertEqual(check.unaccepted(problems, {key.replace("garage-app", "garage-s3"): "other"}), problems)
+
+    def test_allowlist_cannot_accept_an_unevaluable_name(self) -> None:
+        templated = hr('    route:\n      app:\n        forceRename: "{{ .Values.x }}"\n')
+        problems = check.renames(templated, ONE_ROUTE)
+        self.assertEqual(len(problems), 1)
+        self.assertEqual(check.unaccepted(problems, {problems[0].split("; ")[0]: "r"}), problems)
+
     def test_force_rename_keeps_the_name(self) -> None:
         self.assertEqual(check.renames(ONE_ROUTE, TWO_ROUTES_PINNED), [])
 
