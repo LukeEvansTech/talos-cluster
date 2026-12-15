@@ -30,7 +30,7 @@ spec:
               APNS_TOPIC: com.codelooks.sakuga
               SAKUGA_DATA: /data
               SAKUGA_PUBLIC_URL: https://sakuga.${SECRET_DOMAIN}
-              # Sweeps every 30 minutes; at 08:00 one Pushover digest of new cels and the daily email.
+              # Sweeps every 30 minutes; at 08:00 one phone push of new cels and the daily email.
               SAKUGA_SCHEDULE: "*/30 * * * *"
               SAKUGA_DIGEST: "0 8 * * *"
               SAKUGA_TZ: Europe/London

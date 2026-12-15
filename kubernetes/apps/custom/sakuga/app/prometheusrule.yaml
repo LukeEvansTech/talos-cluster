@@ -36,3 +36,24 @@ spec:
           for: 30m
           labels:
             severity: warning
+        # Alerts go to the phone app alone: with no phone registered they go nowhere, and a
+        # sweep still counts as delivering, so SakugaNotDelivering would stay quiet.
+        - alert: SakugaNoPhones
+          annotations:
+            summary: >-
+              sakuga reports no phone registered, or no phone count at all, so cel alerts
+              and the digest push may be going nowhere.
+            description: >-
+              Open the Sakuga app on the phone, sign in and allow notifications; that
+              registers it and creates the count. If the count stays missing or 0, check
+              kubectl -n custom logs deploy/sakuga, and the Notifications page for what was
+              sent.
+          expr: |-
+            fieldkit_phones_registered{namespace="custom", job="sakuga"} == 0
+            or (
+              sakuga_last_success_timestamp_seconds
+              unless on (namespace, job) fieldkit_phones_registered{namespace="custom", job="sakuga"}
+            )
+          for: 1h
+          labels:
+            severity: warning
