@@ -30,7 +30,7 @@ spec:
               - "--"
               - "/bin/sh"
               - "-c"
-              - "/pp-watchdog/pp-watchdog.sh & exec /entrypoint.sh"
+              - "/pp-watchdog/pp-watchdog.sh & /pp-watchdog/housekeeping.py & exec /entrypoint.sh"
             env:
               TZ: ${TIMEZONE}
               SABNZBD__PORT: &port 80
