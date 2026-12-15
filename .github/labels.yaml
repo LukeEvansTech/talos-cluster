@@ -1,22 +1,4 @@
 ---
-- name: area/bootstrap
-  color: "0e8a16"
-- name: area/docs
-  color: "0e8a16"
-- name: area/github
-  color: "0e8a16"
-- name: area/kubernetes
-  color: "0e8a16"
-- name: area/renovate
-  color: "0e8a16"
-- name: area/scripts
-  color: "0e8a16"
-- name: area/talos
-  color: "0e8a16"
-- name: area/templates
-  color: "0e8a16"
-- name: area/taskfile
-  color: "0e8a16"
 - name: renovate/container
   color: "027fa0"
 - name: renovate/github-action
@@ -35,10 +17,8 @@
   color: "ff9800"
 - name: type/major
   color: "f6412d"
-- name: community
-  color: "370fb2"
-- name: hold
-  color: "ee0701"
 - name: renovate-review/rerun
   color: "5319e7"
   description: Force a fresh Renovate review; removed by the review run
+- name: upstream-survey
+  color: "ededed"
