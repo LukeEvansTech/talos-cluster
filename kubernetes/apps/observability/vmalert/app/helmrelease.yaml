@@ -120,6 +120,25 @@ spec:
                     namespace: custom
                   annotations:
                     summary: "DomainPulse has completed no scheduled domain scan in 48h, so its security results are stale."
+            - name: syslog
+              type: vlogs
+              interval: 15m
+              rules:
+                - alert: SyslogSenderQuiet
+                  # Why 24h and why grouped by address: docs/docs/apps/victoria-logs.md.
+                  expr: >-
+                    _time:7d remote_ip:*
+                    | stats by (remote_ip, hostname, _time:1h) count() as lines
+                    | stats by (remote_ip) count_uniq(_time) as active_hours,
+                    count() if (_time:24h) as recent, row_max(lines, hostname) as top
+                    | filter active_hours:>=12 recent:=0
+                    | unpack_json from top fields (hostname)
+                    | stats by (remote_ip, hostname) max(active_hours) as active_hours
+                  labels:
+                    severity: warning
+                    namespace: observability
+                  annotations:
+                    summary: "{{ $labels.hostname }} ({{ $labels.remote_ip }}) has sent no syslog for 24h. Check the device is up and still has the log server as its syslog target."
             # Run records written by scheduled agent runs, one stream per loop. Rules stay generic:
             # a loop registers itself through its own records and states its allowance in max_age_s.
             - name: loops

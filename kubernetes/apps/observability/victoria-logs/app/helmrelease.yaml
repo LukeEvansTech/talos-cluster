@@ -24,6 +24,9 @@ spec:
         syslog.listenAddr.udp: ":5514"
         # UTC because RFC3164 has no timezone field and both current senders already run UTC.
         syslog.timezone: "UTC"
+        # Some senders omit HOSTNAME, so the parser takes the message's first word; the address is reliable.
+        syslog.useRemoteIP.tcp: "true"
+        syslog.useRemoteIP.udp: "true"
       resources:
         requests:
           cpu: 10m
