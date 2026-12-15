@@ -7,6 +7,12 @@
 # llama-embed) are not found: check the archived manifests for such names by hand.
 set -euo pipefail
 
+# mise points KUBECONFIG at the checkout root, and the gitignored file is only in the main one.
+[ -z "${KUBECONFIG:-}" ] || [ -r "$KUBECONFIG" ] || {
+    echo "no kubeconfig at $KUBECONFIG; in a worktree, link the main checkout's there" >&2
+    exit 2
+}
+
 ns=${1:?namespace}
 app=${2:?app}
 keep=${3:-}
@@ -95,5 +101,6 @@ git fetch -q origin main
 inventory "readers of 1Password field $field on origin/main" "." readers
 echo "check 1Password by hand: delete field $field from the litellm item once it has no readers"
 
-python3 "$(git rev-parse --show-toplevel)/.github/scripts/check_archived_app_refs.py" || left=1
+# The script needs PyYAML, which the repo venv lacks; same call as the check-archived-app-refs hook.
+env -u VIRTUAL_ENV uv run -q --no-project --with pyyaml python3 .github/scripts/check_archived_app_refs.py || left=1
 exit "$left"
