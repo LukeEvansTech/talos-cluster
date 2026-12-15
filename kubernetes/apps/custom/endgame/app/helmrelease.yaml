@@ -41,7 +41,7 @@ spec:
               # The mail goes through the cluster relay; the LAN name matches its certificate.
               # The recipient comes from the secret (ENDGAME_MAIL_TO).
               ENDGAME_SMTP_HOST: smtp.${SECRET_DOMAIN}
-              ENDGAME_MAIL_FROM: noreply@${SECRET_DOMAIN}
+              ENDGAME_MAIL_FROM: endgame@${SECRET_DOMAIN}
             envFrom:
               - secretRef:
                   name: endgame-secret

@@ -36,7 +36,7 @@ spec:
               # Daily summary email at 09:30 through smtp2graph; the LAN name matches its
               # certificate. The recipient comes from the secret (SLEEPER_SUMMARY_TO).
               SLEEPER_SMTP_HOST: smtp.${SECRET_DOMAIN}
-              SLEEPER_MAIL_FROM: noreply@${SECRET_DOMAIN}
+              SLEEPER_MAIL_FROM: sleeper@${SECRET_DOMAIN}
               SLEEPER_SUMMARY_SCHEDULE: "30 9 * * *"
               # The phone app's bundle; with the key in the secret, alerts also go to phones.
               APNS_TOPIC: com.codelooks.sleeper

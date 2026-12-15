@@ -38,7 +38,7 @@ spec:
               # The mail goes through the cluster relay; the LAN name matches its certificate.
               # The recipient comes from the secret (OKIMONO_MAIL_TO).
               OKIMONO_SMTP_HOST: smtp.${SECRET_DOMAIN}
-              OKIMONO_MAIL_FROM: noreply@${SECRET_DOMAIN}
+              OKIMONO_MAIL_FROM: okimono@${SECRET_DOMAIN}
             envFrom:
               - secretRef:
                   name: okimono-secret
