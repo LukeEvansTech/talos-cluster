@@ -13,6 +13,7 @@ configMapGenerator:
   - name: sabnzbd-pp-watchdog
     namespace: downloads
     files:
+      - housekeeping.py=./resources/housekeeping.py
       - pp-watchdog.sh=./resources/pp-watchdog.sh
 generatorOptions:
   disableNameSuffixHash: true
