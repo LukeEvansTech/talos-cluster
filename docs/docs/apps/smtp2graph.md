@@ -88,9 +88,25 @@ strategy. Reloader restarts the pod whenever the certificate Secret changes, and
 `letsencrypt-production` issuer uses the `shortlived` profile (6-day certificates), so that is a
 restart every few days; on an `emptyDir` each one would erase queued and failed mail.
 
-Wazuh sends as `noreply@` itself. Until 2026-10-14 it sent as `wazuh@`, which is neither an alias
-on the shared mailbox nor on `allowedFrom`, so every alert email was refused at `MAIL FROM` with a
+Wazuh sends as `noreply@` itself. Until 2026-10-14 it sent as `wazuh@`, which has no mailbox
+and is not on `allowedFrom`, so every alert email was refused at `MAIL FROM` with a
 550 that `wazuh-maild` never logged.
+
+## Senders: one shared mailbox each
+
+Exchange stamps the sending mailbox's display name and address on every message, whatever the
+`From` header says, and an alias does not change that. So the relay has no `forceMailbox`: each
+message is sent from the mailbox its `From` names, and each sender has its own shared mailbox whose
+display name is what the reader sees. `noreply@` ("SMTP Relay") remains for the network cards,
+Alertmanager, Wazuh and the delivery canary.
+
+To add a sender, in this order:
+
+1. Create a shared mailbox with sign-in blocked. Its primary address and its sign-in name must both
+   equal the `From` address, because Graph looks the mailbox up by sign-in name.
+2. Add the mailbox to the management scope of the relay's `Application Mail.Send` role in Exchange.
+   The grant can take up to two hours to apply.
+3. Add the address to `allowedFrom` in `externalsecret.yaml`, then point the app at it.
 
 ## References
 
