@@ -40,7 +40,7 @@ spec:
               BRIEFING_MODEL_WRITE: claude
               # The mail goes through the cluster relay; the LAN name matches its certificate.
               BRIEFING_SMTP_HOST: smtp.${SECRET_DOMAIN}
-              BRIEFING_MAIL_FROM: noreply@${SECRET_DOMAIN}
+              BRIEFING_MAIL_FROM: briefing@${SECRET_DOMAIN}
             envFrom:
               - secretRef:
                   name: briefing-secret

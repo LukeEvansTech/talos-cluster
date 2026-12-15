@@ -39,7 +39,7 @@ spec:
               # The daily email through smtp2graph, as sleeper's summary; the LAN name matches its
               # certificate. The recipient comes from the secret (SAKUGA_DIGEST_TO).
               SAKUGA_SMTP_HOST: smtp.${SECRET_DOMAIN}
-              SAKUGA_MAIL_FROM: noreply@${SECRET_DOMAIN}
+              SAKUGA_MAIL_FROM: sakuga@${SECRET_DOMAIN}
             envFrom:
               - secretRef:
                   name: sakuga-secret
