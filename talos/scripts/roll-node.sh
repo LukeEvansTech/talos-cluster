@@ -32,7 +32,7 @@ fail() {
 }
 tools() { kubectl -n rook-ceph exec deploy/rook-ceph-tools -- "$@"; }
 # Runs privileged with hostPID on the node, so it is digest-pinned (Renovate: .renovaterc.json5).
-helper_image="docker.io/library/busybox:1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4"
+helper_image="docker.io/library/busybox:1.38.0@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5"
 # Any unhandled failure still ends in the marker a backgrounded caller waits on.
 trap 'echo "ROLL-FAIL $node unexpected failure at line $LINENO: $BASH_COMMAND"' ERR
 trap 'echo "ROLL-FAIL $node interrupted"; exit 130' INT TERM HUP
