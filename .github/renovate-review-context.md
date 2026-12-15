@@ -29,7 +29,9 @@ Architecture details relevant to impact assessment:
 - **App pattern**: most apps use the bjw-s/app-template chart via OCIRepository + a
   HelmRelease referencing it. PostBuild variable substitution (${SECRET_DOMAIN},
   ${TIMEZONE}, etc.) comes from a `cluster-secrets` Secret, injected by the root Flux
-  Kustomization patch in kubernetes/flux/cluster/ks.yaml.
+  Kustomization patch in kubernetes/flux/cluster/ks.yaml. With no `strategy` set, the chart
+  renders a Deployment as `Recreate` and a StatefulSet as `RollingUpdate`, so a single-replica
+  Deployment on a ReadWriteOnce claim already stops the old pod first.
 - **CNI / network policy**: Cilium (also provides Gateway API).
 - **Ingress / routing**: Envoy Gateway with HTTPRoute only (NOT Traefik/Ingress).
   Parent refs point to envoy-internal / envoy-external gateways in the network namespace.

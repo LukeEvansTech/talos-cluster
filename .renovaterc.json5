@@ -443,7 +443,8 @@
       group: {
         commitMessageTopic: "{{{groupName}}} group",
       },
-      minimumGroupSize: 1,
+      // Counts references, not images: the API image is used three times, plus the UI.
+      minimumGroupSize: 4,
     },
     {
       description: "Securo Group (backend + frontend ship under one release tag)",
