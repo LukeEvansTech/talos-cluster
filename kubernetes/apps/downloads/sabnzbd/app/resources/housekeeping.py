@@ -23,7 +23,7 @@ def prune():
     removed = 0
     with os.scandir(BACKUP_DIR) as entries:
         for entry in entries:
-            if entry.is_file(follow_symlinks=False) and entry.stat(follow_symlinks=False).st_mtime < cutoff:
+            if entry.name.endswith(".nzb.gz") and entry.stat(follow_symlinks=False).st_mtime < cutoff:
                 os.unlink(entry.path)
                 removed += 1
     if removed:
@@ -39,10 +39,11 @@ def api(**params):
 
 
 def resume_paused():
-    """Resume every individually paused job."""
+    """Resume individually paused jobs that SABnzbd has not flagged."""
     # SABnzbd pauses a job whose file records it cannot read after a restart, and never resumes it.
+    # A label marks a job it paused on purpose: encrypted, unwanted, duplicate, too large.
     for job in api(mode="queue", limit=0)["queue"]["slots"]:
-        if job["status"] == "Paused":
+        if job["status"] == "Paused" and not job["labels"]:
             api(mode="queue", name="resume", value=job["nzo_id"])
             log(f"resumed {job['filename']}")
 
