@@ -27,7 +27,7 @@ spec:
             # faster-whisper settings (TRANSCRIBE_DEVICE, COMPUTE_TYPE, SUBGEN_KWARGS) are gone.
             image:
               repository: docker.io/mccloud/subgen
-              tag: 2026.12.7@sha256:47dcdc566ae9e4a2ca2b48926bf89e064c992dac735d25887ce539bd0fd9bdda
+              tag: 2026.12.9@sha256:7d69b08b2cf4b2dfaa599d3f46e877550b9ab403852da42b624b82b94e444684
             env: &env
               # Multilingual, so Bazarr can also request task=translate; the turbo and distil
               # variants cannot translate.
