@@ -21,7 +21,7 @@ spec:
           app:
             image:
               repository: ghcr.io/fccview/cronmaster
-              tag: 2.5.0@sha256:3b01620dbf19ae0a2466e2738201001c97f200097c9c77e398e81b46da1912ad
+              tag: 2.5.1@sha256:ead56b13651bc555aafda41044ab9bb23db467656263a1cdcd9f217157c86937
             env:
               TZ: ${TIMEZONE}
               NODE_ENV: production
