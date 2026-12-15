@@ -13,8 +13,11 @@ about 30 hours without reading a byte, while roughly 3,800 downloaded jobs waite
 SABnzbd 5.2.0 runs par2 inside its own Python process instead of starting a `par2` helper, so there
 is no process for the watchdog to measure or kill, and its `par2` match was removed. All ten kills
 logged between 2026-09-29 and 2026-10-08 were `par2`. Whether the in-process repair can stall the same
-way is not known. If the post-processing queue stops on a job in `Repairing` or `Verifying`, restart
-the pod: `kubectl -n downloads rollout restart deploy/sabnzbd`. The gap is H-25 in the
+way is not known. If a job sits in `Repairing` or `Verifying` with the same progress for 30 minutes,
+check for a helper first, because `Verifying` also covers RAR checks:
+`kubectl -n downloads exec deploy/sabnzbd -c app -- sh -c 'cat /proc/[0-9]*/comm' | grep -E '^(unrar|7z)'`.
+If that prints a name, leave it to the watchdog. If it prints nothing, restart the pod:
+`kubectl -n downloads rollout restart deploy/sabnzbd`. The gap is H-25 in the
 [hardening backlog](../../operations/hardening-backlog.md).
 
 The sections below describe 5.1.3, where par2 was still a separate process.
