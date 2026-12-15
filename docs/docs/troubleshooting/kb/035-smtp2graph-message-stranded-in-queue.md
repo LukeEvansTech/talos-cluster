@@ -84,7 +84,9 @@ message is still mail the relay has accepted, so leave it in `queue/` until you 
 cause:
 
 - **Access denied:** the sender's mailbox is not in the Exchange RBAC-for-Applications scope of the
-  app registration, or was added less than two hours ago. Repair the scope, then re-queue. See
+  app registration, or was added less than two hours ago. The log names the mailbox: if it is not
+  one of the known senders, the message's `From` is wrong and the refusal is right, so fix the
+  sender. Otherwise repair the scope, then re-queue. See
   [Senders](../../apps/smtp2graph.md#senders-one-shared-mailbox-each).
 - **Invalid content, again:** check the file for real MIME damage (truncation, 8-bit bytes in a
   7-bit part). If it looks well-formed, wait and re-queue later rather than giving up after two

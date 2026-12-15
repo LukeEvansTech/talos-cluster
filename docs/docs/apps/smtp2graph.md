@@ -104,6 +104,9 @@ Alertmanager, Wazuh and the delivery canary.
 authenticated, since any client on the LAN may submit. What bounds the relay is the Exchange scope:
 it can send as these mailboxes and no others.
 
+The relay reads `From` one line at a time and does not unfold it, so a `From` whose address falls on
+a continuation line is never sent and stays in the queue. Keep sender names short.
+
 To add a sender, in this order:
 
 1. Create a shared mailbox with sign-in blocked. Its primary address and its sign-in name must both

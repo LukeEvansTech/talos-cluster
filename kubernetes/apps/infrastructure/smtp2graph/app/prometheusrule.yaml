@@ -17,8 +17,8 @@ spec:
             description: >-
               smtp2graph has {{ $value }} message(s) it has given up delivering. These
               will never arrive. Check `kubectl logs -n infrastructure deploy/smtp2graph`
-              for the Graph error. ErrorInvalidUser or ErrorSendAsDenied means the From address
-              is not the primary address and sign-in name of its own shared mailbox.
+              for the Graph error. ErrorInvalidUser means no mailbox has the From address as its
+              sign-in name; ErrorSendAsDenied means the mailbox may not send as it.
             summary: smtp2graph has mail it can never deliver.
           expr: smtp2graph_messages_failed > 0
           for: 15m
