@@ -25,7 +25,7 @@ spec:
           app:
             image:
               repository: gitlab/gitlab-ee
-              tag: 19.6.3-ee.0@sha256:327c92267ed300e46a3910d0e3f38b7a47d7a74dd756ac2235f344156b0c91e3
+              tag: 19.6.4-ee.0@sha256:b36a62dc961146518027cf09aec0c47767c373a649bdf577a94557b831cf263e
             env:
               TZ: ${TIMEZONE}
               GITLAB_OMNIBUS_CONFIG: |
