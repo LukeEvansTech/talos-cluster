@@ -77,7 +77,7 @@ jobs:
             --jq '.[] | "\(.commit.author.name) <\(.commit.author.email)>"' \
             | sort -u)
           printf 'commit authors in this PR:\n%s\n\n' "$authors"
-          if printf '%s\n' "$authors" | grep -qiE 'anthropic\.com|@users\.noreply\.anthropic'; then
+          if grep -qiE 'anthropic\.com|@users\.noreply\.anthropic' <<<"$authors"; then
             echo "::error::A commit in this pull request carries an assistant author identity. GitHub's squash merge would append a co-author trailer to main, which AGENTS.md forbids. Re-author the commits (git rebase --exec 'git commit --amend --no-edit --reset-author') and force-push the branch."
             exit 1
           fi
