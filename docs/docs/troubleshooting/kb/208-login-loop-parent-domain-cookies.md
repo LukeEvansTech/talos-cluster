@@ -14,10 +14,11 @@ few seconds. The same login works in a private window and from `curl` through th
 Cookies set on the parent domain `.${SECRET_DOMAIN}` are sent to every app under it. Analytics
 cookies left there by an unrelated site arrive in the same `Cookie` header as the app's session
 cookie. An app whose cookie parser stops at a value it cannot read then never sees its session
-cookie, so it treats the next request as logged out. SABnzbd is the case seen here; it parses
-cookies with CherryPy and Python's `http.cookies`. Its session cookie is also bound to the client
-address from `X-Forwarded-For`, which stays stable through the Envoy gateway, so the proxy is not
-the cause.
+cookie, so it treats the next request as logged out. SABnzbd 5.1.3 is the case seen here; it parsed
+cookies with CherryPy and Python's `http.cookies`. Its session cookie was also bound to the client
+address from `X-Forwarded-For`, which stays stable through the Envoy gateway, so the proxy was not
+the cause. SABnzbd 5.2.0 replaced CherryPy with Starlette and no longer ties a session to the client
+address; the loop has not been tested there.
 
 Clearing the app's own site data leaves the parent-domain cookies in place, which is why that
 does not help. A private window starts without them, which is why it works.
