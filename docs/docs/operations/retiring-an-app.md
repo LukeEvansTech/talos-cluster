@@ -104,7 +104,7 @@ with its PushSecret, and its row in the AI stack docs.
 ## 3. Run the check
 
 ```bash
-python3 .github/scripts/check_archived_app_refs.py
+uv run -q --no-project --with pyyaml python3 .github/scripts/check_archived_app_refs.py
 ```
 
 For every directory under `.archive/kubernetes/apps/<ns>/<app>` with a `ks.yaml`, it takes the
@@ -250,7 +250,7 @@ the prefix, and the check passes:
 
 ```bash
 app=<app>; ns=<ns>; m="(^|[/ ])${app}([- ]|$)"
-python3 .github/scripts/check_archived_app_refs.py          # exits 0
+uv run -q --no-project --with pyyaml python3 .github/scripts/check_archived_app_refs.py  # exits 0
 flux get kustomizations -A | grep -E "$m"
 flux get helmreleases -A | grep -E "$m"
 kubectl get pvc,replicationsources,replicationdestinations,httproutes,externalsecrets -A | grep -E "$m"

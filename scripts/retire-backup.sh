@@ -6,6 +6,12 @@
 # 2700) bounds each sync, which the volsync mover jitter alone can delay by up to 15 minutes.
 set -euo pipefail
 
+# mise points KUBECONFIG at the checkout root, and the gitignored file is only in the main one.
+[ "${KUBECONFIG:-}" != "$(git rev-parse --show-toplevel)/kubeconfig" ] || [ -r "$KUBECONFIG" ] || {
+    echo "no kubeconfig at $KUBECONFIG; in a worktree, link the main checkout's there" >&2
+    exit 2
+}
+
 ns=${1:?namespace}
 shift
 kss=("$@")
