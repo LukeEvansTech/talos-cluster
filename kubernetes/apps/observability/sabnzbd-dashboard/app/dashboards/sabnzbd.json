@@ -157,32 +157,6 @@
                 "value": "bytes"
               }
             ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Success Rate"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percentunit"
-              },
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "options": {
-                      "NaN": {
-                        "index": 0,
-                        "text": "N/A"
-                      }
-                    },
-                    "type": "value"
-                  }
-                ]
-              }
-            ]
           }
         ]
       },
@@ -281,18 +255,6 @@
           "legendFormat": "Remaining",
           "range": false,
           "refId": "E"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "editorMode": "code",
-          "expr": "sum(sabnzbd_server_articles_success{instance=~\"${sabnzbd_instance}\"}) / sum(sabnzbd_server_articles_total{instance=~\"${sabnzbd_instance}\"})",
-          "hide": false,
-          "legendFormat": "Success Rate",
-          "range": true,
-          "refId": "F"
         }
       ],
       "title": "Downloads",

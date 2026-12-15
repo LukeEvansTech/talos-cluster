@@ -23,7 +23,7 @@ spec:
             image:
               repository: ghcr.io/home-operations/sabnzbd
               tag: 5.2.0@sha256:94da7f63d4b60f7a7641494dc6f0d7a90468f4235dbc061e2dd4d1097c3a2619
-            # Watchdog (pp-watchdog.sh, KB-059) for a stalled par2/unrar/7z helper, run in this
+            # Watchdog (pp-watchdog.sh, KB-059) for a stalled unrar/7z helper, run in this
             # container: a sidecar would need shareProcessNamespace, exposing this pod's secrets.
             command:
               - "/usr/bin/catatonit"

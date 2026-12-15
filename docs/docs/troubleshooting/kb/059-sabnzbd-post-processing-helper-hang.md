@@ -1,12 +1,23 @@
 # KB-059: A hung par2/unrar/7z helper stalls the entire SABnzbd queue
 
-**Status:** Resolved (#5466).
+**Status:** Resolved for unrar and 7z (#5466). Since SABnzbd 5.2.0 a stalled par2 repair is not covered.
 
 ## Symptom
 
 SABnzbd's post-processing queue stops advancing. Downloads keep completing and queuing for
 post-processing, but nothing finishes it. On 2026-09-26 a par2 repair spun on one CPU core for
 about 30 hours without reading a byte, while roughly 3,800 downloaded jobs waited behind it.
+
+## par2 since SABnzbd 5.2.0
+
+SABnzbd 5.2.0 runs par2 inside its own Python process instead of starting a `par2` helper, so there
+is no process for the watchdog to measure or kill, and its `par2` match was removed. All ten kills
+logged between 2026-09-29 and 2026-10-08 were `par2`. Whether the in-process repair can stall the same
+way is not known. If the post-processing queue stops on a job in `Repairing` or `Verifying`, restart
+the pod: `kubectl -n downloads rollout restart deploy/sabnzbd`. The gap is H-25 in the
+[hardening backlog](../../operations/hardening-backlog.md).
+
+The sections below describe 5.1.3, where par2 was still a separate process.
 
 ## Cause
 
@@ -15,7 +26,7 @@ unrar, 7z) it shells out to. A single helper that hangs, rather than crashing or
 every job queued behind it indefinitely.
 
 SABnzbd's own `mode=cancel_pp` API cannot be used to recover from this: `PostProcessor.cancel_pp`
-(checked against 5.1.3 and `develop`) returns after checking only the first job in its list, so it
+(checked against 5.1.3 and 5.2.0) returns after checking only the first job in its list, so it
 misses the active job whenever another job is ahead of it in the queue.
 
 No existing tool in this repository covered the gap. decluttarr (already deployed) deliberately
@@ -25,7 +36,7 @@ skips completed downloads. Cleanuparr is torrent-only.
 
 `resources/pp-watchdog.sh`, run in the background inside the SABnzbd app container (`catatonit --
 sh -c "/pp-watchdog/pp-watchdog.sh & exec /entrypoint.sh"`), watches `rchar + wchar` from
-`/proc/<pid>/io` for every `par2`/`unrar`/`7z` process once a minute. A helper whose counters
+`/proc/<pid>/io` for every `unrar`/`7z` process (and `par2`, before 5.2.0) once a minute. A helper whose counters
 have advanced less than 16 MiB in 30 minutes gets `SIGTERM`; one that survives 5 more minutes gets
 `SIGKILL`. The floor matters: a hung `par2` seen on 2026-09-28 sat at 97% CPU for 2 hours while
 still reading about 0.5 MB every few minutes, so a "no I/O at all" rule never fired. A healthy

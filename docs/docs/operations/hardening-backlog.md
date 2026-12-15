@@ -21,6 +21,19 @@ instance but not the class, say so; the class is what stays open.
 
 ## Open
 
+### H-25: Nothing detects a stalled par2 repair in SABnzbd
+
+**Found:** 2026-12-15, while reviewing the SABnzbd 5.2.0 update.
+
+SABnzbd 5.2.0 runs par2 inside its own process. The post-processing watchdog
+([KB-059](../troubleshooting/kb/059-sabnzbd-post-processing-helper-hang.md)) finds stalled helpers by
+process name, so it now covers only `unrar` and `7z`. Every kill it had logged was `par2`. SABnzbd
+post-processes one job at a time, so a stalled repair would hold up the whole queue, and exportarr has
+no post-processing metric to alert on.
+
+**Closes it:** an alert on a post-processing job whose status line has not changed for 30 minutes, or
+evidence that the in-process repair does not stall.
+
 ### H-24: Nine CronJobs have no alert on the age of their last success
 
 **Found:** 2026-11-20, after `etcd-defrag` ran green for five days without defragmenting.
