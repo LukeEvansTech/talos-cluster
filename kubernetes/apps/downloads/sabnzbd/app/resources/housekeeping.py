@@ -23,7 +23,9 @@ def prune():
     removed = 0
     with os.scandir(BACKUP_DIR) as entries:
         for entry in entries:
-            if entry.name.endswith(".nzb.gz") and entry.stat(follow_symlinks=False).st_mtime < cutoff:
+            if not entry.name.endswith(".nzb.gz") or not entry.is_file(follow_symlinks=False):
+                continue
+            if entry.stat(follow_symlinks=False).st_mtime < cutoff:
                 os.unlink(entry.path)
                 removed += 1
     if removed:
