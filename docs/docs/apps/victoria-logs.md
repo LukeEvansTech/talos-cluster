@@ -23,8 +23,9 @@ use the same listener.
 ### Senders that go quiet
 
 `SyslogSenderQuiet` (in the vmalert HelmRelease) fires when an address that logged in at least 12
-separate hours of the last 7 days has sent nothing for 24 hours. It clears by itself once the
-sender's last line is about a week old, so a device retired on purpose needs no rule change.
+separate hours of the last 7 days has sent nothing for 24 hours. It also clears once fewer than 12
+active hours are left in that window: up to a week for a busy sender, sooner for a sparse one. So a
+device retired on purpose needs no rule change, but a resolved alert does not prove the sender is back.
 
 - **Grouped by `remote_ip`, not `hostname`.** Some devices send RFC3164 lines with no hostname, and
   the parser then takes the first word of the message instead (`last message repeated 2 times`

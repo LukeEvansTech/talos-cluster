@@ -127,10 +127,11 @@ spec:
                 - alert: SyslogSenderQuiet
                   # Why 24h and why grouped by address: docs/docs/apps/victoria-logs.md.
                   expr: >-
-                    _time:7d remote_ip:*
-                    | stats by (remote_ip, hostname, _time:1h) count() as lines
-                    | stats by (remote_ip) count_uniq(_time) as active_hours,
-                    count() if (_time:24h) as recent, row_max(lines, hostname) as top
+                    _time:7d format:in(rfc3164,rfc5424) remote_ip:*
+                    | stats by (remote_ip, hostname, _time:1h) count() as n, count() if (_time:24h) as n24
+                    | stats by (remote_ip, hostname) count() as hours, sum(n) as lines, sum(n24) as lines24
+                    | stats by (remote_ip) sum(hours) as active_hours, sum(lines24) as recent,
+                    row_max(lines, hostname) as top
                     | filter active_hours:>=12 recent:=0
                     | unpack_json from top fields (hostname)
                     | stats by (remote_ip, hostname) max(active_hours) as active_hours
