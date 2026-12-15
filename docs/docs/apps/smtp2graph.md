@@ -100,6 +100,10 @@ message is sent from the mailbox its `From` names, and each sender has its own s
 display name is what the reader sees. `noreply@` ("SMTP Relay") remains for the network cards,
 Alertmanager, Wazuh and the delivery canary.
 
+`allowedFrom` checks the envelope sender; the mailbox comes from the `From` header. Neither is
+authenticated, since any client on the LAN may submit. What bounds the relay is the Exchange scope:
+it can send as these mailboxes and no others.
+
 To add a sender, in this order:
 
 1. Create a shared mailbox with sign-in blocked. Its primary address and its sign-in name must both

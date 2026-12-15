@@ -83,8 +83,9 @@ kubectl -n infrastructure exec deploy/smtp2graph -c metrics -- python -c \
 message is still mail the relay has accepted, so leave it in `queue/` until you have fixed the
 cause:
 
-- **Access denied:** the Exchange RBAC-for-Applications scope on the app registration changed.
-  See the `send.forceMailbox` note in `externalsecret.yaml`. Repair the scope, then re-queue.
+- **Access denied:** the sender's mailbox is not in the Exchange RBAC-for-Applications scope of the
+  app registration, or was added less than two hours ago. Repair the scope, then re-queue. See
+  [Senders](../../apps/smtp2graph.md#senders-one-shared-mailbox-each).
 - **Invalid content, again:** check the file for real MIME damage (truncation, 8-bit bytes in a
   7-bit part). If it looks well-formed, wait and re-queue later rather than giving up after two
   tries.
