@@ -69,4 +69,5 @@ A run that the cloud permission check refuses, or that never fires, writes no re
 `loops-missed` CronJob (every 15 minutes) reads each loop's schedule from its prompt in the private
 loops repository and writes an `event: missed` record, with the run's `due` time, for every due time
 in the last day with no start within 50 minutes; `LoopMissedRun` alerts on each one. Retired loops and
-loops with no start in 28 days (LoopStale's case) are skipped.
+loops with no start in 28 days (LoopStale's case) are skipped, and so are due times before the prompt's
+last commit: a changed schedule does not count against the hours before it.

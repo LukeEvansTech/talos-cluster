@@ -114,6 +114,17 @@ def schedules(repo, token):
     return out
 
 
+def prompt_changed(repo, token, loop):
+    """When the loop's prompt, which holds its schedule, was last changed."""
+    path = urllib.parse.quote(f"loops/{loop}/prompt.md")
+    req = urllib.request.Request(
+        f"https://api.github.com/repos/{repo}/commits?path={path}&per_page=1",
+        headers={"Authorization": f"Bearer {token}", "User-Agent": "loops-missed"},
+    )
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return ts(json.load(r)[0]["commit"]["committer"]["date"])
+
+
 def query(base, q):
     """Runs a LogsQL query and returns its JSON lines."""
     body = urllib.parse.urlencode({"query": q}).encode()
@@ -150,7 +161,12 @@ def main():
         mine = [x for x in recent if x.get("loop") == loop]
         starts = [ts(x["_time"]) for x in mine if x.get("event") == "start"]
         done = {ts(x["due"]) for x in mine if x.get("event") == "missed" and x.get("due")}
-        for d in missed(expr, starts, done, ts(r["first"]), now):
+        late = missed(expr, starts, done, ts(r["first"]), now)
+        if late:
+            # A new schedule says nothing about the hours before it. Asked only when a run looks missed.
+            changed = prompt_changed(repo, token, loop)
+            late = [d for d in late if d >= changed]
+        for d in late:
             lines.append(
                 {
                     "app": "loops",
