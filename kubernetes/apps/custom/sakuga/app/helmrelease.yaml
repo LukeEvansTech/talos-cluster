@@ -23,7 +23,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/sakuga
-              tag: 0.23.4@sha256:146614c2ae0431e3a57f7b3311cc6e383e8fe6935aacfc2db99320ac8444d9fb
+              tag: 0.24.0@sha256:d0bc98494e7529038a54569a5b3e8ec3727c6e8f4cac06badd756736c9950a3d
             env:
               TZ: ${TIMEZONE}
               # The phone app's bundle; with the key in the secret, alerts also go to phones.
