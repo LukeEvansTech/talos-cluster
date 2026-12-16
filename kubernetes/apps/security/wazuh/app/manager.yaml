@@ -222,4 +222,5 @@ spec:
         storageClassName: ceph-block
         resources:
           requests:
-            storage: 20Gi
+            # The vulnerability feed is about 14Gi, and an update unpacks a second copy beside it.
+            storage: 40Gi

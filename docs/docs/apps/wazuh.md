@@ -154,6 +154,26 @@ Between steps 3 and 5 the manager and dashboard are still using the old password
 indexer still accepts until step 4 lands, so the stack keeps working throughout rather than
 breaking mid-procedure.
 
+## Growing the manager volume
+
+`volumeClaimTemplates` cannot be changed on a live StatefulSet, so a new size in Git does not reach
+the cluster by itself. The vulnerability feed takes about 14Gi and an update unpacks a second copy
+beside it, which is how 20Gi filled in December 2026.
+
+1. `flux suspend kustomization wazuh -n security`, then merge the new size and wait until the
+   `wazuh` ExternalArtifact in `security` carries the merge revision or a later one.
+2. Scale `sts/wazuh-manager` to 0. Wait until the pod is gone and `rbd status` on the image lists no
+   watchers: two writers would corrupt the file system.
+3. Take a `VolumeSnapshot` with `volumeSnapshotClassName: csi-ceph-blockpool` (there is no default
+   class) and wait for `readyToUse: true`. Then set the new size on the `data-wazuh-manager-0` claim
+   and wait for its `FileSystemResizePending` condition.
+4. Grow the file system offline, because a failed online grow makes the next mount fail too. Map the
+   image with `rbd` on a node and check `blockdev --getsize64` shows the new size. Look with
+   `e2fsck -f -n`, then run `e2fsck -f -y` (`resize2fs` refuses a file system not checked since its
+   last mount) and `resize2fs`, and unmap it.
+5. `kubectl delete sts wazuh-manager -n security --cascade=orphan`, then
+   `flux resume kustomization wazuh -n security`, which recreates it at the new size.
+
 ## References
 
 - `kubernetes/apps/security/wazuh/app/externalsecret.yaml`, the credential Secret and the
