@@ -67,7 +67,7 @@ uv = "0.13.15"
 # updates, e.g. just 1.57.0 in #3601, work fine). Every other tool here is already exact-pinned.
 node = "26.15.0"
 "npm:markdownlint-cli" = "0.50.1"
-"npm:prettier" = "3.10.2"
+"npm:prettier" = "3.10.3"
 "pipx:black" = "26.12.0"
 "pipx:codespell" = "2.4.3"
 "pipx:isort" = "9.0.2"
