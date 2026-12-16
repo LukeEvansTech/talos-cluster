@@ -17,6 +17,17 @@ spec:
           for: 15m
           labels:
             severity: critical
+        # A failed poll keeps serving the last readings with HTTP 200, so up stays 1.
+        - alert: VMwareHealthReadingsStale
+          annotations:
+            summary: "vCenter alarms and vSAN health are not being read; the last readings are old or missing."
+          expr: |-
+            time() - vsphere_disk_last_success_timestamp_seconds{job="vmware-exporter"} > 3600
+            or
+            absent(vsphere_disk_last_success_timestamp_seconds{job="vmware-exporter"})
+          for: 15m
+          labels:
+            severity: warning
         - alert: VMwareDatastoreLowSpace
           annotations:
             summary: "Datastore {{ $labels.ds_name }} has less than 10% free space."

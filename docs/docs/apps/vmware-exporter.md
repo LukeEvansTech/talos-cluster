@@ -26,6 +26,16 @@ machine) and a `PrometheusRule` round out the app.
   substitution on the generated ConfigMap, so it does not blank the dashboards' own
   `${datasource}`/`${__interval}` macros.
 
+- The `disks` sidecar (`app/disks/disks.py`) reads what the main exporter leaves out, every five
+  minutes with the same account: disk firmware, the alarms vCenter has triggered, configuration
+  issues, and each host's vSAN health, HA state and NIC link speeds (`vsphere_*`). A host whose vSAN
+  state could not be read has no `vsphere_host_vsan_*` series, so check for three hosts as well as
+  for the value. A failed poll keeps the last readings: check
+  `vsphere_disk_last_success_timestamp_seconds` before trusting them.
+- vCenter's overall vSAN health alarm is disabled, so vSAN faults show as the alarms of its
+  individual tests. The image's pyVmomi lacks the
+  types of vCenter's vSAN health service, so that service itself is not read.
+
 ## Alert notes
 
 - `VMwareHostPoweredOff` assumes `vmware_host_power_state == 1` means `poweredOn`. That has not
