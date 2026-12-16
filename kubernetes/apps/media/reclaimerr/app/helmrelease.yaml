@@ -19,7 +19,7 @@ spec:
           app:
             image:
               repository: ghcr.io/jessielw/reclaimerr
-              tag: 0.6.26@sha256:13076b7908ae4f2695d2a3b550f31f7a28eb110126d9f320cc53c8b5663da10e
+              tag: 0.6.28@sha256:d78098fcb4fb6c77f2c409e3cab0a1266c99680123f784ea0dbb188699331499
             # Skip the image entrypoint: with TZ set it writes /etc/localtime, which the read-only root refuses.
             command:
               - sh
