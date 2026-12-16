@@ -88,17 +88,17 @@ strategy. Reloader restarts the pod whenever the certificate Secret changes, and
 `letsencrypt-production` issuer uses the `shortlived` profile (6-day certificates), so that is a
 restart every few days; on an `emptyDir` each one would erase queued and failed mail.
 
-Wazuh sends as `noreply@` itself. Until 2026-10-14 it sent as `wazuh@`, which has no mailbox
-and is not on `allowedFrom`, so every alert email was refused at `MAIL FROM` with a
-550 that `wazuh-maild` never logged.
+A sender whose address is missing from `allowedFrom` is refused at `MAIL FROM` with a 550 that many
+clients never log. Wazuh lost its alert email this way until 2026-10-14.
 
 ## Senders: one shared mailbox each
 
 Exchange stamps the sending mailbox's display name and address on every message, whatever the
 `From` header says, and an alias does not change that. So the relay has no `forceMailbox`: each
 message is sent from the mailbox its `From` names, and each sender has its own shared mailbox whose
-display name is what the reader sees. `noreply@` ("SMTP Relay") remains for the network cards,
-Alertmanager, Wazuh and the delivery canary.
+display name is what the reader sees. Both NAS boxes share `truenas@`, and every network card shares
+`ups@`; the subject or body names the device. `noreply@` ("SMTP Relay") remains for the delivery
+canary and for any sender not yet moved to its own address.
 
 `allowedFrom` checks the envelope sender; the mailbox comes from the `From` header. Neither is
 authenticated, since any client on the LAN may submit. What bounds the relay is the Exchange scope:
