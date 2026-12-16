@@ -26,6 +26,27 @@ spec:
           for: 1h
           labels:
             severity: warning
+        # Alerts go to the phone app alone: with no phone registered they go nowhere, and a
+        # sweep still counts as delivering, so OkimonoNotDelivering would stay quiet.
+        - alert: OkimonoNoPhones
+          annotations:
+            summary: >-
+              okimono reports no phone registered, or no phone count at all, so its alerts
+              may be going nowhere.
+            description: >-
+              Open the Okimono app on the phone, sign in and allow notifications; that
+              registers it and creates the count. If the count stays missing or 0, check
+              kubectl -n custom logs deploy/okimono, and the Notifications page for what was
+              sent.
+          expr: |-
+            fieldkit_phones_registered{namespace="custom", job="okimono"} == 0
+            or (
+              okimono_last_success_timestamp_seconds
+              unless on (namespace, job) fieldkit_phones_registered{namespace="custom", job="okimono"}
+            )
+          for: 1h
+          labels:
+            severity: warning
         - alert: OkimonoMetricsMissing
           annotations:
             summary: >-
