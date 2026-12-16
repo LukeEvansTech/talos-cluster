@@ -48,7 +48,7 @@ spec:
               capabilities:
                 drop:
                   - ALL
-          # Disk firmware per ESXi host, for the firmware watcher: the main exporter has none.
+          # Disk firmware, vCenter alarms and vSAN health: the main exporter has none of them.
           disks:
             image: *image
             command:
@@ -58,7 +58,7 @@ spec:
             env:
               VSPHERE_HOST: ${SECRET_VSPHERE_ENDPOINT}
               METRICS_PORT: &disksPort 9273
-              POLL_INTERVAL_SECONDS: "3600"
+              POLL_INTERVAL_SECONDS: "300"
             envFrom:
               - secretRef:
                   name: vmware-exporter-secret
