@@ -39,6 +39,7 @@ spec:
               SONARR_URL: http://sonarr.media.svc.cluster.local
               RADARR_LINK_URL: https://radarr.${SECRET_DOMAIN}
               SONARR_LINK_URL: https://sonarr.${SECRET_DOMAIN}
+              APNS_TOPIC: com.codelooks.curator
             envFrom:
               - secretRef:
                   name: curator-secret
