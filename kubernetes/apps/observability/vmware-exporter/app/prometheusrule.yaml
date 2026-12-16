@@ -20,7 +20,7 @@ spec:
         # A failed poll keeps serving the last readings with HTTP 200, so up stays 1.
         - alert: VMwareHealthReadingsStale
           annotations:
-            summary: "vCenter alarms and vSAN health have not been read for over an hour."
+            summary: "vCenter alarms and vSAN health are not being read; the last readings are old or missing."
           expr: |-
             time() - vsphere_disk_last_success_timestamp_seconds{job="vmware-exporter"} > 3600
             or
