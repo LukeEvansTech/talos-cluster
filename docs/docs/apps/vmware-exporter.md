@@ -33,7 +33,8 @@ machine) and a `PrometheusRule` round out the app.
   for the value. A failed poll keeps the last readings: check
   `vsphere_disk_last_success_timestamp_seconds` before trusting them.
 - vCenter's overall vSAN health alarm is disabled, so vSAN faults show as the alarms of its
-  individual tests. The image's pyVmomi has no vSAN types, so the health service itself is not read.
+  individual tests. The image's pyVmomi lacks the
+  types of vCenter's vSAN health service, so that service itself is not read.
 
 ## Alert notes
 

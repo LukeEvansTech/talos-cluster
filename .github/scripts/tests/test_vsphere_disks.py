@@ -71,6 +71,13 @@ class HealthTest(unittest.TestCase):
         self.assertNotIn("vsphere_host_vsan_healthy", names)
         self.assertIn("vsphere_host_nic_link_speed_mbps", names)
 
+    def test_optional_objects_missing(self):
+        """A host without its network or vSAN object loses only those rows."""
+        bare = host(None)
+        bare.config.network = None
+        bare.configManager.vsanSystem = None
+        self.assertEqual([row[0] for row in DISKS.host_health(bare, "h1")], ["vsphere_host_ha_state_info"])
+
     def test_one_series_per_label_set(self):
         """Two alarms with the same labels become one series, with the earlier start."""
         metric = "vsphere_triggered_alarm_timestamp_seconds"

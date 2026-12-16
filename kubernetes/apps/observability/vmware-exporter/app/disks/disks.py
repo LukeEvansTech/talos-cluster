@@ -38,11 +38,14 @@ LOCK = threading.Lock()
 def host_health(host, name):
     """Return one connected host's health as (metric, labels, value) rows."""
     rows = []
-    for nic in host.config.network.pnic:
+    # vSphere marks both the network and the vSAN objects optional.
+    for nic in host.config.network.pnic if host.config.network else []:
         speed = nic.linkSpeed.speedMb if nic.linkSpeed else 0
         rows.append(("vsphere_host_nic_link_speed_mbps", {"host": name, "nic": nic.device}, speed))
     if host.runtime.dasHostState:
         rows.append(("vsphere_host_ha_state_info", {"host": name, "state": host.runtime.dasHostState.state}, 1))
+    if not host.configManager.vsanSystem:
+        return rows
     try:
         vsan = host.configManager.vsanSystem.QueryHostStatus()
     except (vim.fault.VimFault, vmodl.RuntimeFault) as exc:
