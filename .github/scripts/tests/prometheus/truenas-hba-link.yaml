@@ -2,6 +2,7 @@
 # promtool unit tests for the main NAS's SAS card alerts; run by .github/scripts/check_prometheus_rules.py.
 # First case: the front card is healthy throughout; at 1h the rear card logs 900 errors and loses a disk.
 # Second case: no series at all, as when the collector cannot read the cards.
+# Third case: only the front card reports.
 rule_files:
   - kubernetes/apps/observability/truenas-exporter/app/prometheusrule.yaml
 evaluation_interval: 1m
@@ -41,7 +42,8 @@ tests:
               card: rear
             exp_annotations:
               summary: >-
-                TrueNAS rear SAS card is missing disks. Front should see 24 and rear 12.
+                TrueNAS rear SAS card is missing disks, or its disk count is not being reported. Front
+                should see 24 and rear 12.
   - interval: 5m
     input_series: []
     alert_rule_test:
@@ -50,7 +52,30 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
-              box: truenas
+              card: front
             exp_annotations:
               summary: >-
-                TrueNAS SAS card disk counts are not being reported. Front should see 24 and rear 12.
+                TrueNAS front SAS card is missing disks, or its disk count is not being reported. Front
+                should see 24 and rear 12.
+          - exp_labels:
+              severity: warning
+              card: rear
+            exp_annotations:
+              summary: >-
+                TrueNAS rear SAS card is missing disks, or its disk count is not being reported. Front
+                should see 24 and rear 12.
+  - interval: 5m
+    input_series:
+      - series: 'truenas_hba_disks{box="truenas",card="front"}'
+        values: "24x12"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: TrueNASHbaDisksMissing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              card: rear
+            exp_annotations:
+              summary: >-
+                TrueNAS rear SAS card is missing disks, or its disk count is not being reported. Front
+                should see 24 and rear 12.
