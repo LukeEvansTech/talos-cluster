@@ -8,9 +8,9 @@ evaluation_interval: 1m
 tests:
   - interval: 5m
     input_series:
-      - series: 'truenas_hba_link_errors_30m{box="truenas",card="front"}'
+      - series: 'truenas_hba_errors_30m{box="truenas",card="front"}'
         values: "0x36"
-      - series: 'truenas_hba_link_errors_30m{box="truenas",card="rear"}'
+      - series: 'truenas_hba_errors_30m{box="truenas",card="rear"}'
         values: "0x11 900x24"
       - series: 'truenas_hba_disks{box="truenas",card="front"}'
         values: "24x36"
@@ -18,21 +18,21 @@ tests:
         values: "12x11 11x24"
     alert_rule_test:
       - eval_time: 55m
-        alertname: TrueNASHbaLinkErrors
+        alertname: TrueNASHbaErrors
         exp_alerts: []
       - eval_time: 55m
         alertname: TrueNASHbaDisksMissing
         exp_alerts: []
       - eval_time: 1h10m
-        alertname: TrueNASHbaLinkErrors
+        alertname: TrueNASHbaErrors
         exp_alerts:
           - exp_labels:
               severity: warning
               card: rear
             exp_annotations:
               summary: >-
-                TrueNAS rear SAS card logged 900 link errors in 30 minutes. If the NAS has just
-                rebooted, the link came up bad: another reboot has cleared it.
+                TrueNAS rear SAS card logged 900 errors in 30 minutes. If the NAS has just
+                rebooted, suspect a bad link: another reboot has cleared it.
       - eval_time: 1h40m
         alertname: TrueNASHbaDisksMissing
         exp_alerts:

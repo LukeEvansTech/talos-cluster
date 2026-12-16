@@ -119,15 +119,15 @@ spec:
           for: 15m
           labels:
             severity: warning
-        # Earlier and broader than the CRC rule: the SAS card driver's own link errors, normally 0. The
+        # Earlier and broader than the CRC rule: the SAS card driver's own error lines, normally 0. The
         # bad boot on 2026-12-08 logged 2375 in 75 minutes. From truenas-apps-cr's zfs-pool-metrics.sh.
-        - alert: TrueNASHbaLinkErrors
+        - alert: TrueNASHbaErrors
           annotations:
             summary: >-
-              TrueNAS {{ $labels.card }} SAS card logged {{ $value | printf "%.0f" }} link errors in 30
-              minutes. If the NAS has just rebooted, the link came up bad: another reboot has cleared it.
+              TrueNAS {{ $labels.card }} SAS card logged {{ $value | printf "%.0f" }} errors in 30
+              minutes. If the NAS has just rebooted, suspect a bad link: another reboot has cleared it.
           expr: |-
-            max by (card) (truenas_hba_link_errors_30m{box="truenas"}) > 20
+            max by (card) (truenas_hba_errors_30m{box="truenas"}) > 20
           for: 5m
           labels:
             severity: warning
