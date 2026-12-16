@@ -23,6 +23,8 @@ spec:
             summary: "vCenter alarms and vSAN health have not been read for over an hour."
           expr: |-
             time() - vsphere_disk_last_success_timestamp_seconds{job="vmware-exporter"} > 3600
+            or
+            absent(vsphere_disk_last_success_timestamp_seconds{job="vmware-exporter"})
           for: 15m
           labels:
             severity: warning
