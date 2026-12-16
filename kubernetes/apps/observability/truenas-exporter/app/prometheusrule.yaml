@@ -119,6 +119,33 @@ spec:
           for: 15m
           labels:
             severity: warning
+        # Earlier and broader than the CRC rule: the SAS card driver's own link errors, normally 0. The
+        # bad boot on 2026-12-08 logged 2375 in 75 minutes. From truenas-apps-cr's zfs-pool-metrics.sh.
+        - alert: TrueNASHbaLinkErrors
+          annotations:
+            summary: >-
+              TrueNAS {{ $labels.card }} SAS card logged {{ $value | printf "%.0f" }} link errors in 30
+              minutes. If the NAS has just rebooted, the link came up bad: another reboot has cleared it.
+          expr: |-
+            max by (card) (truenas_hba_link_errors_30m{box="truenas"}) > 20
+          for: 5m
+          labels:
+            severity: warning
+        # 24 front bays and 12 rear bays, all filled. The absent() half covers a failed collector read.
+        - alert: TrueNASHbaDisksMissing
+          annotations:
+            summary: >-
+              TrueNAS {{ with $labels.card }}{{ . }} SAS card is missing disks{{ else }}SAS card disk
+              counts are not being reported{{ end }}. Front should see 24 and rear 12.
+          expr: |-
+            max by (card) (truenas_hba_disks{box="truenas",card="front"}) < 24
+            or
+            max by (card) (truenas_hba_disks{box="truenas",card="rear"}) < 12
+            or
+            absent(truenas_hba_disks{box="truenas"})
+          for: 30m
+          labels:
+            severity: warning
         # Growth, not presence: a disk can sit on a few stable pending sectors for months, and an
         # alert on any non-zero count pages daily for a drive that is worth keeping in service.
         # Keyed by serial: sdX letters can move after a reboot, which would make a disk look new.
