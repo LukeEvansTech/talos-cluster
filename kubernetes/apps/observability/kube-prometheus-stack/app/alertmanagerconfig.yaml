@@ -125,9 +125,9 @@ spec:
           sendResolved: false
     - name: email
       emailConfigs:
-        # noreply@ is the smtp2graph sender already on its allowedFrom gate.
+        # smtp2graph refuses any From that is not on its allowedFrom list.
         - to: ${SECRET_ACME_EMAIL}
-          from: noreply@${SECRET_DOMAIN}
+          from: alertmanager@${SECRET_DOMAIN}
           smarthost: smtp.${SECRET_DOMAIN}:25
           sendResolved: true
     - name: pushover

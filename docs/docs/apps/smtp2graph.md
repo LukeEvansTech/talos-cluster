@@ -64,14 +64,16 @@ opportunistically (nodemailer) then fails to send.
 | tandoor | Required | `EMAIL_USE_TLS: "1"` |
 | scanopy | Required | lettre requires it on any port but 465; it also logs in as user `scanopy` |
 | epicgames | Opportunistic | nodemailer upgrades whenever STARTTLS is offered |
+| wapy | Opportunistic | nodemailer, as above; it also logs in as user `wapy` |
 | wazuh (`wazuh-maild`) | None | maild cannot do TLS |
 | UPS and PDU network cards | None | configured without SSL |
 | delivery canary | None | loopback inside the pod |
 
 TLS stays optional (`secure: false`) because of the last three rows. Login stays optional too
-(`requireAuth` unset); the one user, `scanopy`, exists because Scanopy's mailer always sends AUTH.
-Its password is `SCANOPY_SMTP_PASSWORD` in the `scanopy` 1Password item, and its own `allowedFrom`
-limits it to `scanopy@`. With TLS on, smtp2graph accepts a login only after STARTTLS.
+(`requireAuth` unset). Two users, `scanopy` and `wapy`, exist because those mailers always send AUTH.
+Their passwords are `SCANOPY_SMTP_PASSWORD` in the `scanopy` 1Password item and
+`WAPY_SMTP_PASSWORD` in the `smtp2graph` item, and each one's own `allowedFrom` limits it to its
+address. With TLS on, smtp2graph accepts a login only after STARTTLS.
 
 Each sender reconciles in its own Flux Kustomization, so the switch is staged to avoid a window
 where a client demands TLS the relay does not offer, or upgrades against a name the certificate
