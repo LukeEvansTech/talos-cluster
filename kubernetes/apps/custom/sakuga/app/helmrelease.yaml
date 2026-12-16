@@ -30,8 +30,9 @@ spec:
               APNS_TOPIC: com.codelooks.sakuga
               SAKUGA_DATA: /data
               SAKUGA_PUBLIC_URL: https://sakuga.${SECRET_DOMAIN}
-              # Sweeps every 30 minutes; at 08:00 one phone push of new cels and the daily email.
-              SAKUGA_SCHEDULE: "*/30 * * * *"
+              # Two sweeps a day, the first an hour ahead of the 08:00 phone push and email, since a
+              # busy one can take over half of it.
+              SAKUGA_SCHEDULE: "0 7,19 * * *"
               SAKUGA_DIGEST: "0 8 * * *"
               SAKUGA_TZ: Europe/London
               SAKUGA_LLM_URL: http://litellm.ai.svc.cluster.local:4000/v1
