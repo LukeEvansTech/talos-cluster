@@ -27,7 +27,7 @@ spec:
             env:
               TZ: ${TIMEZONE}
               PRWATCH_DATA: /data
-              # GitHub and the log store are read every 15 minutes; nothing is sent.
+              # GitHub and the log store are read every 15 minutes.
               PRWATCH_SCHEDULE: "*/15 * * * *"
               PRWATCH_ALLOWED_HOSTS: prwatch.${SECRET_DOMAIN}
               # The gateway's sign-out path; the Sign out link shows only when this is set.
@@ -39,6 +39,7 @@ spec:
               # Where it opens a pull request for a pushed branch that has none, and which branches.
               PRWATCH_OPEN_REPOS: LukeEvansTech/talos-cluster
               PRWATCH_OPEN_PREFIXES: alert-repair/
+              APNS_TOPIC: com.codelooks.prwatch
             envFrom:
               - secretRef:
                   name: prwatch-secret
