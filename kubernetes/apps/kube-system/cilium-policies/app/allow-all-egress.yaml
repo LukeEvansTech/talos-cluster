@@ -17,6 +17,11 @@ spec:
           - rook-ceph
           - volsync-system
           - system-upgrade
+      # t3code will run agents that hold logins; its own policy lists the only egress it gets.
+      - key: app.kubernetes.io/name
+        operator: NotIn
+        values:
+          - t3code
   egress:
     - toEntities:
         - world
