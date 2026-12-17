@@ -21,7 +21,7 @@ spec:
           app:
             image:
               repository: ghcr.io/linuxserver/thunderbird
-              tag: 1140.17.0@sha256:716f93809b2a6f6c37376c20c7adb809946cdca19718b6533f5d10cf5bb2a0da
+              tag: 1153.9.0@sha256:b245fc98c6c2dd475e97ab6eb8ecf84b3837a87f82f49035299ae9004a25acdd
             env:
               TZ: ${TIMEZONE}
               PUID: "1000"
