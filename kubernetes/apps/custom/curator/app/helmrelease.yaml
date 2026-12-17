@@ -24,7 +24,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/curator
-              tag: 0.11.1@sha256:6096fc62798da8cdccabaf60586b6b0ce9b578aa82080f3d2be96a6bdaa31ffb
+              tag: 0.11.2@sha256:5ee8e51266d4c454df00148b31e1d1aed44107df20daa382c5788fcafc4d92d7
             env:
               TZ: ${TIMEZONE}
               CURATOR_TZ: ${TIMEZONE}
