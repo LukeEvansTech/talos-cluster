@@ -244,6 +244,12 @@ ALLOWLIST: tuple[Allow, ...] = (
         per_line=2,
     ),
     Allow(
+        "kubernetes/apps/default/t3code/app/networkpolicy.yaml",
+        ("LAN IP", "tailnet IP (CGNAT)"),
+        "RFC 1918 and CGNAT blocks excluded from egress, not hosts",
+        regex=r"^\s+- (?:172\.16\.0\.0/12|192\.168\.0\.0/16|100\.64\.0\.0/10)$",
+    ),
+    Allow(
         "kubernetes/apps/home/homeassistant/app/helmrelease.yaml", ("LAN IP",), "multus static IP", contains='"ips": ["'
     ),
     Allow(

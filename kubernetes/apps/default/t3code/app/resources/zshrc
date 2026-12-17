@@ -1,0 +1,10 @@
+# Defaults for every terminal. ~/.zshrc on the home volume loads after this and can override it.
+HISTFILE=$HOME/.zsh_history
+HISTSIZE=50000
+SAVEHIST=50000
+setopt share_history hist_ignore_dups
+
+eval "$(starship init zsh)"
+eval "$(direnv hook zsh)"
+
+alias workspace-apply='bash /etc/workspace/apply-env.sh'

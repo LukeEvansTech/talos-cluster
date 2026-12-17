@@ -31,6 +31,16 @@
   // Behind-base PRs still auto-merge when green: platformAutomerge:false self-merges, and no
   // ruleset requires up-to-date branches.
   rebaseWhen: "conflicted",
+  // Off by default (beta). Its only flake here is the t3code tool environment.
+  nix: {
+    enabled: true,
+    // The flake follows a branch, so only lock file maintenance moves its pinned revision.
+    lockFileMaintenance: {
+      enabled: true,
+      automerge: false,
+      schedule: ["before 6am on monday"],
+    },
+  },
   // ---------------------------------------------------------------------------
   // Repo-specific config previously split across .renovate/*.json5 and pulled in via
   // self-referencing `github>LukeEvansTech/talos-cluster//.renovate/*` extends. Inlined here so
@@ -271,6 +281,15 @@
       matchDatasources: ["docker"],
       matchPackageNames: ["docker.io/library/mongo"],
       allowedVersions: "/^\\d+\\.0\\.\\d+$/",
+    },
+    {
+      // An image bump restarts the pod, which ends every running agent and terminal, so a
+      // person picks the moment; docs/docs/apps/t3code.md.
+      description: "t3code: never auto-merge",
+      matchFileNames: ["kubernetes/apps/default/t3code/**"],
+      automerge: false,
+      // Its own branches, so a dependency shared with other apps still auto-merges for them.
+      additionalBranchPrefix: "t3code-",
     },
 
     // === Changelogs (from changelogs.json5) ===

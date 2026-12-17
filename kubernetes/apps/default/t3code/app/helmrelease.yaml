@@ -1,0 +1,194 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: t3code
+spec:
+  interval: 1h
+  # The first start downloads and builds the whole tool environment before the pod is ready.
+  timeout: 30m
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
+  values:
+    controllers:
+      t3code:
+        # Both volumes are ReadWriteOnce, and two servers must never open the SQLite state together.
+        strategy: Recreate
+        initContainers:
+          nix-seed:
+            image:
+              repository: docker.io/nixos/nix
+              tag: 2.36.1@sha256:c6d705b3a31501522d4492c4c136d785618a593ea0f30a6be1cbf3e5d8e0fc90
+            command:
+              - sh
+              - -euc
+              - |
+                if [ ! -e /mnt/nix/.seeded ]; then
+                  # An interrupted copy leaves read-only files, so a retry starts over.
+                  if [ -e /mnt/nix/store ]; then chmod -R u+w /mnt/nix/store; fi
+                  rm -rf /mnt/nix/store /mnt/nix/var
+                  cp -a /nix/store /mnt/nix/
+                  mkdir -p /mnt/nix/var/nix/db
+                  cp -a /nix/var/nix/profiles /nix/var/nix/gcroots /mnt/nix/var/nix/
+                  cp /nix/var/nix/db/db.sqlite /nix/var/nix/db/schema /mnt/nix/var/nix/db/
+                  touch /mnt/nix/.seeded
+                fi
+                # fsGroup makes new directories setgid, and the Nix builder refuses a chmod that keeps the bit.
+                find /mnt/nix -xdev -mindepth 1 -path /mnt/nix/store -prune -o -type d -user "$(id -u)" -perm -2000 -exec chmod g-s {} + || true
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+          nix-env:
+            # Runs in the app image: the Nix image's own shell lives in the store this mount replaces.
+            image: &image
+              repository: docker.io/wodby/t3code
+              tag: 0.1.16@sha256:7eb79b7a1ea5d36c9dd6d160b5f31ea536735b8e96b8e66d58efce472c8b71ca
+            # The chart orders init containers by name, which would run this one first.
+            dependsOn: nix-seed
+            command:
+              - "bash"
+              - "/etc/workspace/apply-env.sh"
+            env: &nixEnv
+              NIX_SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
+              # Single-user Nix as a non-root user: no build users, and no sandbox because it needs
+              # namespaces the pod cannot create.
+              NIX_CONFIG: |
+                experimental-features = nix-command flakes
+                sandbox = false
+                build-users-group =
+                min-free = 10737418240
+                max-free = 21474836480
+              # Rebuildable caches go to the volume that has no backup.
+              XDG_CACHE_HOME: /nix/.cache
+            securityContext: *securityContext
+        containers:
+          app:
+            image: *image
+            # stdout carries a one-time pairing credential at every start and the log collector
+            # would store it. Server logs stay in /data/.t3/userdata/logs.
+            args:
+              - "sh"
+              - "-c"
+              - "exec t3 serve >/dev/null"
+            env:
+              <<: *nixEnv
+              TZ: ${TIMEZONE}
+              T3CODE_PORT: &port 3773
+              T3CODE_TELEMETRY_ENABLED: "false"
+              SHELL: &shell /nix/var/nix/profiles/workspace/bin/zsh
+              T3CODE_TERMINAL_SHELL: *shell
+              # The profile comes first so its pinned Codex and Claude Code are the ones used.
+              PATH: /nix/var/nix/profiles/workspace/bin:/data/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: &probe
+                    path: /.well-known/t3/environment
+                    port: *port
+                  periodSeconds: 5
+                  failureThreshold: 60
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: *probe
+                  periodSeconds: 15
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: *probe
+                  # A restart ends every agent and terminal, so only a server dead for 5 minutes earns one.
+                  periodSeconds: 30
+                  timeoutSeconds: 10
+                  failureThreshold: 10
+            securityContext: *securityContext
+            resources:
+              requests:
+                cpu: 500m
+                memory: 2Gi
+              limits:
+                # One limit covers every agent and build, and exceeding it kills them all.
+                memory: 32Gi
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: { type: RuntimeDefault }
+      terminationGracePeriodSeconds: 60
+    service:
+      app:
+        controller: t3code
+        ports:
+          http:
+            port: *port
+    route:
+      app:
+        hostnames:
+          - "{{ .Release.Name }}.${SECRET_DOMAIN}"
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+    persistence:
+      home:
+        existingClaim: "{{ .Release.Name }}"
+        advancedMounts:
+          t3code:
+            app: &home
+              - path: /data
+            nix-env: *home
+      # Rebuildable package store and caches, so it stays out of the VolSync backup.
+      nix:
+        # The default name is the release name, which is already the home PVC.
+        forceRename: "{{ .Release.Name }}-nix"
+        type: persistentVolumeClaim
+        storageClass: ceph-block
+        accessMode: ReadWriteOnce
+        size: 100Gi
+        advancedMounts:
+          t3code:
+            app: &nix
+              - path: /nix
+            nix-env: *nix
+            nix-seed:
+              - path: /mnt/nix
+      workspace:
+        type: configMap
+        name: t3code-workspace
+        advancedMounts:
+          t3code:
+            app:
+              - path: /etc/workspace
+              - path: /etc/zshrc
+                subPath: zshrc
+            nix-env:
+              - path: /etc/workspace
+      # The built-in browser crashes on the 64Mi default /dev/shm.
+      shm:
+        type: emptyDir
+        medium: Memory
+        sizeLimit: 1Gi
+        advancedMounts:
+          t3code:
+            app:
+              - path: /dev/shm
+      tmp:
+        type: emptyDir
+        advancedMounts:
+          t3code:
+            app: &tmp
+              - path: /tmp
+            nix-env: *tmp

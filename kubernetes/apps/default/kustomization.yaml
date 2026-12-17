@@ -57,6 +57,7 @@ resources:
   - ./shlink/ks.yaml
   - ./smokeping/ks.yaml
   - ./bentopdf/ks.yaml
+  - ./t3code/ks.yaml
   - ./tandoor/ks.yaml
   - ./termix/ks.yaml
   - ./thunderbird/ks.yaml
