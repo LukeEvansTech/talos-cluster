@@ -20,7 +20,7 @@ spec:
   values:
     image:
       repository: ghcr.io/lukeevanstech/shelly-operator
-      tag: 0.7.1@sha256:678fc44ae2189bc44e18ad6b1c1682a7411bcbca526e663071212575f15b8828
+      tag: 0.7.2@sha256:980b54a890af8fd7f3838f91f2fc0a7cc2b3b437ca540f050177524255b6df7a
     discovery:
       # Templated from cluster-secrets, so no literal LAN CIDR lands in this public repository.
       cidrs:
