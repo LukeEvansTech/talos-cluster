@@ -84,9 +84,12 @@ The flake has a core set and four optional sets (`cloud`, `kubernetes`, `go`, `r
 - **Codex and Claude Code cannot sandbox their commands** for the same reason. The pod is the
   boundary: an agent can read everything on `/data`, including every provider and GitHub login.
   Supervised modes that depend on the sandbox will not work; choose the access mode knowing that.
-- **The built-in browser will probably fail to start.** Chromium's sandbox needs the same
-  namespaces, and `T3CODE_SERVER_BROWSER_SANDBOX=0` is deliberately not set. Agent browser access
-  is still enabled in T3 Code's settings; turn it off there to stop agents trying.
+- **The built-in browser runs without Chrome's sandbox** (`T3CODE_SERVER_BROWSER_SANDBOX=0`).
+  Sandboxed, it exits with "No usable sandbox" in this pod, for the same reason. This is an
+  accepted risk: a web page that exploits the renderer can read the provider and GitHub logins on
+  `/data` and send them out. The fix is a seccomp profile that lets the pod create user
+  namespaces. To remove the exposure meanwhile, delete the variable and turn off agent browser
+  access in T3 Code's settings.
 
 ## What survives what
 
