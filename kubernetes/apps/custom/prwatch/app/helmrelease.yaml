@@ -27,7 +27,7 @@ spec:
             env:
               TZ: ${TIMEZONE}
               PRWATCH_DATA: /data
-              # GitHub and the log store are read every 15 minutes; only alerts to the phone app are sent.
+              # GitHub and the log store are read every 15 minutes.
               PRWATCH_SCHEDULE: "*/15 * * * *"
               PRWATCH_ALLOWED_HOSTS: prwatch.${SECRET_DOMAIN}
               # The gateway's sign-out path; the Sign out link shows only when this is set.
