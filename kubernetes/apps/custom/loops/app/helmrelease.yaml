@@ -29,9 +29,8 @@ spec:
               LOOPS_DATA: /data
               LOOPS_ALLOWED_HOSTS: loops.${SECRET_DOMAIN}
               LOOPS_TZ: Europe/London
-              # Run records are read every 5 minutes (the app's default); only alerts to the phone app are sent.
+              # Run records are read every 5 minutes (the app's default); nothing is sent.
               LOOPS_LOGS_URL: http://victoria-logs-server.observability.svc.cluster.local:9428
-              APNS_TOPIC: com.codelooks.loops
             envFrom:
               - secretRef:
                   name: loops-secret
