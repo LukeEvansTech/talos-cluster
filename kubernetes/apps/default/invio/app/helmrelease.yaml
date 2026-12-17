@@ -30,7 +30,7 @@ spec:
             image:
               # renovate: datasource=docker depName=ghcr.io/kittendevv/invio
               repository: ghcr.io/kittendevv/invio
-              tag: v2.6.0@sha256:d7912b0a40da5f106e69718896ecc460623889f919501b040895e3a60e93b506
+              tag: v2.7.2@sha256:952ed9b1f7148e486955c55b332472a42d66aa7a230fcc43f761d6b292e963df
             # Default Cmd logs where user 1000 can't write; -l redirects the logfile to /tmp.
             command:
               - "/usr/bin/supervisord"
@@ -74,7 +74,7 @@ spec:
             image:
               # renovate: datasource=docker depName=ghcr.io/kittendevv/invio
               repository: ghcr.io/kittendevv/invio
-              tag: v2.6.0@sha256:d7912b0a40da5f106e69718896ecc460623889f919501b040895e3a60e93b506
+              tag: v2.7.2@sha256:952ed9b1f7148e486955c55b332472a42d66aa7a230fcc43f761d6b292e963df
             command:
               - sh
               - -c
