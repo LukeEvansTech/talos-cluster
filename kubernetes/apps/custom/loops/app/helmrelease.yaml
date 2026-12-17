@@ -26,6 +26,7 @@ spec:
               tag: 0.11.0@sha256:e42814d3b1d93924563d6b1d9b097d8a4cb09a367a5dd76850b597aaa10ebcc0
             env:
               TZ: ${TIMEZONE}
+              APNS_TOPIC: com.codelooks.loops
               LOOPS_DATA: /data
               LOOPS_ALLOWED_HOSTS: loops.${SECRET_DOMAIN}
               LOOPS_TZ: Europe/London
