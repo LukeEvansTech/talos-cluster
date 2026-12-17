@@ -37,6 +37,7 @@ import re
 import threading
 import time
 import urllib.request
+from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 
 SUBNET = os.environ["DEVICE_FIRMWARE_SUBNET"]
@@ -92,7 +93,7 @@ def jetkvm_api(ip: str, token: str) -> str:
         return json.loads(r.read(65536))["result"]["appVersion"]
 
 
-def jetkvm(ip: str) -> list[dict]:
+def jetkvm(ip: str) -> Iterator[dict]:
     """A JetKVM's version: from its API where it has a token, else from its metrics."""
     if token := JETKVM_TOKENS.get(ip):
         version = jetkvm_api(ip, token)
@@ -103,40 +104,36 @@ def jetkvm(ip: str) -> list[dict]:
             re.M,
         )
         if not m:
-            return []
+            return
         version = m[1]
-    return [{"kind": "jetkvm", "device": ip, "model": "JetKVM", "version": version}]
+    yield {"kind": "jetkvm", "device": ip, "model": "JetKVM", "version": version}
 
 
-def smlight(ip: str) -> list[dict]:
+def smlight(ip: str) -> Iterator[dict]:
     """An SMLIGHT coordinator's version, then each of its radios', from its Home Assistant info."""
     info = json.loads(get(f"http://{ip}/ha_info"))["Info"]
     # Default hostnames are the model name: the MAC keeps units apart.
     device = f"{info.get('hostname', '')} {info.get('MAC', ip)}".strip()
-    rows = [
-        {
-            "kind": "smlight",
-            "device": device,
-            "model": info["model"],
-            "version": info["sw_version"],
-        }
-    ]
-    for radio in info.get("radios", []):
-        if radio.get("zb_version", 0) > 0:
-            rows.append(
-                {
-                    "kind": "smlight-radio",
-                    "device": f"{device} radio {radio['chip_index']}",
-                    "model": info["model"],
-                    # SMLIGHT's number for what the radio runs: 0 is a Zigbee coordinator.
-                    "type": radio["zb_type"],
-                    "version": radio["zb_version"],
-                }
-            )
-    return rows
+    yield {
+        "kind": "smlight",
+        "device": device,
+        "model": info["model"],
+        "version": info["sw_version"],
+    }
+    # Older firmware describes its one radio in Info itself.
+    for radio in info.get("radios") or [info]:
+        if int(radio.get("zb_version") or 0) > 0:
+            yield {
+                "kind": "smlight-radio",
+                "device": f"{device} radio {radio.get('chip_index', 0)}",
+                "model": info["model"],
+                # SMLIGHT's number for what the radio runs: 0 is a Zigbee coordinator.
+                "type": radio["zb_type"],
+                "version": radio["zb_version"],
+            }
 
 
-def sonos(ip: str) -> list[dict]:
+def sonos(ip: str) -> Iterator[dict]:
     """A Sonos player's model and version from its UPnP description."""
     xml = get(f"http://{ip}:1400/xml/device_description.xml")
 
@@ -145,16 +142,14 @@ def sonos(ip: str) -> list[dict]:
         return html.unescape(m[1]) if m else ""
 
     if not field("displayVersion"):
-        return []
-    return [
-        {
-            "kind": "sonos",
-            # A stereo pair shares its room name: the RINCON id keeps them apart.
-            "device": f"{field('roomName')} {field('UDN').removeprefix('uuid:') or ip}".strip(),
-            "model": field("modelName"),
-            "version": field("displayVersion"),
-        }
-    ]
+        return
+    yield {
+        "kind": "sonos",
+        # A stereo pair shares its room name: the RINCON id keeps them apart.
+        "device": f"{field('roomName')} {field('UDN').removeprefix('uuid:') or ip}".strip(),
+        "model": field("modelName"),
+        "version": field("displayVersion"),
+    }
 
 
 def probe(ip: str) -> list[dict]:
@@ -162,7 +157,9 @@ def probe(ip: str) -> list[dict]:
     found = []
     for reader in (jetkvm, smlight, sonos):
         try:
-            found += reader(ip)
+            # One at a time: rows read before a failure are kept.
+            for row in reader(ip):
+                found.append(row)
         except Exception:  # pylint: disable=broad-exception-caught
             pass  # not that kind of device, or not answering
     return found
