@@ -238,7 +238,7 @@ spec:
 
 Mirror the templated `target.template.data` keys from a similar existing app rather than forcing a
 generic template. The 1Password item must live in the `Talos` vault. Create it as a `Login` with
-the app URL when people sign in through a browser (see AGENTS.md, Provisioning a new app).
+the app URL when people sign in through a browser (see "Provisioning prerequisites" below).
 
 ### Step 8: Register the app in the namespace kustomization
 
@@ -257,6 +257,49 @@ list alphabetical. Match the exact reference style used by neighbours (e.g. `./<
    just kube flate-build-hr <namespace> <app>
    just kube flate-test
    ```
+
+## Provisioning prerequisites
+
+The scaffold above covers the manifests. These steps happen outside it.
+
+- **Secrets and external stores are provisioned outside Git, then referenced by an ExternalSecret.**
+  Create the item in the `Talos` 1Password vault first; the app's `externalsecret.yaml` then
+  `extract`s it. Generate values with `openssl rand -hex 32` and never echo them or put them in
+  argv. Pick the category by whether a person signs in to the app in a browser:
+- **Browser login: a `Login` item carrying the app's URL.**
+  `op item create --vault Talos --category Login --title <app> --url https://<app>.<domain> --generate-password=letters,digits,32 username=<user>`.
+  The template reads `.username` and `.password`: a Login's built-in fields are always labelled
+  that, so don't add `ADMIN_PASSWORD`-style custom copies of the pair. Then set the site to
+  **Only fill on this exact host** in the 1Password app (edit the item, site autofill
+  options). `op` cannot set it, and the default fills on every subdomain, so the login would be
+  offered on every other app's sign-in page.
+- **No browser login (API keys, tokens, database passwords): `API Credential` or `Password`
+  with no URL.** Leaving the URL off keeps the browser extension from offering a machine
+  credential on a sign-in page.
+- **The title is the app name and stays fixed.** ExternalSecrets find items by title and fields
+  by label, so renaming an item or relabelling a field breaks its Secret. One item per app; add
+  fields to it rather than creating a second item.
+- **Each shared data service needs its own step.** One top-level item per service:
+- **CNPG Postgres.** Declare the database and role as a tenant file in
+  `kubernetes/apps/database/cloudnative-pg/tenants/` (copy `paperless.yaml`; role = database name;
+  list it in that `kustomization.yaml`) and `dependsOn` `cloudnative-pg-tenants`. No init
+  container, no superuser in the app Secret. Connect with
+  `sslmode=require`. Node and `pg` apps also need `NODE_TLS_REJECT_UNAUTHORIZED=0`, because the
+  bundled driver verifies the cert-manager CA it cannot reach from the app namespace.
+- **Dragonfly (Redis).** Authenticated. Template
+  `redis://default:{{ .DRAGONFLY_PASSWORD }}@dragonfly.database.svc.cluster.local:6379` from the
+  `dragonfly` item. A client without the password fails silently at runtime.
+- **GitHub API (read).** Extract the `github-readonly` item (field `token`), a fine-grained
+  read-only PAT. Unauthenticated calls share the home IP's 60 requests an hour and fail with 403.
+- **Garage (S3).** Provision a bucket and access key with the `/garage` CLI inside `garage-0`
+  (`storage` namespace), store the key in the `garage` item, and point the app at
+  `http://garage.storage.svc.cluster.local:3900` (region `us-east-1`, path-style).
+- **Anchored ports are unquoted integers** (`PORT: &port 3000`). Kubernetes rejects a quoted `"3000"`
+  reused for a probe `httpGet.port` at apply time ("must contain at least one letter").
+- **Validate** with `kustomize build kubernetes/apps/<namespace>/<app>/app` and flate, but note they check the HelmRelease and
+  Kustomization, not the rendered Deployment. API-level errors surface only when Flux applies. If a
+  first deploy fails, read the HelmRelease `status` for the apply error.
+- Provisioning uses biometric `op` and `kubectl` / `/garage` with the sandbox disabled.
 
 ## Notes
 

@@ -16,73 +16,33 @@ others. Claude Code loads it via an `@AGENTS.md` import in the repository's loca
 > private tracker, a paid service, or any invite-only community is disclosed by naming it in a
 > metric name, an alert name, a dashboard panel or a commit subject — and on some of those,
 > disclosure carries a real cost to the account and to whoever vouched for you. Name the
-> _category_ instead: `games_*` not the site, "games tracker" not its brand. This happened on
-> 2026-09-20 and needed a full history rewrite, which stripped every commit signature in the
-> repository to remove 47 lines.
+> _category_ instead: `games_*` not the site, "games tracker" not its brand.
 >
 > > **This covers prose, not just files.** Commit messages and pull request bodies are equally
 > > world-visible, and a squash merge copies the PR body verbatim into the commit message on `main`,
-> > where it is permanent. That is how a LAN IP and the internal zone name reached history in #3803.
+> > where it is permanent.
 > > Write the _why_ without the coordinates: `${SECRET_DOMAIN}` rather than the real name, "the NAS
 > > endpoint" rather than its address, "a delegated internal zone" rather than the directory-service
 > > rebuild that caused it. Do not append AI session links or co-author trailers.
-> > `.github/scripts/check_internal_identifiers.py --text-file` enforces this at `commit-msg` via
-> > lefthook and on PR title and body via `.github/workflows/pr-hygiene.yml`, reusing the same patterns
-> > as the tracked-file scan so prose and files cannot drift apart. The internal-zone regex arrives at
-> > runtime via `INTERNAL_DOMAIN_RE` (a repository secret in CI, a gitignored `.mise.local.toml`
-> > locally) rather than hardcoded, since the script itself is public.
+> > `.github/scripts/check_internal_identifiers.py --text-file` enforces this at `commit-msg`
+> > (lefthook) and on PR title and body (`.github/workflows/pr-hygiene.yml`); its internal-zone regex
+> > comes from `INTERNAL_DOMAIN_RE` (a repository secret in CI, a gitignored `.mise.local.toml` locally).
 
-## Repository structure
+## Stack and layout
 
-```text
-kubernetes/
-├── apps/                  # App manifests by namespace
-│   └── <namespace>/
-│       ├── kustomization.yaml   # Lists apps + components for the namespace (alphabetical)
-│       ├── namespace.yaml
-│       └── <app>/
-│           ├── ks.yaml          # Flux Kustomization (entry point)
-│           └── app/
-│               ├── helmrelease.yaml     # chart source inline (spec.chart, kind OCIRepository)
-│               ├── externalsecret.yaml  # optional
-│               ├── httproute.yaml       # optional (inline route: in HR values is preferred)
-│               └── kustomization.yaml
-├── components/            # Reusable Kustomize components (global-vars, alerts, volsync, homepage, kopiur, …)
-└── flux/                  # Core Flux bootstrap config (cluster/ks.yaml = root Kustomization)
-bootstrap/                 # Cluster bootstrap (just tasks + helmfile)
-talos/                     # Talos OS machine configs (talconfig.yaml + patches)
-.agents/                   # Tool-agnostic agent instructions + skills (see "Agent tooling" below)
-```
+Talos Linux nodes (immutable; the image pins kubelet and node together); Flux deploys from Git; Renovate and GitHub Actions for updates and validation;
+Cilium CNI; Envoy Gateway with Gateway API `HTTPRoute` (no Ingress); external-dns (OPNsense
+internal, Cloudflare + cloudflared external); external-secrets + 1Password; Rook-Ceph block and
+miroir node-local storage; VolSync (Kopia) backups to NFS and remote; most apps use the bjw-s
+`app-template` chart.
 
-## Key technologies
-
-| Category | Tool                         | Purpose                                     |
-| -------- | ---------------------------- | ------------------------------------------- |
-| OS       | Talos Linux (immutable)      | Node OS; pins kubelet + node together       |
-| GitOps   | Flux                         | Deploys configs from Git to Kubernetes      |
-| CI       | Renovate + GitHub Actions    | Dependency updates, validation              |
-| CNI      | Cilium                       | Pod networking                              |
-| Ingress  | Envoy Gateway (Gateway API)  | L7 routing via `HTTPRoute` (not Ingress)    |
-| DNS      | external-dns + cloudflared   | Internal (OPNsense) + external (Cloudflare) |
-| Secrets  | external-secrets + 1Password | Secret management                           |
-| Storage  | Rook-Ceph + miroir           | Block + node-local volumes                  |
-| Backups  | VolSync (Kopia) → NFS/remote | PVC snapshots and backups                   |
-| Charts   | bjw-s `app-template`         | The chart most apps use                     |
-
-## GitOps flow
-
-```text
-Git push → Flux detects change → reconciles Kustomizations → deploys HelmReleases
-```
-
-The top-level Kustomization (`kubernetes/flux/cluster/ks.yaml`) recursively discovers every app under
-`kubernetes/apps/` and applies default patches to each child Kustomization, including
-`postBuild.substituteFrom` injecting `cluster-secrets` (from 1Password via ExternalSecret) and the
-HelmRelease install/upgrade/rollback strategy defaults.
+Repository layout and the GitOps flow from the root Kustomization
+(`kubernetes/flux/cluster/ks.yaml`): `docs/docs/architecture/overview.md`.
 
 ## App conventions
 
-Every app follows the same shape. The `ks.yaml` is the Flux entry point and uses YAML anchors
+Every app lives at `kubernetes/apps/<namespace>/<app>/` and follows the same shape. The `ks.yaml`
+is the Flux entry point and uses YAML anchors
 (`&app`, `&namespace`, `*app`) for DRY references; it sets `targetNamespace: *namespace`, and any
 `components` (`volsync`, `alerts`, `homepage`, `kopiur`, `pocket-id`) plus their `postBuild.substitute` values
 (`APP: *app`, `VOLSYNC_CAPACITY`) live in `ks.yaml`, never duplicated into `app/kustomization.yaml`.
@@ -106,16 +66,12 @@ Inside `app/`:
 - **Routing** is usually an inline `route:` in HR values on the `envoy-internal` / `envoy-external`
   listeners (namespace `network`); a standalone `httproute.yaml` is the rarer case. Hosts are
   `${APP}.${SECRET_DOMAIN}`, one hostname per route, whichever gateway it attaches to. Do not add a
-  `${SECRET_INTERNAL_DOMAIN}` alias: it resolves to the same gateway as the primary domain, so it
-  buys no extra restriction, and each alias still costs an OPNsense row; there is no longer a
-  publishing ceiling, but keep aliases purposeful (see `docs/docs/architecture/split-dns.md`).
-- **App names avoid hyphens so the host stays clean.** The route host follows
-  `{{ .Release.Name }}.${SECRET_DOMAIN}`, so a hyphen in the app name leaks into the URL. Name new
-  apps hyphen-free end-to-end (directory, `ks.yaml` `&app`, HelmRelease, controller, PVC): use
-  `reactiveresume`, not `reactive-resume`. Keep the standard `{{ .Release.Name }}` host instead
-  of hardcoding a stripped literal. External identifiers a rename would churn (the 1Password item,
-  the database name, S3 bucket) can stay as-is. Existing hyphenated apps predate this and are left
-  alone.
+  `${SECRET_INTERNAL_DOMAIN}` alias (see `docs/docs/architecture/split-dns.md`).
+- **App names avoid hyphens so the host stays clean.** Name new apps hyphen-free end-to-end
+  (directory, `ks.yaml` `&app`, HelmRelease, controller, PVC) and keep the standard
+  `{{ .Release.Name }}` host instead of hardcoding a stripped literal. External identifiers a
+  rename would churn (the 1Password item, the database name, S3 bucket) can stay as-is. Existing
+  hyphenated apps are left alone.
 
 ### Secrets
 
@@ -158,44 +114,9 @@ not the pod template) carries `reloader.stakater.com/auto: "true"`; in app-templ
 The `.agents/skills/add-app` skill scaffolds the four manifests; the cluster-specific work is the
 out-of-band prerequisites and the validation the skill cannot do.
 
-- **Secrets and external stores are provisioned outside Git, then referenced by an ExternalSecret.**
-  Create the item in the `Talos` 1Password vault first; the app's `externalsecret.yaml` then
-  `extract`s it. Generate values with `openssl rand -hex 32` and never echo them or put them in
-  argv. Pick the category by whether a person signs in to the app in a browser:
-- **Browser login: a `Login` item carrying the app's URL.**
-  `op item create --vault Talos --category Login --title <app> --url https://<app>.<domain> --generate-password=letters,digits,32 username=<user>`.
-  The template reads `.username` and `.password`: a Login's built-in fields are always labelled
-  that, so don't add `ADMIN_PASSWORD`-style custom copies of the pair. Then set the site to
-  **Only fill on this exact host** in the 1Password app (edit the item, site autofill
-  options). `op` cannot set it, and the default fills on every subdomain, so the login would be
-  offered on every other app's sign-in page.
-- **No browser login (API keys, tokens, database passwords): `API Credential` or `Password`
-  with no URL.** Leaving the URL off keeps the browser extension from offering a machine
-  credential on a sign-in page.
-- **The title is the app name and stays fixed.** ExternalSecrets find items by title and fields
-  by label, so renaming an item or relabelling a field breaks its Secret. One item per app; add
-  fields to it rather than creating a second item.
-- **Each shared data service needs its own step.** One top-level item per service:
-- **CNPG Postgres.** Declare the database and role as a tenant file in
-  `kubernetes/apps/database/cloudnative-pg/tenants/` (copy `paperless.yaml`; role = database name;
-  list it in that `kustomization.yaml`) and `dependsOn` `cloudnative-pg-tenants`. No init
-  container, no superuser in the app Secret. Connect with
-  `sslmode=require`. Node and `pg` apps also need `NODE_TLS_REJECT_UNAUTHORIZED=0`, because the
-  bundled driver verifies the cert-manager CA it cannot reach from the app namespace.
-- **Dragonfly (Redis).** Authenticated. Template
-  `redis://default:{{ .DRAGONFLY_PASSWORD }}@dragonfly.database.svc.cluster.local:6379` from the
-  `dragonfly` item. A client without the password fails silently at runtime.
-- **GitHub API (read).** Extract the `github-readonly` item (field `token`), a fine-grained
-  read-only PAT. Unauthenticated calls share the home IP's 60 requests an hour and fail with 403.
-- **Garage (S3).** Provision a bucket and access key with the `/garage` CLI inside `garage-0`
-  (`storage` namespace), store the key in the `garage` item, and point the app at
-  `http://garage.storage.svc.cluster.local:3900` (region `us-east-1`, path-style).
-- **Anchored ports are unquoted integers** (`PORT: &port 3000`). Kubernetes rejects a quoted `"3000"`
-  reused for a probe `httpGet.port` at apply time ("must contain at least one letter").
-- **Validate** with `kustomize build <appDir>` and flate, but note they check the HelmRelease and
-  Kustomization, not the rendered Deployment. API-level errors surface only when Flux applies. If a
-  first deploy fails, read the HelmRelease `status` for the apply error.
-- Provisioning uses biometric `op` and `kubectl` / `/garage` with the sandbox disabled.
+Read `.agents/skills/add-app/SKILL.md` ("Provisioning prerequisites") before provisioning an app:
+1Password item category, shared data services (CNPG, Dragonfly, GitHub API, Garage), anchored
+ports and first-deploy validation.
 
 ## Archiving an app
 
@@ -203,16 +124,16 @@ Both methods rely on `prune: true`: removing an app from the namespace `kustomiz
 Flux delete its live HelmRelease, PVC, and everything else it owns.
 
 - **Archive (permanent):** `git mv kubernetes/apps/<ns>/<app> .archive/kubernetes/apps/<ns>/<app>`
-  and delete its `./<app>/ks.yaml` line from the namespace `kustomization.yaml`. `.archive/` is a
-  top-level directory outside the Flux-watched `kubernetes/` tree, so the manifests are kept for
-  reference but never reconciled. Also drop any homepage tile and `dependsOn` references.
+  and delete its `./<app>/ks.yaml` line from the namespace `kustomization.yaml`. `.archive/` is
+  outside the Flux-watched tree.
 - **Disable in place (temporary):** comment out the `# - ./<app>/ks.yaml` line with a reason
   (`# Disabled, using X instead`). Quick to re-enable, and Flux still prunes the live resources.
 
 Either way Flux **prunes the PVC**. Take a VolSync snapshot or copy the data out
 (`just kube browse-pvc`) first if it matters.
 
-Before closing an archive, read `docs/docs/operations/retiring-an-app.md`.
+Before closing an archive, read `docs/docs/operations/retiring-an-app.md` (`dependsOn`
+references, homepage tiles, credentials, backups).
 
 ### Flux pruning beyond app removal
 
@@ -239,7 +160,7 @@ leaves every child and its objects running. The failure mode when this is skippe
 ## Inspecting the live cluster
 
 Read-only inspection is always fine: `kubectl get/describe/logs/events`, `flux get`, `ceph -s`
-through the toolbox, the read-only MCP servers. Two rules apply to how it is done:
+through the toolbox, the read-only MCP servers. How it is done:
 
 - **Never dump Secrets.** No `kubectl get secret -o yaml`, no `-o json` on objects that inline
   secret data, no `just kube view-secret` in a transcript that will be kept. Secret values in a
@@ -249,14 +170,9 @@ through the toolbox, the read-only MCP servers. Two rules apply to how it is don
 - **Prefer narrow queries.** Namespace-scoped, label- or field-selected, `jsonpath` or `jq`
   projected. A cluster-wide `-o yaml` is slow, fills the context with nothing useful, and is the
   usual way a secret ends up on screen by accident.
-- **Logs of a pod that is gone are in VictoriaLogs.** Failed Jobs are reaped after 24 hours and
-  their pods with them, so `kubectl logs` has nothing; query LogsQL through the API proxy:
-  `kubectl get --raw "/api/v1/namespaces/observability/services/victoria-logs-server:9428/proxy/select/logsql/query?query=<urlencoded>&start=<RFC3339>&limit=500"`
-  with a query such as `kubernetes.pod_namespace:media AND kubernetes.pod_name:curatorfilmjudge-29830050* | sort by (_time)`.
-- **Uptime and alerts have read-only APIs through the same proxy.** Gatus:
-  `kubectl get --raw "/api/v1/namespaces/observability/services/gatus:8080/proxy/api/v1/endpoints/statuses?page=1&pageSize=500"`
-  (count `.results[-1].success`). Firing alerts:
-  `kubectl get --raw "/api/v1/namespaces/observability/services/kube-prometheus-stack-alertmanager:9093/proxy/api/v2/alerts?active=true&silenced=false&inhibited=false"`.
+- **Logs of a deleted pod, Gatus status and firing alerts** come through the API-server proxy:
+  read `.agents/instructions/cluster-ops.instructions.md` ("Querying the live cluster") before
+  querying them.
 
 Before acting on an alert, read [known noise](docs/docs/troubleshooting/known-noise.md): it lists
 the cases where the obvious fix is wrong. After any change to protected infrastructure, run the
@@ -268,20 +184,9 @@ have goes in the [hardening backlog](docs/docs/operations/hardening-backlog.md).
 
 ## Validation
 
-The in-cluster **Konflate** posts PR renders and diffs as a native `Konflate` commit status plus a PR
-comment. There is no GitHub Actions render workflow. GitHub Actions still run security
-scans (Checkov/Trivy → Code Scanning) and super-linter. Mirror the render locally before pushing
-with [flate](https://github.com/home-operations/flate) (in the mise toolchain), via the just
-wrappers:
-
-```bash
-# Render a single app's HelmRelease / Kustomization
-just kube flate-build-hr <namespace> <app>
-just kube flate-build-ks <namespace> <app>
-
-# Test all Kustomizations + HelmReleases (the full CI-equivalent check)
-just kube flate-test
-```
+Before pushing, run `just kube flate-test` (every Kustomization and HelmRelease, the full local
+render check). Single-app renders and what Konflate and GitHub Actions check on a PR:
+`docs/docs/contributing.md` ("Validate before pushing").
 
 ## Code review rules
 
@@ -332,8 +237,7 @@ Flag consequential, repository-specific breakage. Prefer silence over style comm
   Rook-Ceph, Flux, Talos, cert-manager, external-secrets, Envoy Gateway, CloudNativePG, …).
 - A GPU workload missing `runtimeClassName: nvidia`.
 - An `emptyDir` mounted over an app's config or data directory that holds state the app cannot
-  rebuild, such as a saved login or token. Every restart loses it; `epicgames` emailed a fresh
-  sign-in link on each run until #5691 moved its config to a PVC. Rebuildable caches belong on
+  rebuild, such as a saved login or token. Every restart loses it. Rebuildable caches belong on
   `emptyDir`.
 - A new subPath on an existing PVC without an init container that creates and chowns it: the
   kubelet makes it root-owned and a non-root app cannot write there. Pattern in
@@ -342,8 +246,7 @@ Flag consequential, repository-specific breakage. Prefer silence over style comm
 - Documentation moved out of a comment that states more than the comment did: a wider scope, two
   facts merged into one, or a conclusion the comment never drew.
 - A new scheduled pipeline (a CronJob, or an app with its own in-process scheduler) with no
-  absence-of-success alert. Liveness and `/health` stay green while the work fails: lurcher crashed
-  mid-run every day for twelve days with its pod healthy. Mirror `GickupBackupStale` or
+  absence-of-success alert. Liveness and `/health` stay green while the work fails. Mirror `GickupBackupStale` or
   `LurcherNotDelivering`: alert on the age of the last success, not on errors.
 - An emergency-priority alert on `up` for an exporter scraped one target per pod. A pod stranded
   on a dead node keeps its own `up` series at 0 after its replacement is healthy, and that series
@@ -354,7 +257,7 @@ Flag consequential, repository-specific breakage. Prefer silence over style comm
   that feeds the series as absent then 1.
 - A change to the `curatorfilm` engine or `curatorfilmjudge` with no matching change to `curatortv` or
   `curatortvjudge`, or the reverse, unless the PR body says why the sibling differs. The TV pair
-  is a fork of the film pair, and a defect in one has twice been live in the other.
+  is a fork of the film pair.
 
 ### Never flag these
 
@@ -373,14 +276,12 @@ Flag consequential, repository-specific breakage. Prefer silence over style comm
   three control-plane nodes with no separate workers.
 - HelmRelease `spec` key order, formatting, and line width. Super-linter, prettier, and yamlfmt own
   those.
-- In-cluster service DNS names (`<svc>.<ns>.svc.cluster.local`). These are published by
-  construction: the app's whole directory is in this repository, so the name is derivable from the
-  tree and this file documents several of them itself. The public-repository rule targets LAN
-  addresses, `.lan` / `.internal` hostnames, and device names, not names that only resolve inside
-  the cluster.
+- In-cluster service DNS names (`<svc>.<ns>.svc.cluster.local`). They are derivable from the
+  tree. The public-repository rule targets LAN addresses, `.lan` / `.internal` hostnames, and
+  device names, not names that only resolve inside the cluster.
 - Scale and count details ("about N sources share one repository", request rates, retention
-  counts). Operational magnitude is not deployment topology. The rule prohibits coordinates, meaning
-  an address, a hostname, or a device name. It does not prohibit how much of something there is.
+  counts). The rule prohibits coordinates (an address, a hostname, a device name), not how much of
+  something there is.
 - Coverage gaps in `.github/scripts/check_internal_identifiers.py` for names the kernel or a
   runtime assigns at attach time (`/dev/dm-N`, `/dev/rbdN`, loop devices, container IDs). They change
   on every attach and map no hardware. The decided cases live as rows in
@@ -393,7 +294,8 @@ Flag consequential, repository-specific breakage. Prefer silence over style comm
 
 ## Agent tooling
 
-Tool-agnostic agent instructions and skills live under `.agents/`:
+Tool-agnostic agent instructions and skills (`add-app`, `health-check`) live under `.agents/`;
+Claude Code discovers each skill via a local `.claude/skills/<name>` symlink.
 
 - `.agents/instructions/sorting.instructions.md` holds YAML sorting conventions (alphabetical
   defaults plus app-template-specific ordering). Apply when asked to sort YAML.
@@ -401,8 +303,3 @@ Tool-agnostic agent instructions and skills live under `.agents/`:
   at the wrong cause: linting this repository locally, querying the live cluster with `kubectl`,
   changing an app's state through its API, and batch-merging Renovate pull requests. Read it
   before any of those.
-- `.agents/skills/add-app/` is a skill that scaffolds a new app-template application following the
-  conventions above. Claude Code discovers it via a local `.claude/skills/add-app` symlink.
-- `.agents/skills/health-check/` is a read-only skill that snapshots cluster health
-  (`snapshot.sh`) and reports a verdict against the previous snapshot, per
-  `docs/docs/operations/health-verdict.md`. Same symlink convention.

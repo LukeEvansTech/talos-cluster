@@ -42,7 +42,8 @@ Use the `add-app` skill to scaffold, or follow the shape by hand. Every app live
     `install`/`upgrade` and inherit them from the root Kustomization.
   - Prefer an inline `route:` in the HelmRelease values on the `envoy-internal` / `envoy-external`
     listener (namespace `network`) over a standalone `httproute.yaml`. Hosts are
-    `${APP}.${SECRET_DOMAIN}` and `${APP}.${SECRET_INTERNAL_DOMAIN}`.
+    `${APP}.${SECRET_DOMAIN}`, one hostname per route; do not add a `${SECRET_INTERNAL_DOMAIN}`
+    alias.
   - Add a per-app `externalsecret.yaml` if it needs secrets (see [Secrets](architecture/secrets.md)).
 - **Register the app** in the namespace's `kustomization.yaml`, keeping the list **alphabetical**, and
   reference the namespace's components (typically `global-vars` + `alerts`).
