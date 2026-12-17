@@ -184,8 +184,8 @@ have goes in the [hardening backlog](docs/docs/operations/hardening-backlog.md).
 
 ## Validation
 
-Before pushing, run `just kube flate-test` (every Kustomization and HelmRelease, the full
-CI-equivalent render check). Single-app renders and what Konflate and GitHub Actions check on a PR:
+Before pushing, run `just kube flate-test` (every Kustomization and HelmRelease, the full local
+render check). Single-app renders and what Konflate and GitHub Actions check on a PR:
 `docs/docs/contributing.md` ("Validate before pushing").
 
 ## Code review rules

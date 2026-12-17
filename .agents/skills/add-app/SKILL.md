@@ -296,7 +296,7 @@ The scaffold above covers the manifests. These steps happen outside it.
   `http://garage.storage.svc.cluster.local:3900` (region `us-east-1`, path-style).
 - **Anchored ports are unquoted integers** (`PORT: &port 3000`). Kubernetes rejects a quoted `"3000"`
   reused for a probe `httpGet.port` at apply time ("must contain at least one letter").
-- **Validate** with `kustomize build <appDir>` and flate, but note they check the HelmRelease and
+- **Validate** with `kustomize build kubernetes/apps/<namespace>/<app>/app` and flate, but note they check the HelmRelease and
   Kustomization, not the rendered Deployment. API-level errors surface only when Flux applies. If a
   first deploy fails, read the HelmRelease `status` for the apply error.
 - Provisioning uses biometric `op` and `kubectl` / `/garage` with the sandbox disabled.
