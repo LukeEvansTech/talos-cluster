@@ -81,6 +81,9 @@ spec:
               TZ: ${TIMEZONE}
               T3CODE_PORT: &port 3773
               T3CODE_TELEMETRY_ENABLED: "false"
+              # Chrome's sandbox needs user namespaces the pod cannot create ("No usable sandbox").
+              # Accepted risk until a seccomp profile allows them; docs/docs/apps/t3code.md.
+              T3CODE_SERVER_BROWSER_SANDBOX: "0"
               SHELL: &shell /nix/var/nix/profiles/workspace/bin/zsh
               T3CODE_TERMINAL_SHELL: *shell
               # The profile comes first so its pinned Codex and Claude Code are the ones used.
