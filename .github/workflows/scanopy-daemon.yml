@@ -46,7 +46,13 @@ jobs:
       - name: Build and check the runtime
         run: |
           docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$IMAGE" .github/scanopy-daemon
-          docker run --rm --network none "$IMAGE" scanopy-daemon --version | grep -Fx 'scanopy-daemon 0.20.5'
+          docker run --rm --network none --cap-drop ALL --cap-add NET_RAW "$IMAGE" sh -ec '
+            test "$(id -u)" = 65532
+            test -w "$HOME"
+            getcap /usr/local/bin/scanopy-daemon | grep -Fx "/usr/local/bin/scanopy-daemon cap_net_raw=ep"
+            ulimit -n 1536
+            exec scanopy-daemon --version
+          ' | grep -Fx 'scanopy-daemon 0.20.5'
       - name: Push to GitHub Container Registry
         env:
           GITHUB_TOKEN: ${{ github.token }}

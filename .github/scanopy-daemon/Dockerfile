@@ -25,3 +25,11 @@ LABEL org.opencontainers.image.source="https://github.com/LukeEvansTech/talos-cl
       org.opencontainers.image.description="Scanopy v0.20.5 with bounded HTTP response handling"
 COPY --from=build /src/backend/target/release/daemon /usr/local/bin/scanopy-daemon
 COPY --from=build /tmp/scanopy-source.tar.gz /usr/share/doc/scanopy/
+
+# ARP and ICMP need raw sockets. Keep that capability on the daemon alone.
+ENV HOME=/home/scanopy
+RUN install -d -m 0700 -o 65532 -g 65532 "$HOME" \
+    && setcap cap_net_raw=ep /usr/local/bin/scanopy-daemon
+USER 65532:65532
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
+    CMD ["curl", "-fsS", "http://localhost:60073/api/health"]
