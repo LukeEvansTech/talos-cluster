@@ -61,8 +61,21 @@ Scanopy v0.20.5 ignores `SCANOPY_CONCURRENT_SCANS`. Its
 uses the process open-file limit. With the current 200-port batch, one ARP subnet and a limit
 of 1,536, it allows `floor((1536 - 203 - 2) / (200 + 50 + 10)) = 5` workers. The launcher sets
 both limits because the daemon raises its soft limit at startup if the hard limit permits it.
-The 1 GiB memory limit provides additional headroom. A `DeepScanConcurrencyReduced` warning
-is expected. Check `deep_scan_concurrency` again after changing the batch size or upgrading.
+A `DeepScanConcurrencyReduced` warning is expected. Check `deep_scan_concurrency` again after
+changing the batch size or upgrading.
+
+On 18 December the five-worker incremental run still hit the 1 GiB limit. With a temporary
+4 GiB limit the retry rose from about 410 MiB to 2.26 GiB in seconds, then the watchdog
+stopped it with `SessionStoppedResponding`. The job logged `Deep scan complete` for one host
+without a corresponding `Processed host`. The limit is back at 1 GiB while
+[H-26](../operations/hardening-backlog.md#h-26-scanopy-can-report-success-while-weekly-discovery-fails)
+remains open. Check the container's cgroup `memory.peak` during a run. Scrapes can miss the burst.
+
+One possible cause is a large response. The v0.20.5
+[reader](https://github.com/scanopy/scanopy/blob/v0.20.5/backend/src/daemon/utils/scanner.rs#L27-L43)
+sets a deadline without a byte limit. The
+[matcher](https://github.com/scanopy/scanopy/blob/v0.20.5/backend/src/server/services/impl/patterns.rs#L1144-L1162)
+searches the body even when the endpoint or status already ruled out a match.
 
 Keep `scan_rate_pps: 100` in the discovery's Speed settings. A recreated discovery defaults
 to 500 per host. The first full scan after the October repair saturated conntrack for 15 minutes.
@@ -84,8 +97,23 @@ mounted as a directory so the next read picks up rotations after Kubernetes upda
 Restrict each assignment to verified addresses. Leave the site list empty. A site assignment
 tries the community on every host. Check for fresh SNMP data after discovery because an
 assignment alone can clear the missing-credential issue even if authentication failed.
-Recheck address scope too. In v0.20.5 the daemon reports a working SNMP credential against
-the whole host, and the server can widen an address-specific assignment when it merges the report.
+
+### Address scope after discovery
+
+In v0.20.5 the daemon reports a working SNMP credential against the whole host. The server
+then widens the assignment to every non-loopback address on that host. The local PostgreSQL
+trigger `scanopy_pin_snmp_address` on `public.host_credentials` pins the two read-only profiles
+to the four verified addresses on insert and update. It rejects an unknown host or a stale
+address on those writes. Deleting an assignment still works.
+
+The trigger and its address list live in the Scanopy database, outside Flux. Review them
+before changing an address, recreating a credential or upgrading the app. A fresh database
+needs the guard before discovery uses these profiles. Check that each assignment still has
+one matching address after a successful run and that neither profile has a site assignment.
+Once the server preserves address scope on its own, drop the trigger first and then its
+function, `public.scanopy_pin_snmp_address()`.
+
+### Inferred hosts
 
 In **Review unconfirmed hosts**, check the reporting interface and the age of its forwarding
 table. On 18 December all 79 records had only a MAC address from tables last updated in June
