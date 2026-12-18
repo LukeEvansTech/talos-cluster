@@ -21,20 +21,16 @@ instance but not the class, say so; the class is what stays open.
 
 ## Open
 
-### H-26: Scanopy can report success while weekly discovery fails
+### H-27: Scanopy can hide a rediscovered host
 
-**Found on 2026-12-18.** The documented five-worker setting had no effect on v0.20.5.
-Four weekly scans failed while the daemon stayed ready between runs, and interface refreshes
-logged successful sessions. A mounted SNMP community also had no credential assignment.
+**Found on 2026-12-18** while checking [dismissed hosts](../apps/scanopy.md#inferred-hosts).
+One host answered ARP after dismissal. Scanopy v0.20.5 changed its source to `Discovery`
+and recorded two services, but retained `dismissed_at`. The inventory and topology both
+exclude dismissed rows. The confirm action only accepts unconfirmed hosts.
 
-**Retest after #9386.** The daemon logged five workers and all four approved hosts returned
-SNMP data across the two runs. One run exhausted 1 GiB. With a temporary 4 GiB limit, the
-watchdog stopped the next run during host processing. Both failed, as the new alert query
-correctly reports. Leave this open until a run completes.
-
-**Close when** the [weekly discovery](../apps/scanopy.md#weekly-discovery) logs the expected
-worker limit, the server records a completed sweep, and `ScanopyDiscoveryStale` clears.
-Verify credential coverage separately from fresh device data.
+Clearing the dismissal on the verified row restored visibility. Keep this open until a
+regression test or a live rediscovery shows that a direct observation restores the host
+in both views while a repeat inference leaves it dismissed.
 
 ### H-25: Nothing detects a stalled par2 repair in SABnzbd
 
@@ -239,6 +235,24 @@ included.
 ## Resolved
 
 Mark, do not delete. Each one is a pattern that will recur in a different place.
+
+### H-26: Scanopy can report success while weekly discovery fails (resolved 2026-12-18)
+
+**Found on 2026-12-18.** The documented five-worker setting had no effect on v0.20.5.
+Four weekly scans failed while the daemon stayed ready between runs, and interface refreshes
+logged successful sessions. A mounted SNMP community also had no credential assignment.
+
+**Retest after #9386.** The daemon logged five workers and all four approved hosts returned
+SNMP data across the two runs. One run exhausted 1 GiB. With a temporary 4 GiB limit, the
+watchdog stopped the next run during host processing. Both failed, as the new alert query
+correctly reports.
+
+**Resolution on 2026-12-18.** The daemon from #9388 and #9391 completed the existing
+incremental [Unified discovery](../apps/scanopy.md#weekly-discovery) with five workers.
+The server recorded `Complete` after 4 minutes 22 seconds. The container peaked at 480 MiB
+under its 1 GiB limit with no restarts. The start and completion shared a session ID,
+and `ScanopyDiscoveryStale` cleared at the next evaluation. All four approved hosts
+returned fresh SNMP interface data and kept one address per credential assignment.
 
 ### H-22: `tracearr-postgres` had no object-store backup (resolved 2026-10-09)
 

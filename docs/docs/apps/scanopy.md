@@ -67,9 +67,12 @@ changing the batch size or upgrading.
 On 18 December the five-worker incremental run still hit the 1 GiB limit. With a temporary
 4 GiB limit the retry rose from about 410 MiB to 2.26 GiB in seconds, then the watchdog
 stopped it with `SessionStoppedResponding`. The job logged `Deep scan complete` for one host
-without a corresponding `Processed host`. The limit is back at 1 GiB while
-[H-26](../operations/hardening-backlog.md#h-26-scanopy-can-report-success-while-weekly-discovery-fails)
-remains open. Check the container's cgroup `memory.peak` during a run. Scrapes can miss the burst.
+without a corresponding `Processed host`. The [patched daemon](#temporary-daemon-image)
+processed that host and completed the incremental run within 1 GiB.
+[H-26](../operations/hardening-backlog.md#h-26-scanopy-can-report-success-while-weekly-discovery-fails-resolved-2026-12-18)
+records the recovery checks.
+
+Check the container's cgroup `memory.peak` during a run. Scrapes can miss the burst.
 
 One possible cause is a large response. The v0.20.5
 [reader](https://github.com/scanopy/scanopy/blob/v0.20.5/backend/src/daemon/utils/scanner.rs#L27-L43)
@@ -134,8 +137,23 @@ function, `public.scanopy_pin_snmp_address()`.
 In **Review unconfirmed hosts**, check the reporting interface and the age of its forwarding
 table. On 18 December all 79 records had only a MAC address from tables last updated in June
 or July. An inference date in November did not indicate a fresh sighting. Confirm only records
-with independent evidence. Dismissal preserves the record and a later direct observation
-restores it. Deleting a record allows the next scan to infer it again.
+with independent evidence. Dismissal preserves the record. Deleting it allows the next
+scan to infer it again.
+
+In v0.20.5 a direct observation can change the source to `Discovery` while the host stays
+hidden. After discovery, check for [H-27](../operations/hardening-backlog.md#h-27-scanopy-can-hide-a-rediscovered-host)
+with this read-only query in the Scanopy database. Expect zero.
+
+```sql
+SELECT count(*) AS hidden_after_discovery
+FROM hosts
+WHERE valid_to IS NULL AND snapshot_id IS NULL
+  AND dismissed_at IS NOT NULL AND source->>'type' = 'Discovery'
+  AND last_seen_at > dismissed_at;
+```
+
+For each match, verify the original MAC, a fresh direct observation and any conflicting
+address claims before restoring visibility. A refreshed forwarding table alone is insufficient.
 
 ## Deploy gotchas
 
