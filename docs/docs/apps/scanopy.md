@@ -67,9 +67,12 @@ changing the batch size or upgrading.
 On 18 December the five-worker incremental run still hit the 1 GiB limit. With a temporary
 4 GiB limit the retry rose from about 410 MiB to 2.26 GiB in seconds, then the watchdog
 stopped it with `SessionStoppedResponding`. The job logged `Deep scan complete` for one host
-without a corresponding `Processed host`. The limit is back at 1 GiB while
-[H-26](../operations/hardening-backlog.md#h-26-scanopy-can-report-success-while-weekly-discovery-fails)
-remains open. Check the container's cgroup `memory.peak` during a run. Scrapes can miss the burst.
+without a corresponding `Processed host`. The [patched daemon](#temporary-daemon-image)
+processed that host and completed the incremental run within 1 GiB.
+[H-26](../operations/hardening-backlog.md#h-26-scanopy-can-report-success-while-weekly-discovery-fails-resolved-2026-12-18)
+records the recovery checks.
+
+Check the container's cgroup `memory.peak` during a run. Scrapes can miss the burst.
 
 One possible cause is a large response. The v0.20.5
 [reader](https://github.com/scanopy/scanopy/blob/v0.20.5/backend/src/daemon/utils/scanner.rs#L27-L43)
