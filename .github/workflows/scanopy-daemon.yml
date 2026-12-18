@@ -1,0 +1,62 @@
+---
+name: Scanopy daemon
+
+on:
+  pull_request:
+    paths:
+      - ".github/scanopy-daemon/**"
+      - ".github/workflows/scanopy-daemon.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/scanopy-daemon/**"
+      - ".github/workflows/scanopy-daemon.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test response limit
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test the patch against the pinned source
+        run: docker build --target test .github/scanopy-daemon
+
+  publish:
+    name: Publish daemon
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'LukeEvansTech/talos-cluster'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/lukeevanstech/scanopy-daemon:v0.20.5-limit-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and check the runtime
+        run: |
+          docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$IMAGE" .github/scanopy-daemon
+          docker run --rm --network none --cap-drop ALL --cap-add NET_RAW "$IMAGE" sh -ec '
+            test "$(id -u)" = 65532
+            test -w "$HOME"
+            getcap /usr/local/bin/scanopy-daemon | grep -Fx "/usr/local/bin/scanopy-daemon cap_net_raw=ep"
+            ulimit -n 1536
+            exec scanopy-daemon --version
+          ' | grep -Fx 'scanopy-daemon 0.20.5'
+      - name: Push to GitHub Container Registry
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |-
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE"
+          docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE" >> "$GITHUB_STEP_SUMMARY"

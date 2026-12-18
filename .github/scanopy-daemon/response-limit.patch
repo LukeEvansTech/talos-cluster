@@ -1,0 +1,78 @@
+diff --git a/backend/src/daemon/utils/scanner.rs b/backend/src/daemon/utils/scanner.rs
+index 7150debff..b0542452c 100644
+--- a/backend/src/daemon/utils/scanner.rs
++++ b/backend/src/daemon/utils/scanner.rs
+@@ -27 +27,52 @@ pub const SCAN_TIMEOUT: Duration = Duration::from_millis(800);
+-/// Read response body until a deadline, returning whatever was downloaded.
++// A deadline alone can admit hundreds of MiB from a fast local server. The body is
++// retained for service matching alongside the other responses for the same host.
++const MAX_ENDPOINT_BODY_BYTES: usize = 128 * 1024;
++
++fn append_endpoint_chunk(body: &mut Vec<u8>, chunk: &[u8]) -> bool {
++    let keep = chunk
++        .len()
++        .min(MAX_ENDPOINT_BODY_BYTES.saturating_sub(body.len()));
++    body.extend_from_slice(&chunk[..keep]);
++    body.len() == MAX_ENDPOINT_BODY_BYTES
++}
++
++#[cfg(test)]
++mod endpoint_body_tests {
++    use super::{MAX_ENDPOINT_BODY_BYTES, append_endpoint_chunk};
++
++    #[test]
++    fn a_small_body_survives_across_chunks() {
++        let mut body = Vec::new();
++        assert!(!append_endpoint_chunk(&mut body, b"first"));
++        assert!(!append_endpoint_chunk(&mut body, b" second"));
++        assert_eq!(body, b"first second");
++    }
++
++    #[test]
++    fn oversized_first_chunk_is_trimmed_before_copying() {
++        let mut body = Vec::new();
++        assert!(append_endpoint_chunk(
++            &mut body,
++            &vec![1; MAX_ENDPOINT_BODY_BYTES * 8]
++        ));
++        assert_eq!(body.len(), MAX_ENDPOINT_BODY_BYTES);
++    }
++
++    #[test]
++    fn stop_at_the_limit_even_at_a_chunk_boundary() {
++        let mut body = vec![1; MAX_ENDPOINT_BODY_BYTES - 2];
++        assert!(append_endpoint_chunk(&mut body, b"ab"));
++        assert!(append_endpoint_chunk(&mut body, b"extra"));
++        assert_eq!(&body[MAX_ENDPOINT_BODY_BYTES - 2..], b"ab");
++    }
++
++    #[test]
++    fn the_last_chunk_can_split_a_utf8_character() {
++        let mut body = vec![b'a'; MAX_ENDPOINT_BODY_BYTES - 1];
++        assert!(append_endpoint_chunk(&mut body, "é".as_bytes()));
++        assert!(String::from_utf8_lossy(&body).ends_with(char::REPLACEMENT_CHARACTER));
++        assert_eq!(body.len(), MAX_ENDPOINT_BODY_BYTES);
++    }
++}
++
++/// Read a bounded response prefix until a deadline.
+@@ -40 +91,3 @@ pub async fn read_response_body_until_deadline(
+-        body_bytes.extend_from_slice(&chunk);
++        if append_endpoint_chunk(&mut body_bytes, &chunk) {
++            break;
++        }
+@@ -42 +95 @@ pub async fn read_response_body_until_deadline(
+-    String::from_utf8_lossy(&body_bytes).to_string()
++    String::from_utf8_lossy(&body_bytes).into_owned()
+diff --git a/backend/src/server/services/impl/patterns.rs b/backend/src/server/services/impl/patterns.rs
+index 400444854..b3a33bea5 100644
+--- a/backend/src/server/services/impl/patterns.rs
++++ b/backend/src/server/services/impl/patterns.rs
+@@ -1159,4 +1159,3 @@ impl Pattern<'_> {
+-                        let body_contains_match_string =
+-                            actual.body_contains_beyond_request(expected_body_match_string);
+-
+-                        is_same_endpoint && status_code_in_range && body_contains_match_string
++                        is_same_endpoint
++                            && status_code_in_range
++                            && actual.body_contains_beyond_request(expected_body_match_string)
