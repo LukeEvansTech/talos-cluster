@@ -7,3 +7,4 @@ resources:
   - externalsecret-snmp.yaml
   - helmrelease.yaml
   - daemon-helmrelease.yaml
+  - networkpolicy.yaml

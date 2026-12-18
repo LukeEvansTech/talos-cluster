@@ -35,23 +35,36 @@ spec:
             image:
               repository: ghcr.io/scanopy/scanopy/daemon
               tag: v0.20.5@sha256:319cd4e3340bfe64b803ec5f2a06a728e403f318d970121d28eabe5d78a35a4f
+            # v0.20.5 sizes the worker pool from the open-file limit. Cap both limits so startup
+            # cannot raise the soft limit again (docs/docs/apps/scanopy.md).
+            command:
+              - /bin/sh
+              - -ec
+            args:
+              - |
+                ulimit -n 1536
+                exec scanopy-daemon
             env:
               TZ: ${TIMEZONE}
               SCANOPY_LOG_LEVEL: info
-              SCANOPY_SERVER_URL: http://scanopy.network.svc.cluster.local:60072
+              # The server requires Envoy's forwarded address on daemon API calls too.
+              SCANOPY_SERVER_URL: https://scanopy.${SECRET_DOMAIN}
               SCANOPY_ENABLE_LOCAL_DOCKER_SOCKET: "false"
               # Limits scanning to the LAN NIC; unscoped, it would also scan Cilium's
               # pod/service IPs and saturate node conntrack.
               SCANOPY_INTERFACES: enp1s0np0
-              # This only limits L2 scanning; SNMP-discovered L3 subnets are still scanned.
-              # TODO(vlan-buildout): re-check conntrack usage (docs/docs/apps/scanopy.md).
-              # Caps concurrent scans; Scanopy's default auto-detects roughly 10-20.
-              SCANOPY_CONCURRENT_SCANS: "5"
               # Fixed identity for the single scanner; previously came from the per-node nodeName.
               SCANOPY_NAME: scanopy-codelooks
-            envFrom:
-              - secretRef:
-                  name: scanopy-secret
+              SCANOPY_DAEMON_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: scanopy-secret
+                    key: SCANOPY_DAEMON_API_KEY
+              SCANOPY_NETWORK_ID:
+                valueFrom:
+                  secretKeyRef:
+                    name: scanopy-secret
+                    key: SCANOPY_NETWORK_ID
             probes:
               liveness: &probe
                 enabled: true
@@ -72,7 +85,7 @@ spec:
                 cpu: 50m
                 memory: 128Mi
               limits:
-                memory: 512Mi
+                memory: 1Gi
     defaultPodOptions:
       hostNetwork: true
       dnsPolicy: ClusterFirstWithHostNet
@@ -83,10 +96,10 @@ spec:
         type: emptyDir
         globalMounts:
           - path: /root/.config/scanopy/daemon
-      snmp-community:
+      snmp-communities:
         type: secret
         name: scanopy-snmp-secret
         globalMounts:
-          - path: /run/secrets/snmp-community
-            subPath: community
+          # Directory projection picks up rotations while the daemon stays running.
+          - path: /run/secrets/scanopy-snmp
             readOnly: true

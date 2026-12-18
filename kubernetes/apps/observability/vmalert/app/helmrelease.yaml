@@ -120,6 +120,26 @@ spec:
                     namespace: custom
                   annotations:
                     summary: "DomainPulse has completed no scheduled domain scan in 48h, so its security results are stale."
+            - name: scanopy
+              type: vlogs
+              interval: 15m
+              rules:
+                - alert: ScanopyDiscoveryStale
+                  # Interface refreshes and targeted rescans also log success. Match the Unified
+                  # session ID and allow a day beyond the weekly schedule.
+                  expr: >-
+                    _time:8d {kubernetes.pod_namespace="network",kubernetes.pod_name=~"scanopy-daemon-.+"}
+                    (("Discovery session started" "discovery_type=Unified") OR "Discovery session completed successfully")
+                    | extract_regexp `session_id=(?P<sid>[a-f0-9-]{36})` | filter sid:*
+                    | stats by (sid) count() if ("discovery_type=Unified") as scans,
+                    count() if ("Discovery session completed successfully") as completions
+                    | filter scans:>0 completions:>0 | stats count() as c | filter c:0
+                  for: 30m
+                  labels:
+                    severity: warning
+                    namespace: network
+                  annotations:
+                    summary: "Scanopy has completed no network discovery in eight days. Check scan history and daemon restarts."
             - name: syslog
               type: vlogs
               interval: 15m

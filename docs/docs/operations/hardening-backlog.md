@@ -21,6 +21,16 @@ instance but not the class, say so; the class is what stays open.
 
 ## Open
 
+### H-26: Scanopy can report success while weekly discovery fails
+
+**Found on 2026-12-18.** The documented five-worker setting had no effect on v0.20.5.
+Four weekly scans failed while the daemon stayed ready between runs, and interface refreshes
+logged successful sessions. A mounted SNMP community also had no credential assignment.
+
+**Close when** the [weekly discovery](../apps/scanopy.md#weekly-discovery) logs the expected
+worker limit, the server records a completed sweep, and `ScanopyDiscoveryStale` clears.
+Verify credential coverage separately from fresh device data.
+
 ### H-25: Nothing detects a stalled par2 repair in SABnzbd
 
 **Found:** 2026-12-15, while reviewing the SABnzbd 5.2.0 update.

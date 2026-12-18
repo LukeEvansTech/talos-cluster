@@ -42,6 +42,8 @@ spec:
               SCANOPY_PUBLIC_URL: https://scanopy.${SECRET_DOMAIN}
               SCANOPY_WEB_EXTERNAL_PATH: /app/static
               SCANOPY_USE_SECURE_SESSION_COOKIES: "true"
+              # Envoy appends the peer address. Every API client, including the daemon, must use it.
+              SCANOPY_CLIENT_IP_SOURCE: RightmostXForwardedFor
               # The LAN name, not the Service name: smtp2graph's certificate is issued for it.
               # Port 25 makes Scanopy require STARTTLS, and it always logs in.
               SCANOPY_SMTP_RELAY: smtp.${SECRET_DOMAIN}
@@ -52,7 +54,7 @@ spec:
               - secretRef:
                   name: scanopy-secret
             probes:
-              liveness: &probe
+              liveness:
                 enabled: true
                 custom: true
                 spec:
@@ -63,7 +65,16 @@ spec:
                   periodSeconds: 10
                   timeoutSeconds: 5
                   failureThreshold: 3
-              readiness: *probe
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/health/ready
+                    port: *port
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 3
               # Migrations run before /api/health binds; liveness alone would kill it ~45s in.
               startup:
                 enabled: true

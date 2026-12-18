@@ -1,0 +1,23 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: scanopy-require-gateway
+spec:
+  enableDefaultDeny:
+    ingress: false
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: scanopy
+  # The shared policies allow peers and observability pods. Direct callers could supply their own
+  # forwarded address, so exclude them while keeping node health probes outside the pod selectors.
+  ingressDeny:
+    - fromEndpoints:
+        - matchExpressions:
+            - key: gateway.envoyproxy.io/owning-gateway-name
+              operator: NotIn
+              values:
+                - envoy-internal
+        - matchLabels:
+            io.kubernetes.pod.namespace: observability

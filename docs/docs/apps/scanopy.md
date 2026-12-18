@@ -5,12 +5,10 @@ L2/L3/workload/application diagrams by continuously scanning the infrastructure.
 
 ## Purpose
 
-- Rust network-documentation tool (AGPL-3.0) split into two workloads plus a database:
-  - **server**: Rust API + bundled Svelte UI, port `60072` (`ghcr.io/scanopy/scanopy/server`).
-  - **daemon**: Rust scanner (SNMP / LLDP / ARP), port `60073` (`ghcr.io/scanopy/scanopy/daemon`).
-  - **postgres**: upstream compose bundles its own Postgres; here it uses the shared CNPG cluster.
-- Deployed via two HelmReleases (`scanopy` server, `scanopy-daemon` scanner) that share one
-  `app-template` `OCIRepository`, both referencing `chartRef.name: scanopy`.
+- The server runs the Rust API and bundled Svelte UI on port `60072`.
+- The daemon handles SNMP, LLDP and ARP discovery and listens on port `60073`.
+- The server stores the inventory in the shared CNPG cluster.
+- Each HelmRelease (`scanopy` and `scanopy-daemon`) declares its own inline `app-template` source.
 - Internal-only app: exposed on `envoy-internal` at `scanopy.${SECRET_DOMAIN}`.
 
 ## Design decisions
@@ -24,8 +22,7 @@ L2/L3/workload/application diagrams by continuously scanning the infrastructure.
   auto-scanning Cilium pod/service CIDRs and saturating node conntrack. This only limits L2
   scanning, though: Scanopy still L3-scans remote subnets it discovers via SNMP routing tables, so
   its conntrack footprint grows as more routable subnets appear on the network.
-  `SCANOPY_CONCURRENT_SCANS=5` caps simultaneous host scans. Requires
-  `dnsPolicy: ClusterFirstWithHostNet`. Multus was rejected: the only existing NAD is a macvlan
+  The daemon uses `dnsPolicy: ClusterFirstWithHostNet`. Multus was rejected: the only existing NAD is a macvlan
   on the same primary NIC, so it adds nothing over hostNetwork without authoring VLAN-tagged NADs.
 - **Database: shared CNPG `postgres18-rw.database.svc`.** Cluster standard (metabase, netbox). A
   declarative CNPG tenant (`database/cloudnative-pg/tenants/scanopy.yaml`) provisions the DB +
@@ -43,41 +40,80 @@ L2/L3/workload/application diagrams by continuously scanning the infrastructure.
   ExternalSecret also reads). See [smtp2graph](smtp2graph.md#tls-starttls-offered-not-required):
   Scanopy can send only while the relay offers STARTTLS (step 2 there, live since 2026-10-14).
   Until 2026-10-14 email was silently off, because only the relay and from address were set.
-- **SNMP community via ExternalSecret**, mounted read-only at the neutral path
-  `/run/secrets/snmp-community`. The community string lives only in 1Password (repository is PUBLIC); the
-  credential is then configured in the UI pointing at that file.
+- **SNMP credentials.** The ExternalSecret selects two read-only communities from the
+  monitoring item. Scanopy needs a separate credential and assignment in its database
+  for each file. See [SNMP and inferred hosts](#snmp-and-inferred-hosts).
 - **Docker-socket scan source dropped.** Talos runs containerd with no Docker socket, so it is
   disabled explicitly with `SCANOPY_ENABLE_LOCAL_DOCKER_SOCKET=false`.
 - **Components**: `volsync` (`VOLSYNC_CAPACITY: 5Gi`) backing the server `/data` PVC. (Gatus
   monitoring is automatic via the gatus-sidecar chart, which auto-discovers the HTTPRoute; the old
-  `gatus/guarded` DNS-check component is gone.) No PodMonitor: Scanopy exposes no Prometheus metrics.
+  `gatus/guarded` DNS-check component is gone.) The optional metrics endpoint is disabled.
+
+## Weekly discovery
+
+The scheduled Unified discovery runs at 00:00 UTC on Sunday. Four consecutive runs from
+22 November through 13 December 2026 stopped after the daemon restarted. Kubernetes recorded
+an OOM kill at the 512 MiB limit on 13 December. The daemon logged `deep_scan_concurrency=4032`
+on all four runs. This was the worker limit, not a count of hosts scanned.
+
+Scanopy v0.20.5 ignores `SCANOPY_CONCURRENT_SCANS`. Its
+[Linux worker calculation](https://github.com/scanopy/scanopy/blob/v0.20.5/backend/src/daemon/utils/base.rs#L727-L768)
+uses the process open-file limit. With the current 200-port batch, one ARP subnet and a limit
+of 1,536, it allows `floor((1536 - 203 - 2) / (200 + 50 + 10)) = 5` workers. The launcher sets
+both limits because the daemon raises its soft limit at startup if the hard limit permits it.
+The 1 GiB memory limit provides additional headroom. A `DeepScanConcurrencyReduced` warning
+is expected. Check `deep_scan_concurrency` again after changing the batch size or upgrading.
+
+Keep `scan_rate_pps: 100` in the discovery's Speed settings. A recreated discovery defaults
+to 500 per host. The first full scan after the October repair saturated conntrack for 15 minutes.
+See [KB-023](../troubleshooting/kb/023-node-conntrack-saturation-host-network-scanner.md).
+
+Check the latest Unified run in Scans for `Complete` and confirm that physical links were
+updated. [vmalert](vmalert.md) raises `ScanopyDiscoveryStale` after eight days without a
+successful Unified session. It matches the daemon's start and finish by session ID. Interface
+refreshes run on startup and also report success, even when every weekly scan fails.
+
+## SNMP and inferred hosts
+
+Check the existing monitoring inventory for the exact device and address before assigning
+a credential. In **Inventory → Credentials**, use an SNMP community with daemon OS `Unix`
+and file path `/run/secrets/scanopy-snmp/profile-a` or `/run/secrets/scanopy-snmp/profile-b`.
+Match the property in `externalsecret-snmp.yaml` to the monitoring profile. The Secret is
+mounted as a directory so the next read picks up rotations after Kubernetes updates the mount.
+
+Restrict each assignment to verified addresses. Leave the site list empty. A site assignment
+tries the community on every host. Check for fresh SNMP data after discovery because an
+assignment alone can clear the missing-credential issue even if authentication failed.
+Recheck address scope too. In v0.20.5 the daemon reports a working SNMP credential against
+the whole host, and the server can widen an address-specific assignment when it merges the report.
+
+In **Review unconfirmed hosts**, check the reporting interface and the age of its forwarding
+table. On 18 December all 79 records had only a MAC address from tables last updated in June
+or July. An inference date in November did not indicate a fresh sighting. Confirm only records
+with independent evidence. Dismissal preserves the record and a later direct observation
+restores it. Deleting a record allows the next scan to infer it again.
 
 ## Deploy gotchas
 
-- **Daemon pairing is shared state.** Every daemon and the server read `scanopy-secret` (via
-  `envFrom`), sharing `SCANOPY_DAEMON_API_KEY` and `SCANOPY_NETWORK_ID` so each per-node daemon
-  registers against the server over `http://scanopy.network.svc.cluster.local:60072`. Daemon
-  registration may require a "network" object to exist first: create the admin + network in the UI.
-- **ExternalSecret key coverage.** `scanopy-secret` must carry
-  `SCANOPY_DATABASE_URL`, `SCANOPY_DAEMON_API_KEY`, `SCANOPY_NETWORK_ID`; `scanopy-snmp-secret`
-  must carry `community`. These are not validated by render-time CI: grep the rendered manifests
-  for every `secretRef`/`secretKeyRef` and projected `items[].key` before applying.
+- **Keep the daemon and proxy settings together.** The daemon reads only its key and site ID
+  from `scanopy-secret` and polls `https://scanopy.${SECRET_DOMAIN}` through Envoy. With
+  `SCANOPY_CLIENT_IP_SOURCE=RightmostXForwardedFor`, requests to the API without that header
+  return HTTP 500. A direct Service URL broke check-ins in #8158. The app's Cilium policy
+  blocks direct requests from other same-namespace and observability pods that could supply
+  their own header. The kubelet's health endpoints are outside the API middleware.
+  After a rollout, verify that the last check-in advances. To revert, unset the server's
+  [client IP source](https://scanopy.net/docs/reference/server-configuration/#reverse-proxy)
+  before switching the daemon back to the Service.
+- **ExternalSecret key coverage.** `scanopy-secret` must carry `SCANOPY_DATABASE_URL`,
+  `SCANOPY_DAEMON_API_KEY`, `SCANOPY_NETWORK_ID` and `SCANOPY_SMTP_PASSWORD`.
+  Check that `scanopy-snmp-secret` has only `profile-a` and `profile-b` and that both
+  files are nonempty in the daemon. Render-time CI cannot verify the remote fields.
 - **Secrets must live in the `Talos` 1Password vault** (the ClusterSecretStore only reads `Talos`).
-  Create the `scanopy` item via the `op` CLI, never the UI; `SCANOPY_NETWORK_ID` is a lowercase
-  UUID, and `SNMP_COMMUNITY` is the one value supplied by hand.
+  Create the `scanopy` item via the `op` CLI. `SCANOPY_NETWORK_ID` is a lowercase UUID.
+  Rotate the SNMP communities in the shared `snmp-exporter` item.
 - **`volsync` component lives in `ks.yaml` `spec.components` only**, not also in
   `app/kustomization.yaml`, or it double-applies. The PVC it creates is named `${APP}` (`scanopy`),
   referenced by the server's `persistence.data.existingClaim`.
-- **Scan rate is set on the discovery, in Scanopy's database, not here.** The daemon's
-  `scan_rate_pps` limit (default 500) applies to each host being deep-scanned, and
-  `SCANOPY_CONCURRENT_SCANS: "5"` scans five hosts at once. That is about 2,500 SYNs per second
-  from the daemon's node, and each unanswered SYN holds a conntrack entry for up to 120 seconds.
-  The first full scan after the 2026-10-14 repair filled that node's 262,144-entry conntrack table
-  for 15 minutes (Netdata `netfilter_conntrack_full`), which drops new connections for every
-  workload on the node. The scheduled Unified discovery now carries `scan_rate_pps: 100` in its
-  scan settings (Scans in the UI, or `PUT /api/v1/discovery/{id}`), which projects to a peak of about
-  60k entries; an incremental scan peaked at 8%. A recreated discovery starts with the default
-  again.
 - **hostNetwork port `60073`** is bound on every node's host IP. Confirm nothing else uses it.
 - **Daemon config is an `emptyDir`; the daemon's identity lives on the server.** Since v0.18.0 a
   daemon key that is not bound to a daemon (`api_keys.daemon_id` NULL, as every key from before
@@ -126,16 +162,13 @@ L2/L3/workload/application diagrams by continuously scanning the infrastructure.
   kubectl -n network logs deploy/scanopy -c app | grep -iE 'tls|ssl|database|connect'
   ```
 
-- Confirm the daemon pod is running and registered:
+- Check the daemon's limits and verify its latest check-in in Scanopy:
 
   ```bash
-  kubectl -n network get pods -l app.kubernetes.io/name=scanopy -o wide
-  kubectl -n network logs deploy/scanopy-daemon | grep -iE 'register|network|server'
+  kubectl -n network exec deploy/scanopy-daemon -- grep 'open files' /proc/1/limits
+  kubectl -n network logs deploy/scanopy-daemon | grep -oE 'deep_scan_concurrency=[0-9]+'
   ```
 
-- After deploy, in the UI: create an SNMP credential pointing at `/run/secrets/snmp-community` and
-  confirm a switch/AP/router is discovered; trigger a test email (e.g. a user invite) and confirm it
-  relays via the internal SMTP relay.
 - The server container runs with no restrictive `securityContext` (writes `/data`, reads
   `/app/static`); harden to `runAsNonRoot`/`readOnlyRootFilesystem` only after confirming it stays up.
 - **Watch daemon conntrack usage as the network grows.** The daemon's L3 SNMP-discovered scanning
