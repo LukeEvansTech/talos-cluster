@@ -13,6 +13,7 @@ spec:
     - ../../../../components/homepage
     - ../../../../components/pocket-id
     - ../../../../components/pocket-id-phone
+    - ../../../../components/newsletter-links
   dependsOn:
     - name: litellm
       namespace: ai
@@ -23,6 +24,10 @@ spec:
   postBuild:
     substitute:
       APP: *app
+      NEWSLETTER_LINKS: >-
+        {"/": "/open", "?": {"phone": "new"}},
+        {"/": "/open", "?": {"phone": "today"}},
+        {"/": "/rate", "?": {"app": "1", "k": "?*", "sig": "?*"}}
       VOLSYNC_CAPACITY: 5Gi
       VOLSYNC_PUID: "65532"
       VOLSYNC_PGID: "65532"

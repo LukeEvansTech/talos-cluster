@@ -1,0 +1,8 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+# NEWSLETTER_LINKS lists the URL patterns the installed app can open. Decode escaped
+# path separators in the phone query item before matching saved editions and runs.
+resources:
+  - ./applinks.yaml
