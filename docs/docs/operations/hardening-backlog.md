@@ -21,6 +21,17 @@ instance but not the class, say so; the class is what stays open.
 
 ## Open
 
+### H-27: Scanopy can hide a rediscovered host
+
+**Found on 2026-12-18** while checking [dismissed hosts](../apps/scanopy.md#inferred-hosts).
+One host answered ARP after dismissal. Scanopy v0.20.5 changed its source to `Discovery`
+and recorded two services, but retained `dismissed_at`. The inventory and topology both
+exclude dismissed rows. The confirm action only accepts unconfirmed hosts.
+
+Clearing the dismissal on the verified row restored visibility. Keep this open until a
+regression test or a live rediscovery shows that a direct observation restores the host
+in both views while a repeat inference leaves it dismissed.
+
 ### H-26: Scanopy can report success while weekly discovery fails
 
 **Found on 2026-12-18.** The documented five-worker setting had no effect on v0.20.5.

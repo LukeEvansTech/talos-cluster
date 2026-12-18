@@ -134,8 +134,23 @@ function, `public.scanopy_pin_snmp_address()`.
 In **Review unconfirmed hosts**, check the reporting interface and the age of its forwarding
 table. On 18 December all 79 records had only a MAC address from tables last updated in June
 or July. An inference date in November did not indicate a fresh sighting. Confirm only records
-with independent evidence. Dismissal preserves the record and a later direct observation
-restores it. Deleting a record allows the next scan to infer it again.
+with independent evidence. Dismissal preserves the record. Deleting it allows the next
+scan to infer it again.
+
+In v0.20.5 a direct observation can change the source to `Discovery` while the host stays
+hidden. After discovery, check for [H-27](../operations/hardening-backlog.md#h-27-scanopy-can-hide-a-rediscovered-host)
+with this read-only query in the Scanopy database. Expect zero.
+
+```sql
+SELECT count(*) AS hidden_after_discovery
+FROM hosts
+WHERE valid_to IS NULL AND snapshot_id IS NULL
+  AND dismissed_at IS NOT NULL AND source->>'type' = 'Discovery'
+  AND last_seen_at > dismissed_at;
+```
+
+For each match, verify the original MAC, a fresh direct observation and any conflicting
+address claims before restoring visibility. A refreshed forwarding table alone is insufficient.
 
 ## Deploy gotchas
 
