@@ -13,6 +13,7 @@ spec:
     - ../../../../components/homepage
     - ../../../../components/pocket-id
     - ../../../../components/pocket-id-phone
+    - ../../../../components/newsletter-links
     - ../../../../components/pocket-id-agent-writes
     - ../../../../components/volsync
   dependsOn:
@@ -23,6 +24,8 @@ spec:
   postBuild:
     substitute:
       APP: *app
+      NEWSLETTER_LINKS: >-
+        {"/": "/open", "?": {"phone": "deals"}}
       VOLSYNC_CAPACITY: 2Gi
       VOLSYNC_PUID: "65532"
       VOLSYNC_PGID: "65532"

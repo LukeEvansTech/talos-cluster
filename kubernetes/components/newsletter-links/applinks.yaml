@@ -1,10 +1,10 @@
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.networking.k8s.io/httproute_v1.json
-# Apple must fetch the association without a sign-in. Neither gateway forwards this route to Sleeper.
+# Apple must fetch the association without a sign-in. Neither gateway forwards it to the app.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
-  name: sleeper-applinks
+  name: ${APP}-applinks
   annotations:
     gatus.home-operations.com/enabled: "false"
 spec:
@@ -27,13 +27,13 @@ spec:
           extensionRef:
             group: gateway.envoyproxy.io
             kind: HTTPRouteFilter
-            name: sleeper-applinks
+            name: ${APP}-applinks
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.envoyproxy.io/httproutefilter_v1alpha1.json
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: HTTPRouteFilter
 metadata:
-  name: sleeper-applinks
+  name: ${APP}-applinks
 spec:
   directResponse:
     contentType: application/json
@@ -44,8 +44,8 @@ spec:
         {
           "applinks": {
             "details": [{
-              "appIDs": ["${APPLE_APP_PREFIX}.com.codelooks.sleeper"],
-              "components": [{"/": "/open", "?": {"phone": "deals"}}]
+              "appIDs": ["${APPLE_APP_PREFIX}.com.codelooks.${APP}"],
+              "components": [${NEWSLETTER_LINKS}]
             }]
           }
         }

@@ -13,6 +13,7 @@ spec:
     - ../../../../components/homepage
     - ../../../../components/pocket-id
     - ../../../../components/pocket-id-phone
+    - ../../../../components/newsletter-links
   dependsOn:
     - name: onepassword-connect
       namespace: external-secrets
@@ -21,6 +22,10 @@ spec:
   postBuild:
     substitute:
       APP: *app
+      NEWSLETTER_LINKS: >-
+        {"/": "/open", "?": {"phone": "editions/?*"}, "percentEncoded": false},
+        {"/": "/open", "?": {"phone": "days/????-??-??"}, "percentEncoded": false},
+        {"/": "/open", "?": {"phone": "today"}}
       VOLSYNC_CAPACITY: 1Gi
       VOLSYNC_PUID: "65532"
       VOLSYNC_PGID: "65532"
