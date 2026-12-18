@@ -11,7 +11,7 @@ spec:
     spec:
       url: oci://ghcr.io/netbox-community/netbox-chart/netbox
       ref:
-        tag: 8.4.7
+        tag: 8.5.0
   install:
     remediation:
       retries: 3
