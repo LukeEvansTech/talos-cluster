@@ -13,7 +13,7 @@ L2/L3/workload/application diagrams by continuously scanning the infrastructure.
 
 ## Design decisions
 
-- **Daemon networking: privileged `hostNetwork` Deployment (single replica).** One scanner total
+- **Daemon networking uses a single `hostNetwork` replica.** One scanner total
   for the flat LAN /24; a per-node DaemonSet was rejected because all nodes share the same /24
   and would scan it three times, and two hostNetwork pods would contend for host port `60073`
   during a rollout. `SCANOPY_NAME: scanopy-codelooks` is a fixed static identity (previously
@@ -86,6 +86,22 @@ updated. [vmalert](vmalert.md) raises `ScanopyDiscoveryStale` after eight days w
 successful Unified session. It matches the daemon's start and finish by session ID. Interface
 refreshes run on startup and also report success, even when every weekly scan fails.
 
+### Temporary daemon image
+
+The [build workflow](https://github.com/LukeEvansTech/talos-cluster/blob/main/.github/workflows/scanopy-daemon.yml)
+tests the patch on pull requests. After merge it publishes a commit-tagged image to GHCR.
+The patch retains the first 128 KiB of each HTTP response and skips the body search if the
+endpoint or status does not match. A service marker beyond that prefix can be missed.
+The patched source and build recipe are in `/usr/share/doc/scanopy/scanopy-source.tar.gz`.
+
+The server still uses its upstream image. Renovate leaves Scanopy image updates for manual
+review so the server, runtime base and pinned source can be checked together.
+To retire the patch, confirm the upstream release bounds reads and avoids unnecessary body
+searches. Restore the upstream daemon by digest and check its user, writable config path and
+socket permissions together. After a successful Unified run, remove the temporary build workflow,
+`.github/scanopy-daemon/` and the Scanopy rule in `.renovaterc.json5`. Reverting the
+deployment restores the old daemon with the known discovery failure.
+
 ## SNMP and inferred hosts
 
 Check the existing monitoring inventory for the exact device and address before assigning
@@ -157,9 +173,12 @@ restores it. Deleting a record allows the next scan to infer it again.
   regenerated or the database restored to before 2026-10-14, re-bind it**, or create a new daemon
   in the UI, which issues a key that is already bound. The old hostPath directories on the nodes
   are now unused.
-- **Privileged is allowed**: the cluster enforces no restricted PodSecurity and the `network`
-  namespace has no PSA labels, so the privileged hostNetwork daemon admits cleanly.
-- **Image digests are pinned** for both server and daemon (kept in lockstep by Renovate).
+- **The patched daemon runs as UID 65532.** It writes to `/home/scanopy/.config/daemon`
+  and logs to the container stream. The executable acquires `NET_RAW` for ARP and ICMP
+  after the shell sets the open-file limit. With `no_new_privs` the health endpoint still
+  answered but the daemon lost that capability in testing. Check `CapEff` after rollout.
+- **Both images are pinned by digest.** The temporary daemon image needs a matching build
+  from the pinned source whenever the upstream version changes.
 - **Server strategy is `Recreate`, not `RollingUpdate`.** The single replica mounts an RWO
   ceph-block PVC, so a surge pod scheduled on another node during a rolling update would deadlock
   on multi-attach; Recreate tears the old pod down first. If the old pod sticks in `Terminating`,
@@ -193,6 +212,7 @@ restores it. Deleting a record allows the next scan to infer it again.
 - Check the daemon's limits and verify its latest check-in in Scanopy:
 
   ```bash
+  kubectl -n network exec deploy/scanopy-daemon -- grep -E '^(Uid|CapEff):' /proc/1/status
   kubectl -n network exec deploy/scanopy-daemon -- grep 'open files' /proc/1/limits
   kubectl -n network logs deploy/scanopy-daemon | grep -oE 'deep_scan_concurrency=[0-9]+'
   ```

@@ -33,8 +33,9 @@ spec:
         containers:
           app:
             image:
-              repository: ghcr.io/scanopy/scanopy/daemon
-              tag: v0.20.5@sha256:319cd4e3340bfe64b803ec5f2a06a728e403f318d970121d28eabe5d78a35a4f
+              # Temporary until upstream bounds response bodies during discovery (docs/docs/apps/scanopy.md).
+              repository: ghcr.io/lukeevanstech/scanopy-daemon
+              tag: v0.20.5-limit-638bf98699077915189b39f7fc52b49f784241b0@sha256:2bfa577518964bb8271ae0acbff6905b18c86de1e0bfb3bbd266530830d8f441
             # v0.20.5 sizes the worker pool from the open-file limit. Cap both limits so startup
             # cannot raise the soft limit again (docs/docs/apps/scanopy.md).
             command:
@@ -46,6 +47,7 @@ spec:
                 exec scanopy-daemon
             env:
               TZ: ${TIMEZONE}
+              SCANOPY_LOG_FILE: none
               SCANOPY_LOG_LEVEL: info
               # The server requires Envoy's forwarded address on daemon API calls too.
               SCANOPY_SERVER_URL: https://scanopy.${SECRET_DOMAIN}
@@ -79,7 +81,13 @@ spec:
                   failureThreshold: 3
               readiness: *probe
             securityContext:
-              privileged: true
+              # The daemon acquires NET_RAW from its file capability after the shell exec.
+              capabilities:
+                drop:
+                  - ALL
+                add:
+                  - NET_RAW
+              readOnlyRootFilesystem: true
             resources:
               requests:
                 cpu: 50m
@@ -89,13 +97,24 @@ spec:
     defaultPodOptions:
       hostNetwork: true
       dnsPolicy: ClusterFirstWithHostNet
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: &uid 65532
+        runAsGroup: *uid
+        fsGroup: *uid
+        seccompProfile:
+          type: RuntimeDefault
     persistence:
       # emptyDir, not hostPath: a per-node config held a different daemon id on each node. The API
       # key is bound to one daemon (api_keys.daemon_id), so a fresh config registers as that daemon.
       config:
         type: emptyDir
         globalMounts:
-          - path: /root/.config/scanopy/daemon
+          - path: /home/scanopy/.config/daemon
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
       snmp-communities:
         type: secret
         name: scanopy-snmp-secret
