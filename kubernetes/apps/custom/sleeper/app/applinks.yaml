@@ -1,0 +1,51 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.networking.k8s.io/httproute_v1.json
+# Apple must fetch the association without a sign-in. Neither gateway forwards this route to Sleeper.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: sleeper-applinks
+  annotations:
+    gatus.home-operations.com/enabled: "false"
+spec:
+  parentRefs:
+    - name: envoy-external
+      namespace: network
+      sectionName: https
+    - name: envoy-internal
+      namespace: network
+      sectionName: https
+  hostnames:
+    - ${APP}.${SECRET_DOMAIN}
+  rules:
+    - matches:
+        - path:
+            type: Exact
+            value: /.well-known/apple-app-site-association
+      filters:
+        - type: ExtensionRef
+          extensionRef:
+            group: gateway.envoyproxy.io
+            kind: HTTPRouteFilter
+            name: sleeper-applinks
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.envoyproxy.io/httproutefilter_v1alpha1.json
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: HTTPRouteFilter
+metadata:
+  name: sleeper-applinks
+spec:
+  directResponse:
+    contentType: application/json
+    statusCode: 200
+    body:
+      type: Inline
+      inline: |-
+        {
+          "applinks": {
+            "details": [{
+              "appIDs": ["${APPLE_APP_PREFIX}.com.codelooks.sleeper"],
+              "components": [{"/": "/open", "?": {"phone": "deals"}}]
+            }]
+          }
+        }
