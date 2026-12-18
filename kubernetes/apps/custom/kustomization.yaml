@@ -45,3 +45,15 @@ patches:
         postBuild:
           substitute:
             HOMEPAGE_GROUP: Custom
+  # Use just the public App ID prefix in gateway responses. The signing key stays in the app Secret.
+  - target:
+      kind: ExternalSecret
+      name: cluster-secrets
+    patch: |-
+      - op: add
+        path: /spec/data
+        value:
+          - secretKey: APPLE_APP_PREFIX
+            remoteRef:
+              key: apns
+              property: APNS_TEAM_ID
