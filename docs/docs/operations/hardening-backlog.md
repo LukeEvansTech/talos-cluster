@@ -27,6 +27,11 @@ instance but not the class, say so; the class is what stays open.
 Four weekly scans failed while the daemon stayed ready between runs, and interface refreshes
 logged successful sessions. A mounted SNMP community also had no credential assignment.
 
+**Retest after #9386.** The daemon logged five workers and all four approved hosts returned
+SNMP data across the two runs. One run exhausted 1 GiB. With a temporary 4 GiB limit, the
+watchdog stopped the next run during host processing. Both failed, as the new alert query
+correctly reports. Leave this open until a run completes.
+
 **Close when** the [weekly discovery](../apps/scanopy.md#weekly-discovery) logs the expected
 worker limit, the server records a completed sweep, and `ScanopyDiscoveryStale` clears.
 Verify credential coverage separately from fresh device data.
