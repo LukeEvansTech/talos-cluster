@@ -36,9 +36,9 @@ which confirms it is the sole cause.)
 - Prefer a **single-replica Deployment over a DaemonSet** on a flat LAN. One scanner covers the
   whole `/24`; a per-node DaemonSet triples the load scanning the same subnet. (scanopy: use
   `strategy: Recreate` + a stable `SCANOPY_NAME`.)
-- **Cap concurrency** (`SCANOPY_CONCURRENT_SCANS`, default auto ~10-20) and set a conservative
-  per-discovery Speed profile. Newer scanopy moved per-scan rate (`scan-rate-pps`, port batch)
-  to the **UI per-discovery "Speed" tab**; daemon-level rate flags are ignored.
+- **Check the worker limit** in the daemon's `deep_scan_concurrency` log field. Scanopy v0.20.5
+  derives it from the open-file limit and port batch size. Keep the per-host rate conservative
+  in the discovery's Speed tab. See [weekly discovery](../../apps/scanopy.md#weekly-discovery).
 - **Optional headroom:** raise `net.netfilter.nf_conntrack_max` via Talos `machine.sysctls`.
 
 **General rule:** any hostNetwork scanner/sweeper on this cluster **must** be scoped to the
