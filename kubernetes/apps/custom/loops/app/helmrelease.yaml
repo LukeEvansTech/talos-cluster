@@ -23,14 +23,13 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/loopwatch
-              tag: 0.12.2@sha256:a99c33e39717d0985d5cf782c8427a1a3581df63ed4f574db57137abc9c63c98
+              tag: 0.13.0@sha256:cc992e45c432439eadc54c3f98bb3bb6ee1bdeec4638b46aa082344aaa859cde
             env:
               TZ: ${TIMEZONE}
               APNS_TOPIC: com.codelooks.loops
               LOOPS_DATA: /data
               LOOPS_ALLOWED_HOSTS: loops.${SECRET_DOMAIN}
               LOOPS_TZ: Europe/London
-              # Run records are read every 5 minutes (the app's default); nothing is sent.
               LOOPS_LOGS_URL: http://victoria-logs-server.observability.svc.cluster.local:9428
             envFrom:
               - secretRef:
