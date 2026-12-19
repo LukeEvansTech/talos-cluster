@@ -236,6 +236,24 @@ included.
 
 Mark, do not delete. Each one is a pattern that will recur in a different place.
 
+### H-28: A healthy app can hide a stuck RBD unmount (resolved 2026-12-19)
+
+**Found on 2026-12-19** during the Tandoor upgrade (#9429). The RBD node plugin logged
+over 20,000 `directory not empty` errors for one deleted pod across the retained 28 days.
+The [health checks](health-verdict.md) on 18 December showed Ceph, Flux and Gatus green
+despite four failures in the preceding ten minutes.
+
+Leftover directories under the pod mount blocked `NodeUnpublishVolume`. Once that cleared,
+an older copy of generated static files under the staging mount blocked `NodeUnstageVolume`.
+The volume stayed mapped, so both the upgrade and rollback stalled when they needed it
+elsewhere. The logs do not establish how those files reached the host.
+
+**Resolution.** `CephRbdCleanupStuck` warns on three such errors for one volume in ten
+minutes. Replaying the rule against VictoriaLogs found five failures before the upgrade
+and none after recovery. The [health check](health-verdict.md#rbd-volume-cleanup) reads
+the rule directly. Tandoor now rebuilds static files in an `emptyDir` and keeps uploaded
+media on the original claim. Cleanup stays manual since leftover files may be user data.
+
 ### H-26: Scanopy can report success while weekly discovery fails (resolved 2026-12-18)
 
 **Found on 2026-12-18.** The documented five-worker setting had no effect on v0.20.5.

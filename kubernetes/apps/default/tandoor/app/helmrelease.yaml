@@ -128,8 +128,11 @@ spec:
             app:
               - path: /opt/recipes/mediafiles
                 subPath: mediafiles
-              - path: /opt/recipes/staticfiles
-                subPath: staticfiles
+      # Tandoor clears and rebuilds these assets on every start.
+      staticfiles:
+        type: emptyDir
+        globalMounts:
+          - path: /opt/recipes/staticfiles
       tmpfs:
         type: emptyDir
         advancedMounts:
