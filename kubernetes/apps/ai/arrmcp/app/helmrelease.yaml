@@ -33,7 +33,7 @@ spec:
           app:
             image:
               repository: ghcr.io/bardesss/arr-mcp
-              tag: 2.9.0@sha256:1fca9bc36e4e478946f6e6fba0dbc149972237e298e42d48cee9dc5b456de900
+              tag: 2.10.0@sha256:4eff33599f40824e18dc4743d1b31aec327286d23c8fbe43c4a40eb46ff7766f
             env:
               ARR_MCP_PORT: &port 6060
               # get_library/get_media_details replies outgrew the default heap.
