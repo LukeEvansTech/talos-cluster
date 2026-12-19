@@ -12,7 +12,7 @@ spec:
     spec:
       url: oci://ghcr.io/rook/rook-ceph
       ref:
-        tag: 1.21.4
+        tag: 1.21.5
   values:
     # Rook v1.20 moved CSI driver deployment, and 1.21.4 dropped csi.serviceMonitor, out of the
     # operator chart: CSI settings live in the ceph-csi-drivers HelmRelease (../csi-drivers).
