@@ -22,7 +22,7 @@ spec:
           init-config:
             image: &image
               repository: docker.io/shaneisrael/fireshare
-              tag: 1.10.1-lite@sha256:74b67fa96495502c7ba773d7a72545e383fe593914c81252f0812c4bcb3e8450
+              tag: 1.10.2-lite@sha256:d1b7a9129d32009dd7527302d5a561bf4729badeae61a041e81b4a94f6fccaea
             command:
               - python
               - -c
