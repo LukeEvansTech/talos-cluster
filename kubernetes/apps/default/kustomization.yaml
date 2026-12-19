@@ -46,6 +46,7 @@ resources:
   - ./n8n/ks.yaml
   - ./netbox/ks.yaml
   - ./netronome/ks.yaml
+  - ./opentodo/ks.yaml
   - ./pairdrop/ks.yaml
   - ./paperless/ks.yaml
   - ./privatebin/ks.yaml
