@@ -34,7 +34,8 @@ skill mutates the cluster, and it must not be extended to.
    without writing anything outside `$SNAP_DIR`: `diff <(jq -S . "$OLD") <(jq -S . "$NEW")`. A raw
    snapshot names pods and namespaces, so it must never land in the checkout where a later
    `git add` could publish it. Interesting deltas are new entries in any `not_ready` /
-   `not_running` / `stale` / `critical` / `failing` list, and any pod whose restart count rose.
+   `not_running` / `stale` / `critical` / `failing` / `rbd_cleanup.stuck` list, and any pod whose
+   restart count rose.
 
    **No previous snapshot means no verdict.** Restart deltas, "new since the change" and
    "pre-existing" are all defined against a baseline. On a first run record the snapshot, report
@@ -74,3 +75,6 @@ skill mutates the cluster, and it must not be extended to.
   cipher; other `AUTH_INSECURE_*` checks (global-ID reclaim) are separate regressions.
 - The `CephCluster` CR's health lags the toolbox by minutes after a reboot; the script uses the
   toolbox.
+- Check `rbd_cleanup.stuck` even when Ceph reports `HEALTH_OK`. Flag new volume IDs as regressions
+  and report existing ones before a roll. A missing, stale or failed rule makes this check blind.
+  Keep volume IDs out of public summaries.

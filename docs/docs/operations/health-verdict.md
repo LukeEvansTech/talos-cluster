@@ -99,6 +99,9 @@ Every run writes one JSON document so the next run has something to diff against
     "detail": "HEALTH_OK",
     "osd": "6 osds: 6 up (since 25h), 6 in (since 10d); epoch: e1177874"
   },
+  "rbd_cleanup": {
+    "stuck": []
+  },
   "volsync": {
     "total": 202,
     "stale": [],
@@ -230,6 +233,28 @@ down after the roll is complete, `HEALTH_ERR`, clock skew measured in seconds, o
 that persists past one re-poll. The `CephCluster` CR's `status.ceph.health` lags the live command
 by a few minutes after reboots; trust the toolbox.
 
+#### RBD volume cleanup
+
+Ceph can report `HEALTH_OK` while a deleted pod still blocks a volume move. Check
+`rbd_cleanup.stuck` before a roll. The snapshot reads the one-minute `CephRbdCleanupStuck`
+rule from [vmalert](../apps/vmalert.md) so a silenced warning still shows up.
+
+**Healthy** means the rule evaluated successfully within three minutes and the list is
+empty. A missing, stale or failed rule makes this check **blind**. A new volume ID is a
+**regression**. Flag pre-existing entries before moving the affected workloads. Keep IDs
+out of public reports.
+
+For each volume, the rule counts RBD node plugin errors containing `directory not empty`.
+Three in ten minutes warrants investigation. Match the ID to a claim with the command
+below, then look up its `Req-ID` in VictoriaLogs. Check both the pod and staging mounts.
+Preserve unexpected files and verify which filesystem holds them before any cleanup.
+
+```bash
+kubectl get pv -o json | jq -r --arg id "$VOLUME_ID" '
+  .items[] | select(.spec.csi.volumeHandle == $id) |
+  .spec.claimRef | [.namespace, .name] | @tsv'
+```
+
 ### 7. VolSync
 
 ```bash
@@ -273,8 +298,8 @@ Running: check the live HTTPRoute hostname before the pod
 - **Application function.** A pod Running and a Gatus 200 do not prove an app works. The
   playbooks name one functional check per component (a Postgres login, a fresh PVC binding, an
   image pulled through spegel). Run those for the component that changed.
-- **Anything by pod logs at scale.** Logs are for diagnosing a regression once a check has
-  named it, not for finding one.
+- **Cluster-wide log scans.** The RBD check reads a single evaluated rule. Use the raw logs
+  to diagnose a volume it flags.
 
 ## Rollback
 

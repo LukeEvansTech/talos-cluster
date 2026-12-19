@@ -101,6 +101,24 @@ ceph() {
     jq -n --arg h "$health" --arg o "$osd" '{health: ($h | split(" ")[0]), detail: $h, osd: $o}'
 }
 
+# Alertmanager can silence a warning while the unmount still blocks a volume move.
+rbd_cleanup() {
+    local base
+    base="/api/v1/namespaces/observability/services/vmalert-server:8880/proxy/api/v1/rules"
+    kubectl get --raw "${base}?rule_name%5B%5D=CephRbdCleanupStuck" | jq -e '
+        if .status != "success" then error("vmalert rules query failed") end |
+        [.data.groups[].rules[] | select(.name == "CephRbdCleanupStuck")] |
+        if length != 1 then error("expected one CephRbdCleanupStuck rule") else .[0] end |
+        if .health != "ok" or .lastError != "" then error("CephRbdCleanupStuck evaluation failed") end |
+        (.lastEvaluation | sub("[.][0-9]+Z$"; "Z") | fromdateiso8601) as $last |
+        if (now - $last | fabs) > 180 then error("CephRbdCleanupStuck evaluation time is out of range") end |
+        [.alerts[]? | .labels.volume] as $volumes |
+        if .state == "inactive" and .lastSamples == 0 and ($volumes | length) == 0 then {stuck: []}
+        elif (.state == "firing" or .state == "pending") and ($volumes | length) > 0
+            and all($volumes[]; type == "string" and length > 0) then {stuck: ($volumes | sort)}
+        else error("unexpected CephRbdCleanupStuck state or volume labels") end'
+}
+
 volsync() {
     local all
     all=$(kubectl get replicationsource -A -o json) || return 1
@@ -141,6 +159,7 @@ run pods pods
 run eso eso
 run alerts alerts
 run ceph ceph
+run rbd_cleanup rbd_cleanup
 run volsync volsync
 run gatus gatus
 
