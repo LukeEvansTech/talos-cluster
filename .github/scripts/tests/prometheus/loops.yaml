@@ -1,0 +1,38 @@
+---
+rule_files:
+  - kubernetes/apps/custom/loops/app/prometheusrule.yaml
+evaluation_interval: 1m
+tests:
+  # A different app's phone cannot receive this request. Registering one in Loops
+  # silences the fallback, including across a short scrape gap.
+  - interval: 1m
+    input_series:
+      - series: 'loops:needs_human:5m{loop="example"}'
+        values: "_ _ 1"
+      - series: 'fieldkit_phones_registered{job="other"}'
+        values: "1x20"
+      - series: 'fieldkit_phones_registered{job="loops"}'
+        values: "0 0 0 0 1 stale"
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: LoopNeedsYouWithoutPhone
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: LoopNeedsYouWithoutPhone
+        exp_alerts:
+          - exp_labels:
+              loop: example
+              severity: warning
+              pushover_event: "true"
+            exp_annotations:
+              summary: >-
+                example needs you. Open Loops to read the request and check phone notifications in Settings.
+      - eval_time: 4m
+        alertname: LoopNeedsYouWithoutPhone
+        exp_alerts: []
+      - eval_time: 11m
+        alertname: LoopNeedsYouWithoutPhone
+        exp_alerts: []
+      - eval_time: 18m
+        alertname: LoopNeedsYouWithoutPhone
+        exp_alerts: []

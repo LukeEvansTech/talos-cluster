@@ -34,3 +34,15 @@ spec:
           for: 30m
           labels:
             severity: warning
+        # Loops sends the request itself. Cover a missing registration without putting
+        # the request text in labels. Allow a short scrape gap during a rollout.
+        - alert: LoopNeedsYouWithoutPhone
+          annotations:
+            summary: >-
+              {{ $labels.loop }} needs you. Open Loops to read the request and check phone notifications in Settings.
+          expr: |-
+            sum by (loop) (sum_over_time(loops:needs_human:5m[15m])) > 0
+            unless on() (last_over_time(fieldkit_phones_registered{job="loops"}[10m]) > 0)
+          labels:
+            severity: warning
+            pushover_event: "true"

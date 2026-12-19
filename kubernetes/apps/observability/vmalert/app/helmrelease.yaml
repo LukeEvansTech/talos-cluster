@@ -209,17 +209,6 @@ spec:
                     pushover_event: "true"
                   annotations:
                     summary: "Loop {{ $labels.loop }} did not start for its run due {{ $labels.due }} UTC: the task was refused or never fired. Check it in the scheduled tasks list."
-                - alert: LoopNeedsHuman
-                  # needs_human is grouped on so the text reaches the notification as a label.
-                  expr: >-
-                    _time:30m {app="loops"} event:=finish needs_human:*
-                    | stats by (loop, needs_human) count() as runs | fields loop, needs_human, runs
-                  labels:
-                    severity: warning
-                    namespace: observability
-                    pushover_event: "true"
-                  annotations:
-                    summary: "Loop {{ $labels.loop }} needs a decision from a person: {{ $labels.needs_human }}"
             # The same run records as Prometheus series for the Loops dashboard (docs/docs/apps/vmalert.md).
             # The `:5m` rules carry no time filter, so vmalert queries each aligned 5m window once:
             # sum_over_time over any range gives that range's total.
