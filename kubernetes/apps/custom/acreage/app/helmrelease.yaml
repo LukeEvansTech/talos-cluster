@@ -23,7 +23,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/acreage
-              tag: 0.4.0@sha256:d36b653cd62a568bd32e2f203c5cf3f08fd57119b1a221df9d5e6ac805c64185
+              tag: 0.5.0@sha256:0ce31814c2b167eca293798d4b84e9e1e9d3a49acf4370da9521fd450a41ab33
             env:
               TZ: ${TIMEZONE}
               APNS_TOPIC: com.codelooks.acreage
@@ -32,10 +32,11 @@ spec:
               ACREAGE_SCHEDULE: "0 7 * * *"
               ACREAGE_TZ: Europe/London
               ACREAGE_LLM_MODEL: self-hosted
+              ACREAGE_VERIFY_MODEL: claude
             envFrom:
               - secretRef:
                   name: acreage-secret
-              # Keep listing collection available when commute estimates are offline.
+              # Keep listing collection available if the model key is missing.
               - secretRef:
                   name: acreage-stations
                   optional: true

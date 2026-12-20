@@ -12,9 +12,11 @@ spec:
   keyAlias: acreage
   secretName: litellm-key-acreage
   secretKey: api-key
-  # Suggest stations for up to four public localities per daily read.
+  # Only missing public listing facts need the hosted model.
   maxBudget: "1"
+  budgetDuration: 30d
   models:
+    - claude
     - self-hosted
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/external-secrets.io/pushsecret_v1alpha1.json
