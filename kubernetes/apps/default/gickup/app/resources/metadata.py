@@ -1,0 +1,156 @@
+"""Export accessible GitHub projects to per-repository gzip JSON lines, without logging their names."""
+
+import gzip
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+ACCOUNT = "LukeEvansTech"
+ROOT = Path("/data")
+TOKEN = Path("/secrets/GITHUB_TOKEN")
+REVIEW = "id author { login } state body submittedAt updatedAt commit { oid }"
+PULL = """
+  id number title body state author { login } createdAt updatedAt closedAt mergedAt
+  baseRefName baseRefOid headRefName headRefOid mergeCommit { oid } mergedBy { login }
+  isDraft url
+"""
+PAGE = "pageInfo { hasNextPage endCursor }"
+
+
+def request(path, payload=None):
+    """Use only fixed GitHub endpoints and keep credentials, URLs and error bodies out of logs."""
+    headers = {"Authorization": "Bearer " + TOKEN.read_text(encoding="utf-8").strip(), "User-Agent": "metadata-backup"}
+    data = None if payload is None else json.dumps(payload).encode()
+    req = urllib.request.Request("https://api.github.com" + path, headers=headers, data=data)
+    for attempt in range(5):
+        try:
+            with urllib.request.urlopen(req, timeout=90) as response:
+                if "partial-results" in response.headers.get("X-GitHub-SSO", ""):
+                    raise RuntimeError("Incomplete GitHub SSO access")
+                result = json.load(response)
+                if payload is None or not result.get("errors"):
+                    return result, response.headers
+        except urllib.error.HTTPError as exc:
+            if exc.code not in (403, 429, 500, 502, 503, 504):
+                raise RuntimeError(f"GitHub HTTP {exc.code}") from None
+        except (OSError, ValueError):
+            pass
+        time.sleep(5 * 2**attempt)
+    raise RuntimeError("GitHub request failed after retries")
+
+
+def pages(path):
+    """Follow REST pagination without forwarding the token to a supplied link."""
+    for page in range(1, 10001):
+        separator = "&" if "?" in path else "?"
+        items, headers = request(f"{path}{separator}per_page=100&page={page}")
+        if not isinstance(items, list):
+            raise ValueError("Unexpected list response")
+        yield from items
+        if 'rel="next"' not in headers.get("Link", ""):
+            return
+    raise RuntimeError("Pagination limit exceeded")
+
+
+def inventory():
+    """Scope by owner so other people's forks and unrelated stars stay out."""
+    if request("/user")[0]["login"] != ACCOUNT:
+        raise ValueError("Unexpected GitHub account")
+    repos = {}
+    for repo in pages("/user/repos?affiliation=owner,collaborator,organization_member"):
+        if not repo["fork"] or repo["owner"]["login"] == ACCOUNT:
+            repos[repo["id"]] = repo
+    if not any(r["private"] and r["owner"]["login"] == ACCOUNT for r in repos.values()):
+        raise ValueError("No private account repositories visible")
+    return repos
+
+
+def connection(node, kind, field, fields, cursor=None):
+    """Page both the PR connection and any overflowing review connections."""
+    query = (
+        "query($id: ID!, $after: String) { node(id: $id) { ... on "
+        + kind
+        + " { items: "
+        + field
+        + "(first: 100, after: $after) { nodes { "
+        + fields
+        + " } "
+        + PAGE
+        + " } } } }"
+    )
+    while True:
+        response, _ = request("/graphql", {"query": query, "variables": {"id": node, "after": cursor}})
+        items = response["data"]["node"]["items"]
+        yield from items["nodes"]
+        if not items["pageInfo"]["hasNextPage"]:
+            return
+        cursor = items["pageInfo"]["endCursor"]
+        if not cursor:
+            raise ValueError("Missing GraphQL cursor")
+
+
+def records(repo):
+    """REST issues include PR labels and assignees. Reviews require the separate PR connection."""
+    yield "repository", repo
+    base = "/repositories/" + str(repo["id"])
+    for path in ("issues?state=all&sort=created&direction=asc", "issues/comments", "pulls/comments", "releases"):
+        for item in pages(base + "/" + path):
+            yield path.partition("?")[0], item
+    fields = PULL + " reviews(first: 20) { nodes { " + REVIEW + " } " + PAGE + " }"
+    for pull in connection(repo["node_id"], "Repository", "pullRequests", fields):
+        reviews = pull.pop("reviews")
+        pull["reviews"] = reviews["nodes"]
+        if reviews["pageInfo"]["hasNextPage"]:
+            pull["reviews"].extend(
+                connection(pull["id"], "PullRequest", "reviews", REVIEW, reviews["pageInfo"]["endCursor"])
+            )
+        yield "pulls", pull
+
+
+def export(repo):
+    """A failed request must leave the previous complete archive intact."""
+    final = ROOT / f"{repo['id']}.jsonl.gz"
+    partial = final.with_suffix(".partial")
+    count = 0
+    try:
+        with gzip.open(partial, "wt", encoding="utf-8", compresslevel=5) as stream:
+            for kind, item in records(repo):
+                stream.write(json.dumps({"type": kind, "data": item}, separators=(",", ":")) + "\n")
+                count += 1
+        partial.replace(final)
+        return count
+    finally:
+        partial.unlink(missing_ok=True)
+
+
+def main():
+    """Keep the last inventory until every selected repository has been exported."""
+    os.umask(0o077)
+    repos = inventory()
+    count = 0
+    failures = 0
+    for index, repo in enumerate(repos.values(), 1):
+        try:
+            count += export(repo)
+        except Exception as error:  # pylint: disable=broad-exception-caught
+            failures += 1
+            print(f"Export {index} failed ({type(error).__name__})", flush=True)
+            if failures >= 3:
+                raise RuntimeError("Repeated export failures") from None
+        print(f"Processed {index}/{len(repos)} repositories, {count} records", flush=True)
+    if failures:
+        raise RuntimeError("Incomplete export")
+    partial = ROOT / "inventory.partial"
+    partial.write_text(json.dumps({k: v["full_name"] for k, v in repos.items()}), encoding="utf-8")
+    partial.replace(ROOT / "inventory.json")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as error:  # pylint: disable=broad-exception-caught
+        sys.exit(f"Metadata backup failed ({type(error).__name__})")
