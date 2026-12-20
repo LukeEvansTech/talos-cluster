@@ -28,6 +28,24 @@ spec:
               The cert {{ $labels.name }} is not ready to serve traffic
           labels:
             severity: critical
+        - alert: CertManagerDns01AuthenticationFailed
+          # CertManagerCertNotReady stays silent through a failing renewal: the
+          # existing secret keeps the cert Ready until it actually expires.
+          expr: |-
+            max(certmanager_certificate_challenge_status{
+              type="DNS-01",
+              reason=~"(?is).*cloudflare.*(error: (9109|10502):|invalid (access token|credentials)|authentication (error|failed)|too many authentication failures).*"
+            }) == 1
+          for: 5m
+          annotations:
+            summary: >-
+              DNS provider authentication is blocking cert-manager DNS-01 validation
+            description: >-
+              Check the cert-manager API token in the password vault and the
+              cert-manager-secret ExternalSecret. Repeated authentication failures
+              can also get the retries throttled by the provider.
+          labels:
+            severity: critical
         - alert: CertManagerHittingRateLimits
           expr: |-
             sum by (host) (rate(certmanager_http_acme_client_request_count{status="429"}[5m])) > 0
