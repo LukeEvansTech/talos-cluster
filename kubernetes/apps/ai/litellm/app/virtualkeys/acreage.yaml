@@ -12,12 +12,11 @@ spec:
   keyAlias: acreage
   secretName: litellm-key-acreage
   secretKey: api-key
-  # Only missing public listing facts need the hosted model.
-  maxBudget: "1"
+  maxBudget: "30"
   budgetDuration: 30d
+  # A failed request should retry without caching a fallback answer.
   models:
-    - claude
-    - self-hosted
+    - claude-opus
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/external-secrets.io/pushsecret_v1alpha1.json
 apiVersion: external-secrets.io/v1alpha1
