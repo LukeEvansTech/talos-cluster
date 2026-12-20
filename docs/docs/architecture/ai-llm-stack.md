@@ -163,10 +163,10 @@ LiteLLM `model_name` groups make the serving tier transparent to clients:
   key (`ANTHROPIC_API_KEY` in the `litellm` item) has an expiry date recorded on that item, and
   an expired key falls back to `self-hosted` silently.
 - **`claude-opus`**: Claude Opus 5.5 on the same Anthropic key and provider budget as `claude`,
-  for the library-cleanup judges (`curatorfilmjudge`, `curatortvjudge`). It is in no `fallbacks` or
-  `context_window_fallbacks` chain, as source or as target, and must stay that way: the judges
-  delete on the verdict, so a spent budget, an expired key or a rejected request has to reach
-  them as an error, never as another model's answer. Its per-token prices are pinned in
+  for Acreage, arrqueue and the library-cleanup judges (`curatorfilmjudge`, `curatortvjudge`).
+  Keep it out of both `fallbacks` and `context_window_fallbacks` as a source or target.
+  The judges delete on the verdict, so callers must receive an error if the budget runs
+  out, the key expires or a request fails. Its per-token prices are pinned in
   `models/claude-opus.yaml`, so its spend always counts against the budget.
 - **`self-hosted-uncensored`**: the same `llama-nvidia` backend under a second name. Kept as
   its own group because its fallback semantics differ: no cloud fallback by design (a cloud
@@ -178,13 +178,14 @@ The apps below run outside the `ai` namespace and use LiteLLM at
 `http://litellm.ai.svc.cluster.local:4000/v1`. Most use `claude`, falling back to
 `self-hosted` and then `openrouter/auto`. The exceptions are `suggestarr`, `paperless-ai`,
 `firmwatch` (`self-hosted` only), `acreage`, the two curator judges and `arrqueue`.
-Acreage uses `claude-opus` for both journey estimates and advert checks. Its key
-and the judges' keys reach only this model, which has no fallback.
+Acreage sends public advert text to `claude-opus` for listing checks. For journey
+estimates it sends public locality names, approximate distances and possible stations.
+Its key and the judges' keys reach only this model, which has no fallback.
 The model column shows where to change the setting.
 
 | App                | Namespace | Key env var            | Model setting                                             |
 | ------------------ | --------- | ---------------------- | --------------------------------------------------------- |
-| `acreage`          | `custom`  | `ACREAGE_LLM_KEY`      | `ACREAGE_LLM_MODEL`, `ACREAGE_VERIFY_MODEL`, $15 per 30d   |
+| `acreage`          | `custom`  | `ACREAGE_LLM_KEY`      | `ACREAGE_LLM_MODEL`, `ACREAGE_VERIFY_MODEL`, 30 USD per 30d |
 | `changedetection`  | `default` | `LLM_API_KEY`          | `LLM_MODEL` (HelmRelease); `openai/claude`                |
 | `subspy`           | `default` | `OPENAI_API_KEY`       | `OPENAI_MODEL` (HelmRelease)                              |
 | `jobops`           | `default` | `LLM_API_KEY`          | `MODEL` (HelmRelease), overridable in its UI              |
