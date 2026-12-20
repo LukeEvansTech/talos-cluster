@@ -137,14 +137,22 @@ spec:
         type: secret
         name: gickup-secret
         defaultMode: 0400
-        globalMounts:
-          - path: /secrets
-            readOnly: true
-      # Hand-off from the token init container to the gickup container.
+        advancedMounts:
+          gickup:
+            capture: &github
+              - path: /secrets
+                readOnly: true
+            app: *github
       token:
         type: emptyDir
-        globalMounts:
-          - path: /token
+        advancedMounts:
+          gickup:
+            token:
+              - path: /token
+            app: &forgejo
+              - path: /token
+                readOnly: true
+            verify: *forgejo
       tmp:
         type: emptyDir
         globalMounts:

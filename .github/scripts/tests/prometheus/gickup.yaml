@@ -5,10 +5,14 @@ evaluation_interval: 1m
 tests:
   - interval: 5m
     input_series:
-      - series: 'kube_cronjob_status_last_successful_time{namespace="default",cronjob="gickup"}'
+      - series: 'kube_cronjob_created{namespace="default",cronjob="gickup"}'
         values: "0x60"
+      - series: 'kube_cronjob_status_last_successful_time{namespace="default",cronjob="gickup"}'
+        values: "_x53 15900x7"
       - series: 'kube_cronjob_created{namespace="default",cronjob="githubmetadata"}'
         values: "0x320"
+      - series: 'kube_cronjob_status_last_successful_time{namespace="default",cronjob="githubmetadata"}'
+        values: "_x314 94200x6"
     alert_rule_test:
       - eval_time: 2h
         alertname: GickupBackupStale
@@ -23,6 +27,9 @@ tests:
             exp_annotations:
               summary: GitHub mirror verification has not succeeded in over four hours.
               description: Check the capture, app and verify logs of the latest default/gickup Job.
+      - eval_time: 270m
+        alertname: GickupBackupStale
+        exp_alerts: []
       - eval_time: 23h
         alertname: GitHubMetadataBackupStale
         exp_alerts: []
@@ -36,3 +43,6 @@ tests:
             exp_annotations:
               summary: GitHub metadata export has not succeeded in over a day.
               description: Check the default/githubmetadata Job, GitHub API budget and available space on the gickup claim.
+      - eval_time: 1575m
+        alertname: GitHubMetadataBackupStale
+        exp_alerts: []

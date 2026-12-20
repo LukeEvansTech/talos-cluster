@@ -2,10 +2,12 @@
 
 import gzip
 import importlib.util
+import io
 import json
 import sys
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest.mock import patch
 
@@ -26,6 +28,12 @@ with patch.dict(sys.modules, {"metadata": metadata}):
 
 def _repo(key, owner, fork):
     return {"id": key, "node_id": str(key), "owner": {"login": owner}, "fork": fork, "private": True, "name": "test"}
+
+
+def _response(data, headers=None):
+    response = io.BytesIO(json.dumps(data).encode())
+    response.headers = headers or {}
+    return response
 
 
 class BackupTests(unittest.TestCase):
@@ -92,3 +100,94 @@ class BackupTests(unittest.TestCase):
             self.assertRaises(RuntimeError),
         ):
             verify.verify()
+
+    def test_access_and_rate_limit_errors(self):
+        headers = {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "400"}
+        responses = [
+            urllib.error.HTTPError("", 429, "", {"Retry-After": "60"}, None),
+            _response({"errors": [{}]}, headers),
+            _response({"data": {}}),
+            _response([], {"X-GitHub-SSO": "partial-results"}),
+        ]
+        with (
+            patch.object(Path, "read_text", return_value="unused"),
+            patch.object(metadata.urllib.request, "urlopen", side_effect=responses),
+            patch.object(metadata.time, "time", return_value=100),
+            patch.object(metadata.time, "sleep") as sleep,
+        ):
+            self.assertEqual(metadata.request("/graphql", {})[0], {"data": {}})
+            self.assertEqual([call.args[0] for call in sleep.call_args_list], [60, 301])
+            with self.assertRaisesRegex(RuntimeError, "SSO"):
+                metadata.request("/user/repos")
+
+    def test_inventory_only_changes_after_complete_export(self):
+        repos = {i: {"id": i, "full_name": str(i)} for i in range(4)}
+        with (
+            tempfile.TemporaryDirectory() as temp,
+            patch.object(metadata, "ROOT", Path(temp)),
+            patch.object(metadata.os, "umask"),
+            patch.object(metadata, "inventory", return_value=repos),
+            patch.object(metadata, "export", side_effect=RuntimeError) as export,
+        ):
+            inventory = Path(temp) / "inventory.json"
+            inventory.write_text("{}", encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "Repeated"):
+                metadata.main()
+            self.assertEqual(export.call_count, 3)
+            self.assertEqual(inventory.read_text(encoding="utf-8"), "{}")
+            export.side_effect = None
+            export.return_value = 1
+            metadata.main()
+            self.assertEqual(json.loads(inventory.read_text(encoding="utf-8")), {str(i): str(i) for i in repos})
+
+    def test_capture_filters_stars_and_rejects_unresolved_or_duplicate_targets(self):
+        own = _repo(1, metadata.ACCOUNT, True)
+        stars = [own, _repo(2, "others", True), _repo(3, "others", False), _repo(4, "others", False)]
+        stars[2]["name"] = "deluge-unrar"
+        project = {"nameWithOwner": "owner/repo", "isEmpty": False, "defaultBranchRef": {"target": {"oid": "abc"}}}
+        empty = {"nameWithOwner": "others/test", "isEmpty": True, "defaultBranchRef": None}
+        nodes = [project, empty]
+        with (
+            patch.object(metadata, "inventory", side_effect=lambda: {1: own}),
+            patch.object(metadata, "pages", return_value=stars),
+            patch.object(metadata, "request", return_value=({"data": {"nodes": nodes}}, {})) as request,
+        ):
+            self.assertEqual(verify.capture(), {"owner/repo": "abc", "others/test": None})
+            self.assertEqual(request.call_args.args[1]["variables"]["ids"], ["1", "4"])
+            empty["isEmpty"] = False
+            with self.assertRaisesRegex(ValueError, "Incomplete"):
+                verify.capture()
+            nodes[1] = project
+            with self.assertRaisesRegex(ValueError, "duplicate"):
+                verify.capture()
+
+    def test_forgejo_commit_and_empty_repository_checks(self):
+        def error(code):
+            return urllib.error.HTTPError("", code, "", {}, None)
+
+        responses = [
+            error(404),
+            error(503),
+            TimeoutError(),
+            _response({"sha": "other"}),
+            _response({"sha": "abc"}),
+            _response({"mirror": True, "private": False}),
+            _response({"mirror": True, "private": True}),
+            error(403),
+        ]
+        with patch.object(verify.urllib.request, "urlopen", side_effect=responses):
+            for expected in (False, False, False, False, True):
+                self.assertEqual(verify.present("owner/repo", "abc", "unused"), expected)
+            self.assertFalse(verify.present("owner/repo", None, "unused"))
+            self.assertTrue(verify.present("owner/repo", None, "unused"))
+            with self.assertRaises(urllib.error.HTTPError):
+                verify.present("owner/repo", "abc", "unused")
+
+    def test_capture_outage_allows_sync_but_fails_the_job(self):
+        with (
+            tempfile.TemporaryDirectory() as temp,
+            patch.object(verify, "TARGETS", Path(temp) / "targets.json"),
+            patch.object(verify, "capture", side_effect=ValueError),
+        ):
+            self.assertEqual(verify.main("capture"), 0)
+            self.assertEqual(verify.main("verify"), 1)

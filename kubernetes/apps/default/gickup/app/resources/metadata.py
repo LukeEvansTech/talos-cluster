@@ -21,12 +21,25 @@ PULL = """
 PAGE = "pageInfo { hasNextPage endCursor }"
 
 
+def retry_delay(headers, attempt):
+    """Honor GitHub's retry window without waiting indefinitely on a bad timestamp."""
+    delay = 5 * 2**attempt
+    retry = headers.get("Retry-After", "")
+    reset = headers.get("X-RateLimit-Reset", "")
+    if retry.isdecimal():
+        delay = max(delay, int(retry))
+    if headers.get("X-RateLimit-Remaining") == "0" and reset.isdecimal():
+        delay = max(delay, int(reset) - int(time.time()) + 1)
+    return min(delay, 3601)
+
+
 def request(path, payload=None):
     """Use only fixed GitHub endpoints and keep credentials, URLs and error bodies out of logs."""
     headers = {"Authorization": "Bearer " + TOKEN.read_text(encoding="utf-8").strip(), "User-Agent": "metadata-backup"}
     data = None if payload is None else json.dumps(payload).encode()
     req = urllib.request.Request("https://api.github.com" + path, headers=headers, data=data)
     for attempt in range(5):
+        retry_headers = {}
         try:
             with urllib.request.urlopen(req, timeout=90) as response:
                 if "partial-results" in response.headers.get("X-GitHub-SSO", ""):
@@ -34,12 +47,16 @@ def request(path, payload=None):
                 result = json.load(response)
                 if payload is None or not result.get("errors"):
                     return result, response.headers
+                retry_headers = response.headers
         except urllib.error.HTTPError as exc:
+            exc.close()
             if exc.code not in (403, 429, 500, 502, 503, 504):
                 raise RuntimeError(f"GitHub HTTP {exc.code}") from None
+            retry_headers = exc.headers
         except (OSError, ValueError):
             pass
-        time.sleep(5 * 2**attempt)
+        if attempt < 4:
+            time.sleep(retry_delay(retry_headers, attempt))
     raise RuntimeError("GitHub request failed after retries")
 
 

@@ -21,9 +21,9 @@ instance but not the class, say so; the class is what stays open.
 
 ## Open
 
-### H-29 · A successful sync request can leave Git data missing
+### H-29: A successful sync request can leave Git data missing
 
-The [Forgejo audit](../apps/forgejo.md) on 2026-12-20 found that Gickup could exit successfully
+**Found on 2026-12-20** during the [Forgejo audit](../apps/forgejo.md). Gickup could exit successfully
 before Forgejo fetched a commit. Its old success timestamp also said nothing about a wiki added
 after migration. The Job now checks sampled default-branch commits, including on personal forks.
 Keep this open until an independent comparison checks branch and tag pointers and detects wiki

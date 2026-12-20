@@ -13,7 +13,9 @@ All schedules below use UTC.
 - Git branches, tags and wikis that Forgejo picked up during migration.
 
 Each upstream owner has a private Forgejo organisation. The same repository name under two
-different owners therefore maps to two separate mirrors.
+different owners therefore maps to two separate mirrors. Forgejo rejects reserved organisation
+names. An eligible project under such an owner will fail verification until the conflict is
+resolved. The starred projects add tens of GB to each backup target.
 
 ## Git sync and verification
 
@@ -71,14 +73,20 @@ the first one's token. Overlapping metadata exports share output paths.
 
 ```bash
 kubectl -n default create job --from=cronjob/gickup gickup-manual
-kubectl -n default logs -f job/gickup-manual -c verify
+kubectl -n default wait --for=condition=complete job/gickup-manual --timeout=30m
+kubectl -n default logs job/gickup-manual -c verify
 kubectl -n default create job --from=cronjob/githubmetadata githubmetadata-manual
 kubectl -n default logs -f job/githubmetadata-manual -c app
 ```
 
-The Gickup `app` log contains repository names. Inspect it privately for migration errors.
-A failed migration can fail the whole run. Anonymous star requests share the egress address's
-GitHub API budget. The initial import can take hours and has a six-hour deadline.
+During startup, inspect the `capture` and `app` init containers. The `app` log contains private
+repository names. A failed migration can fail the whole run. Anonymous star requests share
+the egress address's GitHub API budget. The initial import can take hours and has a six-hour
+deadline. A timeout on the 30-minute wait above leaves the Job running.
+
+Forgejo runs Git during migration. The original 256Mi limit led to out-of-memory restarts during
+clones, so the limit is 2Gi. Large clones can also exceed the default ten-minute migration
+timeout, which is set to one hour here.
 
 Forgejo runs SQLite on the `forgejo` claim. Its size exceeds the regular
 [restore test](restoretest.md) limit. Run that test with `ONLY=default/forgejo` to exercise

@@ -26,6 +26,7 @@ def capture():
     stars = list(metadata.pages(f"/users/{metadata.ACCOUNT}/starred"))
     if not stars:
         raise ValueError("Unexpected empty star list")
+    # Match the anonymous star pass in configmap.yaml, including Forgejo's owner-name exception.
     for repo in stars:
         if repo["owner"]["login"] != metadata.ACCOUNT and not repo["fork"] and repo["name"] != "deluge-unrar":
             repos[repo["id"]] = repo
@@ -35,10 +36,19 @@ def capture():
         group = ids[start : start + 25]
         response, _ = metadata.request("/graphql", {"query": HEADS, "variables": {"ids": group}})
         nodes = response["data"]["nodes"]
-        if len(nodes) != len(group) or any(not node for node in nodes):
-            raise ValueError("Incomplete repository list")
+        missing = len(group) - sum(bool(node) for node in nodes)
+        unresolved = 0
         for node in nodes:
-            targets[node["nameWithOwner"]] = None if node["isEmpty"] else node["defaultBranchRef"]["target"]["oid"]
+            if not node:
+                continue
+            oid = ((node["defaultBranchRef"] or {}).get("target") or {}).get("oid")
+            if not node["isEmpty"] and not oid:
+                unresolved += 1
+                continue
+            targets[node["nameWithOwner"]] = None if node["isEmpty"] else oid
+        if missing or unresolved or len(nodes) != len(group):
+            print(f"Batch {start // 25 + 1}: missing {missing}, unresolved default branches {unresolved}", flush=True)
+            raise ValueError("Incomplete repository list")
     if len(targets) != len(ids):
         raise ValueError("Unexpected duplicate repository")
     return targets
@@ -55,9 +65,12 @@ def present(name, oid, token):
             data = json.load(response)
             return data["sha"] == oid if oid else data["mirror"] and data["private"]
     except urllib.error.HTTPError as exc:
-        if exc.code == 404:
+        exc.close()
+        if exc.code in (404, 408, 409, 429) or 500 <= exc.code < 600:
             return False
         raise
+    except OSError:
+        return False
 
 
 def verify():
@@ -76,14 +89,18 @@ def verify():
     raise RuntimeError("Missing mirror commits")
 
 
-if __name__ == "__main__":
+def main(mode):
+    """An inventory outage must not block the sync. The final check still fails without targets."""
     try:
-        if sys.argv[1] == "capture":
+        if mode == "capture":
             TARGETS.write_text(json.dumps(capture()), encoding="utf-8")
         else:
             verify()
     except Exception as error:  # pylint: disable=broad-exception-caught
         print(f"Mirror check failed ({type(error).__name__})")
-        # An inventory outage must not block the sync. A missing file fails the final check.
-        if sys.argv[1] != "capture":
-            sys.exit(1)
+        return 0 if mode == "capture" else 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1]))

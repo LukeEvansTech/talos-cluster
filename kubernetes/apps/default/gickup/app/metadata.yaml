@@ -18,7 +18,7 @@ spec:
         type: cronjob
         cronjob:
           ttlSecondsAfterFinished: 86400
-          # Finish ahead of both the midnight NAS snapshot and the off-site copy.
+          # Allow 3h45m before the midnight NAS snapshot.
           schedule: "15 20 * * *"
           timeZone: Etc/UTC
           concurrencyPolicy: Forbid
