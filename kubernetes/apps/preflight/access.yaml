@@ -47,8 +47,6 @@ rules:
       - jobs
     verbs:
       - create
-      - delete
-      - get
   - apiGroups:
       - ""
     resources:

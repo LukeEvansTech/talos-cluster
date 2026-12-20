@@ -18,7 +18,6 @@ spec:
           - v1
         operations:
           - CREATE
-          - UPDATE
         resources:
           - jobs
   variables:
@@ -42,6 +41,13 @@ spec:
           c.image.startsWith('ghcr.io/super-linter/super-linter@sha256:')))
       message: Use one pinned check container with literal environment values.
     - expression: >-
+        !has(variables.pod.resourceClaims) && !has(variables.pod.resources) &&
+        variables.pod.containers.all(c, has(c.resources.limits) && !has(c.resources.claims) &&
+          c.resources.limits.all(k, k in ['cpu', 'memory', 'ephemeral-storage']) &&
+          (!has(c.resources.requests) || c.resources.requests.all(k, k in ['cpu', 'memory', 'ephemeral-storage'])) &&
+          !has(c.lifecycle) && !has(c.livenessProbe) && !has(c.readinessProbe) && !has(c.startupProbe))
+      message: Use ordinary container resources without devices, lifecycle hooks or probes.
+    - expression: >-
         !has(variables.pod.priorityClassName) && !has(variables.pod.priority) &&
         !has(variables.pod.nodeName) && !has(variables.pod.tolerations) &&
         !has(variables.pod.affinity) && !has(variables.pod.runtimeClassName) &&
@@ -54,6 +60,10 @@ spec:
         'batch.kubernetes.io/controller-uid', 'batch.kubernetes.io/job-name'])
       message: Only preflight and Job controller labels are permitted on workers.
     - expression: >-
+        !has(object.metadata.finalizers) && !has(object.metadata.ownerReferences) &&
+        !has(object.spec.managedBy) && !object.spec.manualSelector &&
+        !has(object.spec.template.metadata.finalizers) && !has(object.spec.template.metadata.ownerReferences) &&
+        has(variables.pod.activeDeadlineSeconds) && variables.pod.activeDeadlineSeconds <= 900 &&
         object.spec.parallelism == 1 && object.spec.completions == 1 && object.spec.backoffLimit == 0 &&
         has(object.spec.activeDeadlineSeconds) && object.spec.activeDeadlineSeconds <= 900 &&
         has(object.spec.ttlSecondsAfterFinished) && object.spec.ttlSecondsAfterFinished <= 60 &&
