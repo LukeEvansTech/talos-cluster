@@ -38,7 +38,7 @@ run = "uv pip install -r docs/requirements.txt"
 # These four mirror the linters super-linter v8 bundles, so lefthook catches findings locally
 # before CI. Local pins may run ahead of what super-linter@9e863354 (v8.6.0) bundles (e.g.
 # editorconfig-checker 3.6.1); fine as long as newer is only stricter, a superset of CI.
-"aqua:editorconfig-checker/editorconfig-checker" = "4.0.2"
+"aqua:editorconfig-checker/editorconfig-checker" = "4.1.0"
 # The hook runner; unpinned until now, which is why .git/hooks/ sat empty (see [hooks] above).
 "aqua:evilmartians/lefthook" = "2.3.3"
 "aqua:fluxcd/flux2" = "2.10.2"
