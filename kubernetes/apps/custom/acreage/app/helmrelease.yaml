@@ -23,7 +23,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/acreage
-              tag: 0.5.0@sha256:0ce31814c2b167eca293798d4b84e9e1e9d3a49acf4370da9521fd450a41ab33
+              tag: 0.6.0@sha256:30e6a81e0545b9caeb3064a079b333fb84be7dd10abd6429193986893ec94cff
             env:
               TZ: ${TIMEZONE}
               APNS_TOPIC: com.codelooks.acreage
@@ -31,8 +31,8 @@ spec:
               ACREAGE_PUBLIC_URL: https://acreage.${SECRET_DOMAIN}
               ACREAGE_SCHEDULE: "0 7 * * *"
               ACREAGE_TZ: Europe/London
-              ACREAGE_LLM_MODEL: self-hosted
-              ACREAGE_VERIFY_MODEL: claude
+              ACREAGE_LLM_MODEL: claude-opus
+              ACREAGE_VERIFY_MODEL: claude-opus
             envFrom:
               - secretRef:
                   name: acreage-secret
