@@ -1,4 +1,4 @@
-FROM rust:1.90.0-bookworm@sha256:3914072ca0c3b8aad871db9169a651ccfce30cf58303e5d6f2db16d1d8a7e58f AS source
+FROM rust:1.100.1-bookworm@sha256:ee8a3230f0354f37138a93947f3e75893448215e160623e125340aa2da114b1d AS source
 WORKDIR /src
 # v0.20.5. Pin the archive as well as the revision so an unexpected source change fails the build.
 ADD --checksum=sha256:8ced2975c92e7d3a030309b2f752678ae5544c8982d504c8a5434e14b064052c \
