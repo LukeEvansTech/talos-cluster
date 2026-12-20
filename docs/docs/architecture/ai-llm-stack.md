@@ -174,14 +174,16 @@ LiteLLM `model_name` groups make the serving tier transparent to clients:
 
 ## In-cluster consumers
 
-The in-cluster apps below, all outside the `ai` namespace, route through LiteLLM at
-`http://litellm.ai.svc.cluster.local:4000/v1` and, except `suggestarr`, `paperless-ai`, `firmwatch` and `acreage` (`self-hosted` by default), the two curator judges and `arrqueue`, the `claude` model,
-falling back to `self-hosted` and then `openrouter/auto`. The judges' keys reach only `claude-opus`, which has no fallback.
-The model column is where to change it:
+The apps below run outside the `ai` namespace and use LiteLLM at
+`http://litellm.ai.svc.cluster.local:4000/v1`. Most use `claude`, falling back to
+`self-hosted` and then `openrouter/auto`. The exceptions are `suggestarr`, `paperless-ai`,
+`firmwatch` (`self-hosted` only), `acreage` (`self-hosted` by default), the two curator
+judges and `arrqueue`. The judges' keys reach only `claude-opus`, which has no fallback.
+The model column shows where to change the setting.
 
 | App                | Namespace | Key env var            | Model setting                                             |
 | ------------------ | --------- | ---------------------- | --------------------------------------------------------- |
-| `acreage`          | `custom`  | `ACREAGE_LLM_KEY`      | `ACREAGE_LLM_MODEL` (HelmRelease), `self-hosted`, 1 USD cap |
+| `acreage`          | `custom`  | `ACREAGE_LLM_KEY`      | `ACREAGE_LLM_MODEL` (HelmRelease), 1 USD cap              |
 | `changedetection`  | `default` | `LLM_API_KEY`          | `LLM_MODEL` (HelmRelease); `openai/claude`                |
 | `subspy`           | `default` | `OPENAI_API_KEY`       | `OPENAI_MODEL` (HelmRelease)                              |
 | `jobops`           | `default` | `LLM_API_KEY`          | `MODEL` (HelmRelease), overridable in its UI              |
