@@ -105,7 +105,7 @@ class BackupTests(unittest.TestCase):
         headers = {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "400"}
         responses = [
             urllib.error.HTTPError("", 429, "", {"Retry-After": "60"}, None),
-            _response({"errors": [{}]}, headers),
+            _response({"data": {"nodes": [None]}, "errors": [{}]}, headers),
             _response({"data": {}}),
             _response([], {"X-GitHub-SSO": "partial-results"}),
         ]
@@ -169,14 +169,18 @@ class BackupTests(unittest.TestCase):
             error(404),
             error(503),
             TimeoutError(),
+            _response({"mirror": True, "private": False}),
+            _response({"mirror": False, "private": True}),
+            _response({"mirror": True, "private": True}),
             _response({"sha": "other"}),
+            _response({"mirror": True, "private": True}),
             _response({"sha": "abc"}),
             _response({"mirror": True, "private": False}),
             _response({"mirror": True, "private": True}),
             error(403),
         ]
         with patch.object(verify.urllib.request, "urlopen", side_effect=responses):
-            for expected in (False, False, False, False, True):
+            for expected in (False, False, False, False, False, False, True):
                 self.assertEqual(verify.present("owner/repo", "abc", "unused"), expected)
             self.assertFalse(verify.present("owner/repo", None, "unused"))
             self.assertTrue(verify.present("owner/repo", None, "unused"))
@@ -187,7 +191,39 @@ class BackupTests(unittest.TestCase):
         with (
             tempfile.TemporaryDirectory() as temp,
             patch.object(verify, "TARGETS", Path(temp) / "targets.json"),
-            patch.object(verify, "capture", side_effect=ValueError),
+            patch.object(verify.signal, "signal"),
+            patch.object(verify.signal, "alarm") as alarm,
+            patch.object(verify, "capture", side_effect=lambda: verify.capture_timeout(None, None)),
         ):
             self.assertEqual(verify.main("capture"), 0)
+            self.assertEqual([call.args[0] for call in alarm.call_args_list], [180, 0])
             self.assertEqual(verify.main("verify"), 1)
+
+    def test_verification_retries_only_missing_objects(self):
+        with (
+            tempfile.TemporaryDirectory() as temp,
+            patch.object(verify, "TARGETS", Path(temp) / "targets.json"),
+            patch.object(verify.signal, "signal"),
+            patch.object(verify.signal, "alarm"),
+            patch.object(verify, "capture", return_value={"owner/empty": None, "owner/project": "abc"}),
+            patch.object(verify.time, "sleep"),
+            patch.object(verify, "present", side_effect=[True, False, True]) as present,
+        ):
+            self.assertEqual(verify.main("capture"), 0)
+            saved = verify.TARGETS.read_text(encoding="utf-8")
+            with patch.object(Path, "read_text", side_effect=[saved, "unused"]):
+                self.assertEqual(verify.main("verify"), 0)
+            self.assertEqual(
+                [call.args[0] for call in present.call_args_list], ["owner/empty", "owner/project", "owner/project"]
+            )
+
+    def test_wait_limit_and_star_exclusion_match_configuration(self):
+        self.assertEqual(metadata.retry_delay({"Retry-After": "86400"}, 0), 3601)
+        config = (SCRIPTS.parent / "configmap.yaml").read_text(encoding="utf-8")
+        stars = config.split("starred: true", 1)[1].split("destination:", 1)[0]
+        self.assertIn("excludeforks: true", stars)
+        self.assertIn("excludeorgs:\n            - " + metadata.ACCOUNT, stars)
+        names = stars.split("exclude:\n", 1)[1].split("wiki:", 1)[0]
+        self.assertEqual(
+            [line.partition("#")[0].strip() for line in names.splitlines() if line.strip()], ["- deluge-unrar"]
+        )

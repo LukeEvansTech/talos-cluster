@@ -1,6 +1,7 @@
 """Export accessible GitHub projects to per-repository gzip JSON lines, without logging their names."""
 
 import gzip
+import http.client
 import json
 import os
 import sys
@@ -35,9 +36,12 @@ def retry_delay(headers, attempt):
 
 def request(path, payload=None):
     """Use only fixed GitHub endpoints and keep credentials, URLs and error bodies out of logs."""
-    headers = {"Authorization": "Bearer " + TOKEN.read_text(encoding="utf-8").strip(), "User-Agent": "metadata-backup"}
+    headers = {"User-Agent": "metadata-backup"}
+    if payload is not None:
+        headers["Content-Type"] = "application/json"
     data = None if payload is None else json.dumps(payload).encode()
     req = urllib.request.Request("https://api.github.com" + path, headers=headers, data=data)
+    req.add_unredirected_header("Authorization", "Bearer " + TOKEN.read_text(encoding="utf-8").strip())
     for attempt in range(5):
         retry_headers = {}
         try:
@@ -53,7 +57,7 @@ def request(path, payload=None):
             if exc.code not in (403, 429, 500, 502, 503, 504):
                 raise RuntimeError(f"GitHub HTTP {exc.code}") from None
             retry_headers = exc.headers
-        except (OSError, ValueError):
+        except (OSError, ValueError, http.client.IncompleteRead):
             pass
         if attempt < 4:
             time.sleep(retry_delay(retry_headers, attempt))

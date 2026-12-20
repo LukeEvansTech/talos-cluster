@@ -1,6 +1,8 @@
 """Check the Git objects actually fetched by asynchronous Forgejo mirrors."""
 
+import http.client
 import json
+import signal
 import sys
 import time
 import urllib.error
@@ -54,22 +56,31 @@ def capture():
     return targets
 
 
+def forgejo(url, token):
+    """Keep the token off redirected requests."""
+    req = urllib.request.Request(url)
+    req.add_unredirected_header("Authorization", "token " + token)
+    with urllib.request.urlopen(req, timeout=15) as response:
+        return json.load(response)
+
+
 def present(name, oid, token):
-    """For empty repositories there is no commit to check."""
+    """A commit in a public repository or a regular clone is not a private mirror."""
     url = "http://forgejo-http:3000/api/v1/repos/" + urllib.parse.quote(name)
-    if oid:
-        url += "/git/commits/" + oid
-    req = urllib.request.Request(url, headers={"Authorization": "token " + token})
     try:
-        with urllib.request.urlopen(req, timeout=15) as response:
-            data = json.load(response)
-            return data["sha"] == oid if oid else data["mirror"] and data["private"]
+        repo = forgejo(url, token)
+        if not (repo["mirror"] and repo["private"]):
+            return False
+        if oid is None:
+            return True
+        commit = forgejo(url + "/git/commits/" + oid + "?stat=false&verification=false&files=false", token)
+        return commit["sha"] == oid
     except urllib.error.HTTPError as exc:
         exc.close()
         if exc.code in (404, 408, 409, 429) or 500 <= exc.code < 600:
             return False
         raise
-    except OSError:
+    except (OSError, json.JSONDecodeError, http.client.IncompleteRead):
         return False
 
 
@@ -89,11 +100,22 @@ def verify():
     raise RuntimeError("Missing mirror commits")
 
 
+def capture_timeout(_signum, _frame):
+    """A rate-limit reset can be an hour away. Let Gickup use the remaining backup window."""
+    raise RuntimeError("Inventory deadline exceeded")
+
+
 def main(mode):
     """An inventory outage must not block the sync. The final check still fails without targets."""
     try:
         if mode == "capture":
-            TARGETS.write_text(json.dumps(capture()), encoding="utf-8")
+            signal.signal(signal.SIGALRM, capture_timeout)
+            signal.alarm(180)
+            try:
+                targets = capture()
+            finally:
+                signal.alarm(0)
+            TARGETS.write_text(json.dumps(targets), encoding="utf-8")
         else:
             verify()
     except Exception as error:  # pylint: disable=broad-exception-caught

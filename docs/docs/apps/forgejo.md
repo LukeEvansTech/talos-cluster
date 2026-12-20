@@ -27,12 +27,13 @@ own 24-hour timer remains a fallback. Times are start times and a slow clone can
    credentials from `forgejo-secret`. The token lives in an emptyDir. Its scopes are
    `read:misc,read:user,write:organization,write:repository`.
 2. `capture` records GitHub's default-branch commit IDs before the run. It uses the GitHub
-   credential in `gickup-secret`. Discovery failure still lets Gickup attempt the sync.
+   credential in `gickup-secret`. Discovery stops after three minutes so a long rate-limit wait
+   cannot block the sync. An incomplete inventory still fails verification.
 3. `app` runs Gickup. The two authenticated passes separate owned repositories from other
    accessible repositories. The star pass uses GitHub anonymously to avoid storing a credential
    on public star mirrors.
-4. `verify` checks for each sampled commit through Forgejo's Git API, retrying while fetches
-   finish. Empty sources must have a private mirror. Missing inventory or commits fail the Job.
+4. `verify` checks that each target is a private mirror and that Forgejo can return each sampled
+   commit. It retries while fetches finish. Empty sources have no commit to check.
    `GickupBackupStale` warns after four hours without a successful Job plus a 15-minute grace period.
 
 This checks commit availability. Branch pointers, every tag, wiki contents and repositories no
@@ -49,8 +50,9 @@ Each numeric GitHub repository ID has a gzip-compressed JSON Lines file. Every l
 and a `data` object. The export includes repository settings visible to the token, issues and
 PR conversations, PR details and reviews, inline review comments and release metadata. The REST
 issues feed also contains PRs. Use the repository ID and issue or PR number to join records.
-Release assets are described in release records. The binary downloads, Git LFS objects, gists
-and Actions artifacts are outside this backup.
+Release records describe assets. The backup excludes binary downloads, Git LFS objects, gists,
+Actions artifacts, Discussions, Projects, issue timelines and standalone label and milestone
+definitions.
 
 Files are replaced individually only after complete pagination. A failure leaves the previous
 file for that project in place and fails the Job. The ID-to-name map in `inventory.json` is
