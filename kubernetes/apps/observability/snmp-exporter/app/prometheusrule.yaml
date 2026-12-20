@@ -68,7 +68,32 @@ spec:
         # idle/printing/sleep all report running(2), so this does not false-fire.
         - alert: PrinterFault
           annotations:
-            summary: "Printer {{ $labels.instance }} needs attention (hrDeviceStatus {{ $value }}: 3=warning, 5=down)."
+            # The model and error can change mid-fault. Keep both off the labels that key the alert timer.
+            title: &printerTitle >-
+              {{ $device := printf "job=%q,device_class=%q,instance=%q,hrDeviceIndex=%q" $labels.job $labels.device_class $labels.instance $labels.hrDeviceIndex -}}
+              {{ $models := printf `hrPrinterStatus{%s,hrDeviceDescr=~"[[:alnum:]][[:alnum:] ._+()/-]{0,63}"}` $device | query -}}
+              {{ if eq (len $models) 1 -}}
+                {{ $models | first | label "hrDeviceDescr" | reReplaceAll " series$" "" }}
+              {{- else -}}
+                {{ or $labels.target $labels.instance }}
+              {{- end }}
+            summary: >-
+              {{ if eq $value 5.0 }}Down{{ else if eq $value 4.0 }}Testing{{ else }}Warning{{ end }}
+              {{- $errors := printf "hrPrinterDetectedErrorState{job=%q,device_class=%q,instance=%q,hrDeviceIndex=%q}"
+                  $labels.job $labels.device_class $labels.instance $labels.hrDeviceIndex | query }}
+              {{- if eq (len $errors) 1 }}
+                {{- $error := $errors | first | label "hrPrinterDetectedErrorState" | reReplaceAll "^(0x..)(00)+$" "$1" }}
+                {{- if eq $error "0x20" }} (low toner)
+                {{- else if eq $error "0x10" }} (out of toner)
+                {{- else if eq $error "0x80" }} (low paper)
+                {{- else if eq $error "0x40" }} (out of paper)
+                {{- else if eq $error "0x08" }} (door open)
+                {{- else if eq $error "0x04" }} (paper jam)
+                {{- else if eq $error "0x02" }} (offline)
+                {{- else if eq $error "0x01" }} (service requested)
+                {{- end }}
+              {{- end }}
+              on {{ or $labels.target $labels.instance }}.
           expr: |-
             hrDeviceStatus{job="snmp-exporter", device_class="printer"} >= 3
           for: 15m
@@ -77,7 +102,8 @@ spec:
         # MaxCapacity>0 and Level>=0 excludes toners (-3) and label rolls (-2, unknown).
         - alert: PrinterSupplyLow
           annotations:
-            summary: "Printer {{ $labels.instance }} supply '{{ $labels.prtMarkerSuppliesDescription }}' at {{ $value | humanizePercentage }} remaining."
+            title: *printerTitle
+            summary: "{{ $labels.prtMarkerSuppliesDescription }} has {{ $value | humanizePercentage }} remaining on {{ or $labels.target $labels.instance }}."
           expr: |-
             (
               prtMarkerSuppliesLevel{job="snmp-exporter", device_class="printer"}

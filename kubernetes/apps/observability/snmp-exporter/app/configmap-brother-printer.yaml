@@ -13,6 +13,7 @@ data:
       brother_printer:
         walk:
           - 1.3.6.1.2.1.1.3            # sysUpTime
+          - 1.3.6.1.2.1.25.3.2.1.3     # hrDeviceDescr
           - 1.3.6.1.2.1.25.3.2.1.5     # hrDeviceStatus
           - 1.3.6.1.2.1.25.3.5.1.1     # hrPrinterStatus
           - 1.3.6.1.2.1.25.3.5.1.2     # hrPrinterDetectedErrorState (bitfield)
@@ -54,6 +55,11 @@ data:
             indexes:
               - labelname: hrDeviceIndex
                 type: gauge
+            lookups:
+              - labels: [hrDeviceIndex]
+                labelname: hrDeviceDescr
+                oid: 1.3.6.1.2.1.25.3.2.1.3
+                type: DisplayString
           - name: hrPrinterDetectedErrorState
             oid: 1.3.6.1.2.1.25.3.5.1.2
             type: OctetString
