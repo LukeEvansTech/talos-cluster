@@ -23,7 +23,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/acreage
-              tag: 0.1.0@sha256:ce68d25bb8a792bf69c8f3db5cffc3737b814462b8053068b15a4ad466db4040
+              tag: 0.2.0@sha256:4bcc4fbca3a38de1d8582e40e2bd5f6be8de2ebb73b0f547d5247050c2e9eb06
             env:
               TZ: ${TIMEZONE}
               APNS_TOPIC: com.codelooks.acreage
@@ -31,9 +31,14 @@ spec:
               ACREAGE_PUBLIC_URL: https://acreage.${SECRET_DOMAIN}
               ACREAGE_SCHEDULE: "0 7 * * *"
               ACREAGE_TZ: Europe/London
+              ACREAGE_LLM_MODEL: self-hosted
             envFrom:
               - secretRef:
                   name: acreage-secret
+              # Keep listing collection independent of the station suggestion service.
+              - secretRef:
+                  name: acreage-stations
+                  optional: true
             probes:
               liveness:
                 enabled: true
