@@ -17,6 +17,7 @@ configMapGenerator:
       - widgets.yaml=./resources/widgets.yaml
   - name: homepage-icons
     files:
+      - icons/acreage.svg
       - icons/actual.svg
       - icons/anubis.svg
       - icons/application.svg

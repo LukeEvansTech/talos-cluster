@@ -1,4 +1,5 @@
 # slug	mode	threshold	source
+acreage	alpha	0.35	https://cdn.jsdelivr.net/npm/@mdi/svg@7.4.47/svg/home-outline.svg
 actual	knock	0.35	https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/actual-budget.svg
 anubis	alpha	0.35	https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/anubis.png
 application	alpha	0.35	https://cdn.jsdelivr.net/npm/@mdi/svg@7.4.47/svg/application.svg
