@@ -3,14 +3,20 @@ rule_files:
   - kubernetes/apps/observability/snmp-exporter/app/prometheusrule.yaml
 evaluation_interval: 1m
 tests:
-  # The error changes during the hold. Only the matching printer and device index can explain the fault.
+  # A model disappearing and a new error during the hold must leave the original timer running.
   - interval: 1m
     input_series:
-      - series: 'hrDeviceStatus{job="snmp-exporter",device_class="printer",instance="a",target="printer-a",hrDeviceIndex="1",hrDeviceDescr="Example Laser series"}'
+      - series: 'hrDeviceStatus{job="snmp-exporter",device_class="printer",instance="a",target="printer-a",hrDeviceIndex="1"}'
         values: "3x16"
-      - series: 'hrPrinterDetectedErrorState{job="snmp-exporter",instance="a",hrDeviceIndex="1",hrPrinterDetectedErrorState="0x20"}'
+      - series: 'hrPrinterStatus{job="snmp-exporter",device_class="printer",instance="a",hrDeviceIndex="1",hrDeviceDescr="Example Laser series"}'
+        values: "3x16"
+      - series: 'hrPrinterStatus{job="snmp-exporter",device_class="printer",instance="b",hrDeviceIndex="1",hrDeviceDescr="Second Laser"}'
+        values: "3x9 stale"
+      - series: 'hrPrinterDetectedErrorState{job="snmp-exporter",device_class="printer",instance="a",hrDeviceIndex="1",hrPrinterDetectedErrorState="0x00"}'
+        values: "1x9 stale"
+      - series: 'hrPrinterDetectedErrorState{job="snmp-exporter",device_class="printer",instance="a",hrDeviceIndex="1",hrPrinterDetectedErrorState="0x20"}'
         values: "_x10 1x6"
-      - series: 'hrPrinterDetectedErrorState{job="snmp-exporter",instance="a",hrDeviceIndex="2",hrPrinterDetectedErrorState="0x04"}'
+      - series: 'hrPrinterDetectedErrorState{job="snmp-exporter",device_class="printer",instance="a",hrDeviceIndex="2",hrPrinterDetectedErrorState="0x04"}'
         values: "1x16"
       - series: 'hrDeviceStatus{job="snmp-exporter",device_class="printer",instance="b",target="printer-b",hrDeviceIndex="1"}'
         values: "5x16"
@@ -27,7 +33,6 @@ tests:
               instance: a
               target: printer-a
               hrDeviceIndex: "1"
-              hrDeviceDescr: Example Laser series
               severity: warning
             exp_annotations:
               title: Example Laser
@@ -44,9 +49,11 @@ tests:
               summary: Down on printer-b.
   - interval: 1m
     input_series:
-      - series: 'prtMarkerSuppliesLevel{job="snmp-exporter",device_class="printer",instance="a",target="printer-a",hrDeviceIndex="1",hrDeviceDescr="Example Laser",prtMarkerSuppliesDescription="Drum"}'
+      - series: 'hrPrinterStatus{job="snmp-exporter",device_class="printer",instance="a",hrDeviceIndex="1",hrDeviceDescr="Example Laser"}'
+        values: "_x40 3x20"
+      - series: 'prtMarkerSuppliesLevel{job="snmp-exporter",device_class="printer",instance="a",target="printer-a",hrDeviceIndex="1",prtMarkerSuppliesDescription="Drum"}'
         values: "5x60"
-      - series: 'prtMarkerSuppliesMaxCapacity{job="snmp-exporter",device_class="printer",instance="a",target="printer-a",hrDeviceIndex="1",hrDeviceDescr="Example Laser",prtMarkerSuppliesDescription="Drum"}'
+      - series: 'prtMarkerSuppliesMaxCapacity{job="snmp-exporter",device_class="printer",instance="a",target="printer-a",hrDeviceIndex="1",prtMarkerSuppliesDescription="Drum"}'
         values: "100x60"
     alert_rule_test:
       - eval_time: 1h
@@ -58,9 +65,39 @@ tests:
               instance: a
               target: printer-a
               hrDeviceIndex: "1"
-              hrDeviceDescr: Example Laser
               prtMarkerSuppliesDescription: Drum
               severity: warning
             exp_annotations:
               title: Example Laser
               summary: Drum has 5% remaining on printer-a.
+  # Reject markup in a device-supplied title and avoid guessing at combined faults.
+  - interval: 1m
+    input_series:
+      - series: 'hrDeviceStatus{job="snmp-exporter",device_class="printer",instance="c",hrDeviceIndex="1"}'
+        values: "4x16"
+      - series: 'hrPrinterStatus{job="snmp-exporter",device_class="printer",instance="c",hrDeviceIndex="1",hrDeviceDescr="<b>Laser</b>"}'
+        values: "3x16"
+      - series: 'hrPrinterDetectedErrorState{job="snmp-exporter",device_class="printer",instance="c",hrDeviceIndex="1",hrPrinterDetectedErrorState="0x24"}'
+        values: "1x15 stale"
+      - series: 'hrPrinterDetectedErrorState{job="snmp-exporter",device_class="printer",instance="c",hrDeviceIndex="1",hrPrinterDetectedErrorState="0x0400"}'
+        values: "_x16 1"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: PrinterFault
+        exp_alerts:
+          - exp_labels: &noTarget
+              job: snmp-exporter
+              device_class: printer
+              instance: c
+              hrDeviceIndex: "1"
+              severity: warning
+            exp_annotations:
+              title: c
+              summary: Testing on c.
+      - eval_time: 16m
+        alertname: PrinterFault
+        exp_alerts:
+          - exp_labels: *noTarget
+            exp_annotations:
+              title: c
+              summary: Testing (paper jam) on c.

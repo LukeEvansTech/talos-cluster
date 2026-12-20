@@ -68,12 +68,21 @@ spec:
         # idle/printing/sleep all report running(2), so this does not false-fire.
         - alert: PrinterFault
           annotations:
-            title: &printerTitle '{{ or $labels.hrDeviceDescr $labels.target $labels.instance | reReplaceAll " series$" "" }}'
-            # Query the optional error here so a changing bitfield cannot restart the 15m timer.
+            # The model and error can change mid-fault. Keep both off the labels that key the alert timer.
+            title: &printerTitle >-
+              {{ $device := printf "job=%q,device_class=%q,instance=%q,hrDeviceIndex=%q" $labels.job $labels.device_class $labels.instance $labels.hrDeviceIndex -}}
+              {{ $models := printf `hrPrinterStatus{%s,hrDeviceDescr=~"[[:alnum:]][[:alnum:] ._+()/-]{0,63}"}` $device | query -}}
+              {{ if eq (len $models) 1 -}}
+                {{ $models | first | label "hrDeviceDescr" | reReplaceAll " series$" "" }}
+              {{- else -}}
+                {{ or $labels.target $labels.instance }}
+              {{- end }}
             summary: >-
               {{ if eq $value 5.0 }}Down{{ else if eq $value 4.0 }}Testing{{ else }}Warning{{ end }}
-              {{- with printf "hrPrinterDetectedErrorState{job=%q,instance=%q,hrDeviceIndex=%q}" $labels.job $labels.instance $labels.hrDeviceIndex | query }}
-                {{- $error := . | first | label "hrPrinterDetectedErrorState" }}
+              {{- $errors := printf "hrPrinterDetectedErrorState{job=%q,device_class=%q,instance=%q,hrDeviceIndex=%q}"
+                  $labels.job $labels.device_class $labels.instance $labels.hrDeviceIndex | query }}
+              {{- if eq (len $errors) 1 }}
+                {{- $error := $errors | first | label "hrPrinterDetectedErrorState" | reReplaceAll "^(0x..)(00)+$" "$1" }}
                 {{- if eq $error "0x20" }} (low toner)
                 {{- else if eq $error "0x10" }} (out of toner)
                 {{- else if eq $error "0x80" }} (low paper)
