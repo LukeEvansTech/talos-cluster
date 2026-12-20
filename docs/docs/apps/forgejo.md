@@ -8,14 +8,19 @@ All schedules below use UTC.
 
 - All repositories owned by the account, including forks with unmerged work.
 - Other accessible repositories, including private organisation and collaborator projects,
-  except forks.
-- Public stars, excluding forks and the owner-name exception in `gickup/app/configmap.yaml`.
+  except forks and the organisation explicitly excluded from personal backups.
+- Public stars with the same exclusions and the owner-name exception in `gickup/app/externalsecret.yaml`.
 - Git branches, tags and wikis that Forgejo picked up during migration.
 
 Each upstream owner has a private Forgejo organisation. The same repository name under two
 different owners therefore maps to two separate mirrors. Forgejo rejects reserved organisation
 names. An eligible project under such an owner will fail verification until the conflict is
 resolved. The starred projects add tens of GB to each backup target.
+
+The `gickup` vault item holds the excluded organisation's login for Gickup and its numeric ID
+for discovery and metadata export. Keep these fields paired if the organisation changes its
+login. GitHub can return a partial inventory when SSO blocks an organisation. The jobs only
+accept this response when the excluded ID is the sole omission reported by GitHub.
 
 ## Git sync and verification
 

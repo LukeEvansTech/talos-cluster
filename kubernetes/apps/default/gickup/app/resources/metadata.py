@@ -4,6 +4,7 @@ import gzip
 import http.client
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -20,6 +21,20 @@ PULL = """
   isDraft url
 """
 PAGE = "pageInfo { hasNextPage endCursor }"
+
+
+def excluded_owner():
+    """The mirror uses the login, while GitHub reports partial SSO access by numeric ID."""
+    return int(Path("/secrets/GITHUB_EXCLUDED_ORG_ID").read_text(encoding="utf-8").strip())
+
+
+def check_access(header):
+    """Only the explicitly excluded organisation may be absent from GitHub results."""
+    if not header:
+        return
+    match = re.fullmatch(r"partial-results;\s*organizations=([0-9]+)", header)
+    if not match or int(match[1]) != excluded_owner():
+        raise RuntimeError("Incomplete GitHub SSO access")
 
 
 def retry_delay(headers, attempt):
@@ -46,8 +61,7 @@ def request(path, payload=None):
         retry_headers = {}
         try:
             with urllib.request.urlopen(req, timeout=90) as response:
-                if "partial-results" in response.headers.get("X-GitHub-SSO", ""):
-                    raise RuntimeError("Incomplete GitHub SSO access")
+                check_access(response.headers.get("X-GitHub-SSO"))
                 result = json.load(response)
                 if payload is None or not result.get("errors"):
                     return result, response.headers
@@ -81,9 +95,10 @@ def inventory():
     """Scope by owner so other people's forks and unrelated stars stay out."""
     if request("/user")[0]["login"] != ACCOUNT:
         raise ValueError("Unexpected GitHub account")
+    excluded = excluded_owner()
     repos = {}
     for repo in pages("/user/repos?affiliation=owner,collaborator,organization_member"):
-        if not repo["fork"] or repo["owner"]["login"] == ACCOUNT:
+        if repo["owner"]["id"] != excluded and (not repo["fork"] or repo["owner"]["login"] == ACCOUNT):
             repos[repo["id"]] = repo
     if not any(r["private"] and r["owner"]["login"] == ACCOUNT for r in repos.values()):
         raise ValueError("No private account repositories visible")

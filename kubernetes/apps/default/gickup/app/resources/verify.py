@@ -28,8 +28,11 @@ def capture():
     stars = list(metadata.pages(f"/users/{metadata.ACCOUNT}/starred"))
     if not stars:
         raise ValueError("Unexpected empty star list")
-    # Match the anonymous star pass in configmap.yaml, including Forgejo's owner-name exception.
+    # Match the anonymous star pass in externalsecret.yaml, including Forgejo's owner-name exception.
+    excluded = metadata.excluded_owner()
     for repo in stars:
+        if repo["owner"]["id"] == excluded:
+            continue
         if repo["owner"]["login"] != metadata.ACCOUNT and not repo["fork"] and repo["name"] != "deluge-unrar":
             repos[repo["id"]] = repo
     ids = [r["node_id"] for r in repos.values()]

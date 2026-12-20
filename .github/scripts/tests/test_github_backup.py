@@ -27,7 +27,14 @@ with patch.dict(sys.modules, {"metadata": metadata}):
 
 
 def _repo(key, owner, fork):
-    return {"id": key, "node_id": str(key), "owner": {"login": owner}, "fork": fork, "private": True, "name": "test"}
+    return {
+        "id": key,
+        "node_id": str(key),
+        "owner": {"login": owner, "id": key},
+        "fork": fork,
+        "private": True,
+        "name": "test",
+    }
 
 
 def _response(data, headers=None):
@@ -39,8 +46,19 @@ def _response(data, headers=None):
 class BackupTests(unittest.TestCase):
     """Keep failed or incomplete backups visible."""
 
+    def setUp(self):
+        self.enterContext(patch.object(metadata, "excluded_owner", return_value=99))
+
+    def test_only_the_explicit_exclusion_can_be_missing(self):
+        metadata.check_access(None)
+        metadata.check_access("partial-results; organizations=99")
+        for ids in ("", "1", "991", "99,1", "1, 99", "unknown"):
+            with self.assertRaisesRegex(RuntimeError, "SSO"):
+                metadata.check_access("partial-results; organizations=" + ids)
+
     def test_personal_forks_and_shared_nonforks_only(self):
         rows = [_repo(1, metadata.ACCOUNT, True), _repo(2, "others", True), _repo(3, "others", False)]
+        rows.append(_repo(99, "excluded", False))
         with patch.object(metadata, "request", return_value=({"login": metadata.ACCOUNT}, {})):
             with patch.object(metadata, "pages", return_value=rows):
                 self.assertEqual(set(metadata.inventory()), {1, 3})
@@ -144,6 +162,7 @@ class BackupTests(unittest.TestCase):
         own = _repo(1, metadata.ACCOUNT, True)
         stars = [own, _repo(2, "others", True), _repo(3, "others", False), _repo(4, "others", False)]
         stars[2]["name"] = "deluge-unrar"
+        stars.append(_repo(99, "excluded", False))
         project = {"nameWithOwner": "owner/repo", "isEmpty": False, "defaultBranchRef": {"target": {"oid": "abc"}}}
         empty = {"nameWithOwner": "others/test", "isEmpty": True, "defaultBranchRef": None}
         nodes = [project, empty]
@@ -219,10 +238,11 @@ class BackupTests(unittest.TestCase):
 
     def test_wait_limit_and_star_exclusion_match_configuration(self):
         self.assertEqual(metadata.retry_delay({"Retry-After": "86400"}, 0), 3601)
-        config = (SCRIPTS.parent / "configmap.yaml").read_text(encoding="utf-8")
+        config = (SCRIPTS.parent / "externalsecret.yaml").read_text(encoding="utf-8")
+        self.assertEqual(config.count('- "{{ .GITHUB_EXCLUDED_ORG }}"'), 2)
         stars = config.split("starred: true", 1)[1].split("destination:", 1)[0]
         self.assertIn("excludeforks: true", stars)
-        self.assertIn("excludeorgs:\n            - " + metadata.ACCOUNT, stars)
+        self.assertIn("- " + metadata.ACCOUNT, stars)
         names = stars.split("exclude:\n", 1)[1].split("wiki:", 1)[0]
         self.assertEqual(
             [line.partition("#")[0].strip() for line in names.splitlines() if line.strip()], ["- deluge-unrar"]

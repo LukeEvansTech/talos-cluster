@@ -91,7 +91,7 @@ spec:
               repository: docker.io/buddyspencer/gickup
               tag: 0.10.48@sha256:1126b58aa54f1815f95770e7f92da857377623cfb89593401cb15193014651cc
             args:
-              - /config/conf.yml
+              - /secrets/conf.yml
             env:
               TZ: ${TIMEZONE}
             resources:
