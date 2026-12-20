@@ -5,3 +5,4 @@ namespace: preflight
 resources:
   - ./namespace.yaml
   - ./access.yaml
+  - ./admission.yaml
