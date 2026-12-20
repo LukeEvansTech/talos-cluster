@@ -23,7 +23,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/acreage
-              tag: 0.3.0@sha256:1192bb64cb0f4977888dcd7eb6e2a17e8cde199ce92b34f691c94f9f5881c63e
+              tag: 0.4.0@sha256:d36b653cd62a568bd32e2f203c5cf3f08fd57119b1a221df9d5e6ac805c64185
             env:
               TZ: ${TIMEZONE}
               APNS_TOPIC: com.codelooks.acreage
@@ -35,7 +35,7 @@ spec:
             envFrom:
               - secretRef:
                   name: acreage-secret
-              # Keep listing collection independent of the station suggestion service.
+              # Keep listing collection available when commute estimates are offline.
               - secretRef:
                   name: acreage-stations
                   optional: true
