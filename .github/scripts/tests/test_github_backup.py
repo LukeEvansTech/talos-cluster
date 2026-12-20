@@ -149,10 +149,13 @@ class BackupTests(unittest.TestCase):
         ):
             inventory = Path(temp) / "inventory.json"
             inventory.write_text("{}", encoding="utf-8")
-            with self.assertRaisesRegex(RuntimeError, "Repeated"):
-                metadata.main()
-            self.assertEqual(export.call_count, 3)
-            self.assertEqual(inventory.read_text(encoding="utf-8"), "{}")
+            for failures in (1, 3):
+                export.reset_mock()
+                export.side_effect = [RuntimeError] * failures + [1] * (len(repos) - failures)
+                with self.assertRaisesRegex(RuntimeError, "Incomplete"):
+                    metadata.main()
+                self.assertEqual(export.call_count, len(repos))
+                self.assertEqual(inventory.read_text(encoding="utf-8"), "{}")
             export.side_effect = None
             export.return_value = 1
             metadata.main()
@@ -206,13 +209,42 @@ class BackupTests(unittest.TestCase):
             with self.assertRaises(urllib.error.HTTPError):
                 verify.present("owner/repo", "abc", "unused")
 
+    def test_stale_exclusion_prevents_sync(self):
+        org = {"id": 99, "login": "excluded", "type": "Organization"}
+        with (
+            patch.object(verify.signal, "signal"),
+            patch.object(verify.signal, "alarm"),
+            patch.object(metadata, "request", return_value=(org, {})),
+            patch.object(Path, "read_text", return_value='- "excluded"\n- "excluded"') as config,
+            patch.object(verify, "capture") as capture,
+        ):
+            verify.validate_exclusion()
+            for value in ("", '- "excluded"', '- "old"\n- "old"'):
+                config.return_value = value
+                self.assertEqual(verify.main("capture"), 1)
+            capture.assert_not_called()
+
+    def test_unavailable_issues_must_not_replace_a_complete_archive(self):
+        with (
+            tempfile.TemporaryDirectory() as temp,
+            patch.object(metadata, "ROOT", Path(temp)),
+            patch.object(Path, "read_text", return_value="unused"),
+            patch.object(metadata.urllib.request, "urlopen", side_effect=urllib.error.HTTPError("", 410, "", {}, None)),
+        ):
+            dest = Path(temp) / "1.jsonl.gz"
+            dest.write_bytes(b"last good copy")
+            with self.assertRaisesRegex(metadata.BackupError, "HTTP 410"):
+                metadata.export({"id": 1})
+            self.assertEqual(dest.read_bytes(), b"last good copy")
+
     def test_capture_outage_allows_sync_but_fails_the_job(self):
         with (
             tempfile.TemporaryDirectory() as temp,
             patch.object(verify, "TARGETS", Path(temp) / "targets.json"),
+            patch.object(verify, "validate_exclusion"),
             patch.object(verify.signal, "signal"),
             patch.object(verify.signal, "alarm") as alarm,
-            patch.object(verify, "capture", side_effect=lambda: verify.capture_timeout(None, None)),
+            patch.object(verify, "capture", side_effect=lambda: verify.deadline(None, None)),
         ):
             self.assertEqual(verify.main("capture"), 0)
             self.assertEqual([call.args[0] for call in alarm.call_args_list], [180, 0])
@@ -222,6 +254,7 @@ class BackupTests(unittest.TestCase):
         with (
             tempfile.TemporaryDirectory() as temp,
             patch.object(verify, "TARGETS", Path(temp) / "targets.json"),
+            patch.object(verify, "validate_exclusion"),
             patch.object(verify.signal, "signal"),
             patch.object(verify.signal, "alarm"),
             patch.object(verify, "capture", return_value={"owner/empty": None, "owner/project": "abc"}),
@@ -240,6 +273,11 @@ class BackupTests(unittest.TestCase):
         self.assertEqual(metadata.retry_delay({"Retry-After": "86400"}, 0), 3601)
         config = (SCRIPTS.parent / "externalsecret.yaml").read_text(encoding="utf-8")
         self.assertEqual(config.count('- "{{ .GITHUB_EXCLUDED_ORG }}"'), 2)
+        personal, shared = config.split("github:", 1)[1].split("starred: true", 1)[0].split("- token_file:")[1:]
+        self.assertIn("includeorgs:", personal)
+        self.assertNotIn("excludeforks:", personal)
+        self.assertIn("excludeorgs:", shared)
+        self.assertIn("excludeforks: true", shared)
         stars = config.split("starred: true", 1)[1].split("destination:", 1)[0]
         self.assertIn("excludeforks: true", stars)
         self.assertIn("- " + metadata.ACCOUNT, stars)

@@ -12,6 +12,7 @@ from pathlib import Path
 
 import metadata  # pylint: disable=import-error
 
+CONFIG = Path("/secrets/conf.yml")
 TARGETS = Path("/tmp/targets.json")
 HEADS = """
 query($ids: [ID!]!) {
@@ -20,6 +21,18 @@ query($ids: [ID!]!) {
   }
 }
 """
+
+
+def validate_exclusion():
+    """Stop before mirroring if an organisation rename made the configured login stale."""
+    owner = metadata.excluded_owner()
+    org, _ = metadata.request(f"/user/{owner}")
+    login = org.get("login")
+    if org.get("id") != owner or org.get("type") != "Organization" or not login:
+        raise metadata.BackupError("Cannot validate excluded organisation")
+    lines = [line.strip() for line in CONFIG.read_text(encoding="utf-8").splitlines()]
+    if lines.count(f'- "{login}"') != 2:
+        raise metadata.BackupError("Check both configured organisation exclusions")
 
 
 def capture():
@@ -100,30 +113,32 @@ def verify():
         print(f"Verified {total - len(pending)}/{total} repositories", flush=True)
         if not pending:
             return
-    raise RuntimeError("Missing mirror commits")
+    raise metadata.BackupError("Missing mirror commits")
 
 
-def capture_timeout(_signum, _frame):
-    """A rate-limit reset can be an hour away. Let Gickup use the remaining backup window."""
-    raise RuntimeError("Inventory deadline exceeded")
+def deadline(_signum, _frame):
+    """A rate-limit reset or hundreds of socket timeouts can otherwise stall later backups."""
+    raise metadata.BackupError("Mirror check deadline exceeded")
 
 
 def main(mode):
-    """An inventory outage must not block the sync. The final check still fails without targets."""
+    """Only permit an unverified sync after the privacy check has succeeded."""
+    can_sync = False
+    signal.signal(signal.SIGALRM, deadline)
     try:
         if mode == "capture":
-            signal.signal(signal.SIGALRM, capture_timeout)
             signal.alarm(180)
-            try:
-                targets = capture()
-            finally:
-                signal.alarm(0)
-            TARGETS.write_text(json.dumps(targets), encoding="utf-8")
+            validate_exclusion()
+            can_sync = True
+            TARGETS.write_text(json.dumps(capture()), encoding="utf-8")
         else:
+            signal.alarm(1200)
             verify()
     except Exception as error:  # pylint: disable=broad-exception-caught
-        print(f"Mirror check failed ({type(error).__name__})")
-        return 0 if mode == "capture" else 1
+        print(f"Mirror check failed ({metadata.reason(error)})")
+        return 0 if can_sync else 1
+    finally:
+        signal.alarm(0)
     return 0
 
 

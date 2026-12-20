@@ -31,14 +31,16 @@ own 24-hour timer remains a fallback. Times are start times and a slow clone can
 1. The `token` init container replaces the previous Gickup API token using the administrator
    credentials from `forgejo-secret`. The token lives in an emptyDir. Its scopes are
    `read:misc,read:user,write:organization,write:repository`.
-2. `capture` records GitHub's default-branch commit IDs before the run. It uses the GitHub
-   credential in `gickup-secret`. Discovery stops after three minutes so a long rate-limit wait
-   cannot block the sync. An incomplete inventory still fails verification.
+2. `capture` uses the credential in `gickup-secret` to resolve the excluded owner ID on GitHub.
+   If the login cannot be confirmed in both exclusion lists, the sync stops. Once confirmed,
+   a discovery failure allows the sync to run and fails the final check. Discovery has three
+   minutes to record default-branch commit IDs.
 3. `app` runs Gickup. The two authenticated passes separate owned repositories from other
    accessible repositories. The star pass uses GitHub anonymously to avoid storing a credential
    on public star mirrors.
 4. `verify` checks that each target is a private mirror and that Forgejo can return each sampled
-   commit. It retries while fetches finish. Empty sources have no commit to check.
+   commit. It retries while fetches finish, with a 20-minute deadline. Empty sources have no
+   commit to check.
    `GickupBackupStale` warns after four hours without a successful Job plus a 15-minute grace period.
 
 This checks commit availability. Branch pointers, every tag, wiki contents and repositories no
@@ -60,7 +62,7 @@ Actions artifacts, Discussions, Projects, issue timelines and standalone label a
 definitions.
 
 Files are replaced individually only after complete pagination. A failure leaves the previous
-file for that project in place and fails the Job. The ID-to-name map in `inventory.json` is
+file for that project in place. The exporter attempts later projects before failing the Job. The ID-to-name map in `inventory.json` is
 updated only after the entire run succeeds. A removed project can still have a file on disk.
 Treat the map and the archives as private. `GitHubMetadataBackupStale` warns after 26 hours
 without a successful export.
@@ -85,6 +87,10 @@ kubectl -n default logs job/gickup-manual -c verify
 kubectl -n default create job --from=cronjob/githubmetadata githubmetadata-manual
 kubectl -n default logs -f job/githubmetadata-manual -c app
 ```
+
+If discovery reports a missing repository or unresolved default branch, compare the numbered
+batch of 25 GitHub IDs with the accessible repositories and eligible stars in a private session.
+Check for a deleted star or a repository with no valid default branch. Never publish this list.
 
 During startup, inspect the `capture` and `app` init containers. The `app` log contains private
 repository names. A failed migration can fail the whole run. Anonymous star requests share

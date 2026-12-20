@@ -1,5 +1,6 @@
 """Export accessible GitHub projects to per-repository gzip JSON lines, without logging their names."""
 
+import functools
 import gzip
 import http.client
 import json
@@ -23,9 +24,22 @@ PULL = """
 PAGE = "pageInfo { hasNextPage endCursor }"
 
 
+class BackupError(RuntimeError):
+    """A safe diagnostic containing no API response bodies, account names or request URLs."""
+
+
+def reason(error):
+    """Keep transport and third-party exceptions out of the logs."""
+    return str(error) if isinstance(error, BackupError) else type(error).__name__
+
+
+@functools.cache
 def excluded_owner():
     """The mirror uses the login, while GitHub reports partial SSO access by numeric ID."""
-    return int(Path("/secrets/GITHUB_EXCLUDED_ORG_ID").read_text(encoding="utf-8").strip())
+    raw = Path("/secrets/GITHUB_EXCLUDED_ORG_ID").read_text(encoding="utf-8").strip()
+    if not re.fullmatch(r"[1-9][0-9]*", raw):
+        raise BackupError("Invalid exclusion ID")
+    return int(raw)
 
 
 def check_access(header):
@@ -34,7 +48,7 @@ def check_access(header):
         return
     match = re.fullmatch(r"partial-results;\s*organizations=([0-9]+)", header)
     if not match or int(match[1]) != excluded_owner():
-        raise RuntimeError("Incomplete GitHub SSO access")
+        raise BackupError("Incomplete GitHub SSO access")
 
 
 def retry_delay(headers, attempt):
@@ -69,13 +83,13 @@ def request(path, payload=None):
         except urllib.error.HTTPError as exc:
             exc.close()
             if exc.code not in (403, 429, 500, 502, 503, 504):
-                raise RuntimeError(f"GitHub HTTP {exc.code}") from None
+                raise BackupError(f"GitHub HTTP {exc.code}") from None
             retry_headers = exc.headers
         except (OSError, ValueError, http.client.IncompleteRead):
             pass
         if attempt < 4:
             time.sleep(retry_delay(retry_headers, attempt))
-    raise RuntimeError("GitHub request failed after retries")
+    raise BackupError("GitHub request failed after retries")
 
 
 def pages(path):
@@ -88,7 +102,7 @@ def pages(path):
         yield from items
         if 'rel="next"' not in headers.get("Link", ""):
             return
-    raise RuntimeError("Pagination limit exceeded")
+    raise BackupError("Pagination limit exceeded")
 
 
 def inventory():
@@ -147,6 +161,13 @@ def records(repo):
         yield "pulls", pull
 
 
+def publish(partial, final):
+    """Flush completed data before switching the name visible to volume snapshots."""
+    with partial.open("r+b") as stream:
+        os.fsync(stream.fileno())
+    partial.replace(final)
+
+
 def export(repo):
     """A failed request must leave the previous complete archive intact."""
     final = ROOT / f"{repo['id']}.jsonl.gz"
@@ -157,7 +178,7 @@ def export(repo):
             for kind, item in records(repo):
                 stream.write(json.dumps({"type": kind, "data": item}, separators=(",", ":")) + "\n")
                 count += 1
-        partial.replace(final)
+        publish(partial, final)
         return count
     finally:
         partial.unlink(missing_ok=True)
@@ -174,19 +195,17 @@ def main():
             count += export(repo)
         except Exception as error:  # pylint: disable=broad-exception-caught
             failures += 1
-            print(f"Export {index} failed ({type(error).__name__})", flush=True)
-            if failures >= 3:
-                raise RuntimeError("Repeated export failures") from None
+            print(f"Export {index} failed ({reason(error)})", flush=True)
         print(f"Processed {index}/{len(repos)} repositories, {count} records", flush=True)
     if failures:
-        raise RuntimeError("Incomplete export")
+        raise BackupError("Incomplete export")
     partial = ROOT / "inventory.partial"
     partial.write_text(json.dumps({k: v["full_name"] for k, v in repos.items()}), encoding="utf-8")
-    partial.replace(ROOT / "inventory.json")
+    publish(partial, ROOT / "inventory.json")
 
 
 if __name__ == "__main__":
     try:
         main()
     except Exception as error:  # pylint: disable=broad-exception-caught
-        sys.exit(f"Metadata backup failed ({type(error).__name__})")
+        sys.exit(f"Metadata backup failed ({reason(error)})")
