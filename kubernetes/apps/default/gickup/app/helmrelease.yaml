@@ -14,13 +14,13 @@ spec:
         tag: 5.4.0
   values:
     controllers:
-      # Registers GitHub repos/stars as Forgejo pull mirrors; Forgejo syncs on its own 24h timer.
+      # Leave half an hour before each NAS snapshot and an hour before the remote snapshot.
       gickup:
         type: cronjob
         cronjob:
           ttlSecondsAfterFinished: 86400
-          schedule: "0 2 * * *"
-          timeZone: "${TIMEZONE}"
+          schedule: "30 1-23/2 * * *"
+          timeZone: Etc/UTC
           concurrencyPolicy: Forbid
           successfulJobsHistory: 3
           failedJobsHistory: 3
@@ -34,7 +34,7 @@ spec:
           # Forgejo shows an access token once, so mint_token.py deletes and recreates it each run
           # (docs/docs/apps/forgejo.md).
           token:
-            image:
+            image: &python
               repository: docker.io/library/python
               tag: 3.15-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f
             command:
@@ -64,19 +64,34 @@ spec:
                 memory: 32Mi
               limits:
                 memory: 128Mi
-            securityContext:
+            securityContext: &securityContext
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
               capabilities:
                 drop:
                   - ALL
-        containers:
+          capture:
+            dependsOn: token
+            image: *python
+            command:
+              - "python3"
+              - "-B"
+              - "/scripts/verify.py"
+              - "capture"
+            resources: &checkResources
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+            securityContext: *securityContext
           app:
+            dependsOn: capture
             image:
               repository: docker.io/buddyspencer/gickup
               tag: 0.10.48@sha256:1126b58aa54f1815f95770e7f92da857377623cfb89593401cb15193014651cc
             args:
-              - /config/conf.yml
+              - /secrets/conf.yml
             env:
               TZ: ${TIMEZONE}
             resources:
@@ -85,12 +100,17 @@ spec:
                 memory: 64Mi
               limits:
                 memory: 256Mi
-            securityContext:
-              allowPrivilegeEscalation: false
-              readOnlyRootFilesystem: true
-              capabilities:
-                drop:
-                  - ALL
+            securityContext: *securityContext
+        containers:
+          verify:
+            image: *python
+            command:
+              - "python3"
+              - "-B"
+              - "/scripts/verify.py"
+              - "verify"
+            resources: *checkResources
+            securityContext: *securityContext
     defaultPodOptions:
       securityContext:
         runAsNonRoot: true
@@ -107,18 +127,32 @@ spec:
         globalMounts:
           - path: /config
             readOnly: true
+      scripts:
+        type: configMap
+        name: gickup-scripts
+        globalMounts:
+          - path: /scripts
+            readOnly: true
       secrets:
         type: secret
         name: gickup-secret
         defaultMode: 0400
-        globalMounts:
-          - path: /secrets
-            readOnly: true
-      # Hand-off from the token init container to the gickup container.
+        advancedMounts:
+          gickup:
+            capture: &github
+              - path: /secrets
+                readOnly: true
+            app: *github
       token:
         type: emptyDir
-        globalMounts:
-          - path: /token
+        advancedMounts:
+          gickup:
+            token:
+              - path: /token
+            app: &forgejo
+              - path: /token
+                readOnly: true
+            verify: *forgejo
       tmp:
         type: emptyDir
         globalMounts:

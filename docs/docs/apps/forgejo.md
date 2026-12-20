@@ -1,92 +1,107 @@
 # Forgejo
 
-GitHub backup target in the `default` namespace. Forgejo (`forgejo.${SECRET_DOMAIN}`,
-internal only) holds pull mirrors of every repository worth keeping a copy of; a nightly
-`gickup` CronJob keeps the list of mirrors in step with GitHub. Nothing is pushed to
-Forgejo directly and nothing clones from it: it is a backup, not a second forge.
+Forgejo (`forgejo.${SECRET_DOMAIN}`, internal only) stores private pull mirrors of GitHub
+repositories. The `gickup` and `githubmetadata` CronJobs run independently in `default`.
+All schedules below use UTC.
 
 ## What is mirrored
 
-- Everything the account can reach, private ones included: its own repositories, the
-  organisations it belongs to (`codelooks-com` among them), and repositories other people
-  share with it as a collaborator.
-- Every starred repository (a few hundred, around 45 GB of Git data).
-- The wiki of each of the above, where one exists.
+- All repositories owned by the account, including forks with unmerged work.
+- Other accessible repositories, including private organisation and collaborator projects,
+  except forks and the organisation explicitly excluded from personal backups.
+- Public stars with the same exclusions and the owner-name exception in `gickup/app/externalsecret.yaml`.
+- Git branches, tags and wikis that Forgejo picked up during migration.
 
-Forks are skipped. Each upstream owner becomes a private Forgejo organisation, so the
-layout matches GitHub (`owner/repo`) and two starred repositories with the same name
-cannot collide.
+Each upstream owner has a private Forgejo organisation. The same repository name under two
+different owners therefore maps to two separate mirrors. Forgejo rejects reserved organisation
+names. An eligible project under such an owner will fail verification until the conflict is
+resolved. The starred projects add tens of GB to each backup target.
 
-## What is deliberately not mirrored
+The `gickup` vault item holds the excluded organisation's login for Gickup and its numeric ID
+for discovery and metadata export. Keep these fields paired if the organisation changes its
+login. GitHub can return a partial inventory when SSO blocks an organisation. The jobs only
+accept this response when the excluded ID is the sole omission reported by GitHub.
 
-- **Issues, pull requests, releases and other metadata.** gickup can only dump issues to a
-  local directory, and the decision was that Git data plus wiki is the backup.
-- **Gists and LFS objects.**
+## Git sync and verification
 
-To narrow the private pass to particular owners, add an `includeorgs` list of GitHub
-logins to the first source entry in `configmap.yaml`. It filters starred repositories
-too, which is why the stars are a separate entry.
+At half past every odd hour, Gickup registers new mirrors and asks Forgejo to refresh existing
+ones. The 23:30 run precedes both the midnight NAS snapshot and the 00:30 R2 snapshot. Forgejo's
+own 24-hour timer remains a fallback. Times are start times and a slow clone can miss a snapshot.
 
-## How it works
+1. The `token` init container replaces the previous Gickup API token using the administrator
+   credentials from `forgejo-secret`. The token lives in an emptyDir. Its scopes are
+   `read:misc,read:user,write:organization,write:repository`.
+2. `capture` uses the credential in `gickup-secret` to resolve the excluded owner ID on GitHub.
+   If the login cannot be confirmed in both exclusion lists, the sync stops. Once confirmed,
+   a discovery failure allows the sync to run and fails the final check. Discovery has three
+   minutes to record default-branch commit IDs.
+3. `app` runs Gickup. The two authenticated passes separate owned repositories from other
+   accessible repositories. The star pass uses GitHub anonymously to avoid storing a credential
+   on public star mirrors.
+4. `verify` checks that each target is a private mirror and that Forgejo can return each sampled
+   commit. It retries while fetches finish, with a 20-minute deadline. Empty sources have no
+   commit to check.
+   `GickupBackupStale` warns after four hours without a successful Job plus a 15-minute grace period.
 
-1. **Forgejo** runs from the forgejo-helm chart with SQLite on a VolSync-backed
-   `ceph-block` PVC. It is hardened for its role: `DISABLE_SSH` (nothing clones over
-   SSH and the service is ClusterIP-only), `DISABLE_REGISTRATION`, and
-   `REQUIRE_SIGNIN_VIEW`. `[git.timeout] MIGRATE` is raised to an hour because the
-   largest starred repository is around 4 GB and the 600 s default cannot clone it.
-2. **gickup** (`docker.io/buddyspencer/gickup`) runs as an app-template CronJob at 02:00.
-   It lists GitHub twice: once with the classic PAT from the `gickup` 1Password item for
-   the private set, once unauthenticated for the starred set so that Forgejo stores no
-   credential on the public mirrors. For each repository it asks Forgejo to create a pull
-   mirror (the synchronous `/repos/migrate` endpoint) or, if one exists, to sync it.
-   Forgejo then fetches on its own 24 h timer, so a gickup run is API calls only.
-3. **The Forgejo token is minted per run.** Forgejo shows an access token exactly once,
-   and only the basic-auth token endpoints can create one, so nothing durable holds it.
-   The `token` init container runs `mint_token.py` from the ConfigMap with the admin
-   credentials already in `forgejo-secret`: delete any token named `gickup`, create a
-   fresh one scoped to `read:misc,read:user,write:organization,write:repository`, write
-   it to an emptyDir the gickup container reads through `token_file`. The `read:misc`
-   scope covers the `/version` probe the Gitea SDK makes on connect, which
-   `REQUIRE_SIGNIN_VIEW` would otherwise reject.
-4. **Alerting** follows the repository's absence-of-success pattern:
-   `GickupBackupStale` fires when the CronJob has not succeeded for about 26 h.
+This checks commit availability. Branch pointers, every tag, wiki contents and repositories no
+longer visible to the source credential still need a separate audit. A rename can leave the old
+mirror behind. Before syncing a reused path, preserve any unique refs from the previous project.
+
+## GitHub metadata
+
+At 20:15, `githubmetadata` exports the owned and shared set, including personal forks. It skips
+star-only projects. The output lives on the separate `gickup` claim, backed up through
+[VolSync](../operations/backups.md) to the NAS and R2. A Forgejo outage does not block the export.
+
+Each numeric GitHub repository ID has a gzip-compressed JSON Lines file. Every line has a `type`
+and a `data` object. The export includes repository settings visible to the token, issues and
+PR conversations, PR details and reviews, inline review comments and release metadata. The REST
+issues feed also contains PRs. Use the repository ID and issue or PR number to join records.
+Release records describe assets. The backup excludes binary downloads, Git LFS objects, gists,
+Actions artifacts, Discussions, Projects, issue timelines and standalone label and milestone
+definitions.
+
+Files are replaced individually only after complete pagination. A failure leaves the previous
+file for that project in place. The exporter attempts later projects before failing the Job. The ID-to-name map in `inventory.json` is
+updated only after the entire run succeeds. A removed project can still have a file on disk.
+Treat the map and the archives as private. `GitHubMetadataBackupStale` warns after 26 hours
+without a successful export.
+
+To inspect a restored claim offline, look up the numeric ID in the inventory. Validate the
+archive and count records by type without printing the contents.
+
+```bash
+gzip -t "$id.jsonl.gz"
+gzip -dc "$id.jsonl.gz" | jq -r '.type' | sort | uniq -c
+```
 
 ## Runbook
 
-Trigger a run outside the schedule and follow it:
+Wait for any scheduled run to finish before starting a manual one. A second Gickup run rotates
+the first one's token. Overlapping metadata exports share output paths.
 
 ```bash
 kubectl -n default create job --from=cronjob/gickup gickup-manual
-kubectl -n default logs -f job/gickup-manual -c token
-kubectl -n default logs -f job/gickup-manual -c app
+kubectl -n default wait --for=condition=complete job/gickup-manual --timeout=30m
+kubectl -n default logs job/gickup-manual -c verify
+kubectl -n default create job --from=cronjob/githubmetadata githubmetadata-manual
+kubectl -n default logs -f job/githubmetadata-manual -c app
 ```
 
-Confirm repositories landed (admin credentials from the `forgejo` 1Password item):
+If discovery reports a missing repository or unresolved default branch, compare the numbered
+batch of 25 GitHub IDs with the accessible repositories and eligible stars in a private session.
+Check for a deleted star or a repository with no valid default branch. Never publish this list.
 
-```bash
-kubectl -n default port-forward svc/forgejo-http 3000:3000
-curl -su "$USER:$PASS" 'http://localhost:3000/api/v1/repos/search?limit=1' | jq .total_count
-```
+During startup, inspect the `capture` and `app` init containers. The `app` log contains private
+repository names. A failed migration can fail the whole run. Anonymous star requests share
+the egress address's GitHub API budget. The initial import can take hours and has a six-hour
+deadline. A timeout on the 30-minute wait above leaves the Job running.
 
-## Gotchas
+Forgejo runs Git during migration. The original 256Mi limit led to out-of-memory restarts during
+clones, so the limit is 2Gi. Large clones can also exceed the default ten-minute migration
+timeout, which is set to one hour here.
 
-- **One failed repository fails the whole run.** gickup logs each migrate error, deletes
-  the half-created repository, carries on, and exits non-zero at the end, so the Job
-  fails, retries once (`backoffLimit: 1`, every existing mirror just gets a sync request)
-  and the stale alert fires if the night ends without a success. Read the `app` container
-  log for the `ERR` lines; the usual cause is upstream, not Forgejo.
-- **Forgejo needs memory for the clones, not the web process.** Migrations run `git`
-  inside the Forgejo container, and the first pass OOM-killed it at the original 256Mi on
-  a small repository, which turned into hundreds of connection-refused errors in gickup's
-  log. The limit is 2Gi for that reason; the steady state is about 110Mi.
-- **The first run is long.** Forgejo's migrate endpoint clones inline, so registering
-  several hundred repositories takes hours; `activeDeadlineSeconds` allows six. Later runs
-  are minutes, because existing mirrors only receive a sync request.
-- **Organisation names come from GitHub owner logins.** An owner whose login matches a
-  Forgejo reserved name cannot be created and that repository is skipped every run.
-- **Unauthenticated GitHub calls share the cluster's egress address.** The starred entry
-  uses about ten requests against a limit of sixty per hour; another workload burning
-  that limit at 02:00 fails the starred pass for the night.
-- **Mirrors of public repositories now flow into both VolSync targets.** The Forgejo PVC
-  is backed up to NFS and to R2 like every other app; the starred set adds tens of GB to
-  each. Trim the star list, or exclude names in `conf.yml`, if that matters.
+Forgejo runs SQLite on the `forgejo` claim. Its size exceeds the regular
+[restore test](restoretest.md) limit. Run that test with `ONLY=default/forgejo` to exercise
+both restore paths, read all files and check the restored database. Use
+`ONLY=default/gickup` to check the independent metadata claim.

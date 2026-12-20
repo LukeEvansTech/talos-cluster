@@ -38,9 +38,9 @@ replacing, VolSync for those apps.
 
 ## Restore testing
 
-A weekly CronJob restores a quarter of the apps from both repositories through the real restore
-path and checks the data (every byte read, every SQLite database `quick_check`ed), so each app is
-proven restorable about monthly. A mover reporting `Successful` is not that proof. See
+A weekly CronJob restores a quarter of eligible apps from both repositories through the real
+restore path. It reads every regular file and runs SQLite `quick_check`. Claims over 50 GiB,
+including Forgejo, need a targeted run. A mover reporting `Successful` is not that proof. See
 [Restore test](../apps/restoretest.md). After any restore by hand, run the same SQLite check before
 trusting the app: on 2026-11-08 sizes, usage and HTTP 200s all looked right on damaged databases.
 

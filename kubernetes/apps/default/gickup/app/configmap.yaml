@@ -8,53 +8,6 @@ metadata:
   annotations:
     checkov.io/skip1: CKV_K8S_21=Application intentionally deployed in default namespace
 data:
-  # gickup runs once per Job (no cron key) and exits; the CronJob is the timer.
-  # Forgejo does the fetching: each repository is registered as a pull mirror
-  # (MigrateRepo with mirror=true) and Forgejo refreshes it every
-  # mirrorinterval, so a run here is API calls only, no clones.
-  conf.yml: |
-    source:
-      github:
-        # Everything the account can reach, private ones included: its own
-        # repositories, the organisations it belongs to, and repositories
-        # other people share with it as a collaborator. To narrow this again,
-        # add an includeorgs list of owner logins; it filters starred
-        # repositories too, which is why stars are the separate entry below.
-        - token_file: /secrets/GITHUB_TOKEN
-          user: LukeEvansTech
-          wiki: true
-          filter:
-            excludeforks: true
-        # Starred repositories. Public by definition, so no token: Forgejo then
-        # stores no credential on these mirrors, and the ~10 API calls a run
-        # sit well inside the unauthenticated limit. excludeorgs drops the
-        # account's own public repositories, which the entry above covers.
-        - user: LukeEvansTech
-          starred: true
-          excludeorgs:
-            - LukeEvansTech
-          # Forgejo rejects an org name that ends in a hyphen, and gickup
-          # fails the whole run on any repository it cannot register, so
-          # stars whose GitHub owner login has that shape are skipped by name.
-          exclude:
-            - deluge-unrar # owner Dutchy-
-          wiki: true
-          filter:
-            excludeforks: true
-    destination:
-      gitea:
-        - token_file: /token/forgejo
-          url: http://forgejo-http:3000
-          # One private org per upstream owner (LukeEvansTech, codelooks-com,
-          # and one per starred repository's owner), mirroring GitHub's own
-          # layout so two starred repositories with the same name cannot
-          # collide.
-          createorg: true
-          mirror:
-            mirrorinterval: 24h0m0s
-          visibility:
-            repositories: private
-            organizations: private
   mint_token.py: |-
     #!/usr/bin/env python3
     """Mint the Forgejo access token gickup uses for this run.
