@@ -23,7 +23,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/acreage
-              tag: 0.8.0@sha256:39e113b38324ad5bdd6f26a7335ab82c5649e5ef64a9f058e9ebbe982e2ba4af
+              tag: 0.9.0@sha256:9c3db4b5986f530854a2741f040a9d0064a8b5baf860417e513aaefdc7c3d91f
             env:
               TZ: ${TIMEZONE}
               APNS_TOPIC: com.codelooks.acreage
@@ -36,7 +36,10 @@ spec:
             envFrom:
               - secretRef:
                   name: acreage-secret
-              # Keep listing collection available if the model key is missing.
+              # The public feeds can run without either optional service.
+              - secretRef:
+                  name: acreage-portals
+                  optional: true
               - secretRef:
                   name: acreage-stations
                   optional: true
