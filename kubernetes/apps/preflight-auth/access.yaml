@@ -1,0 +1,26 @@
+---
+# Keep the external client's credential outside the namespace where it can create Jobs.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: submitter
+  namespace: preflight-auth
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: submitter-token
+  namespace: preflight-auth
+  annotations:
+    kubernetes.io/service-account.name: submitter
+type: kubernetes.io/service-account-token
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: no-workloads
+  namespace: preflight-auth
+spec:
+  hard:
+    pods: "0"
