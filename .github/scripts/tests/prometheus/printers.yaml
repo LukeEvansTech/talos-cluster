@@ -1,0 +1,66 @@
+---
+rule_files:
+  - kubernetes/apps/observability/snmp-exporter/app/prometheusrule.yaml
+evaluation_interval: 1m
+tests:
+  # The error changes during the hold. Only the matching printer and device index can explain the fault.
+  - interval: 1m
+    input_series:
+      - series: 'hrDeviceStatus{job="snmp-exporter",device_class="printer",instance="a",target="printer-a",hrDeviceIndex="1",hrDeviceDescr="Example Laser series"}'
+        values: "3x16"
+      - series: 'hrPrinterDetectedErrorState{job="snmp-exporter",instance="a",hrDeviceIndex="1",hrPrinterDetectedErrorState="0x20"}'
+        values: "_x10 1x6"
+      - series: 'hrPrinterDetectedErrorState{job="snmp-exporter",instance="a",hrDeviceIndex="2",hrPrinterDetectedErrorState="0x04"}'
+        values: "1x16"
+      - series: 'hrDeviceStatus{job="snmp-exporter",device_class="printer",instance="b",target="printer-b",hrDeviceIndex="1"}'
+        values: "5x16"
+    alert_rule_test:
+      - eval_time: 14m
+        alertname: PrinterFault
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: PrinterFault
+        exp_alerts:
+          - exp_labels:
+              job: snmp-exporter
+              device_class: printer
+              instance: a
+              target: printer-a
+              hrDeviceIndex: "1"
+              hrDeviceDescr: Example Laser series
+              severity: warning
+            exp_annotations:
+              title: Example Laser
+              summary: Warning (low toner) on printer-a.
+          - exp_labels:
+              job: snmp-exporter
+              device_class: printer
+              instance: b
+              target: printer-b
+              hrDeviceIndex: "1"
+              severity: warning
+            exp_annotations:
+              title: printer-b
+              summary: Down on printer-b.
+  - interval: 1m
+    input_series:
+      - series: 'prtMarkerSuppliesLevel{job="snmp-exporter",device_class="printer",instance="a",target="printer-a",hrDeviceIndex="1",hrDeviceDescr="Example Laser",prtMarkerSuppliesDescription="Drum"}'
+        values: "5x60"
+      - series: 'prtMarkerSuppliesMaxCapacity{job="snmp-exporter",device_class="printer",instance="a",target="printer-a",hrDeviceIndex="1",hrDeviceDescr="Example Laser",prtMarkerSuppliesDescription="Drum"}'
+        values: "100x60"
+    alert_rule_test:
+      - eval_time: 1h
+        alertname: PrinterSupplyLow
+        exp_alerts:
+          - exp_labels:
+              job: snmp-exporter
+              device_class: printer
+              instance: a
+              target: printer-a
+              hrDeviceIndex: "1"
+              hrDeviceDescr: Example Laser
+              prtMarkerSuppliesDescription: Drum
+              severity: warning
+            exp_annotations:
+              title: Example Laser
+              summary: Drum has 5% remaining on printer-a.
