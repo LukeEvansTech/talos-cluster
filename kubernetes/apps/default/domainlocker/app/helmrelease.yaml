@@ -22,7 +22,7 @@ spec:
           app:
             image:
               repository: lissy93/domain-locker
-              tag: 0.3.12@sha256:b27c0af007ff4859b6d3dee643351626fc4eebaa86b403bd3c449d90860ffb39
+              tag: 0.3.13@sha256:270d1fceaf762ec4d2c655edd4fc7dbd8b3131d7a96d15582ed52e260d1d1b9b
             env:
               TZ: ${TIMEZONE}
               DL_ENV_TYPE: selfHosted
