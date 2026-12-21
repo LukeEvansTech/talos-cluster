@@ -12,6 +12,11 @@ spec:
       url: oci://ghcr.io/bjw-s-labs/helm/app-template
       ref:
         tag: 5.4.0
+  # The first tile build keeps the pod unready for an hour or more; waiting would roll back.
+  install:
+    disableWait: true
+  upgrade:
+    disableWait: true
   values:
     controllers:
       valhalla:
@@ -27,6 +32,8 @@ spec:
               # Road routing for Great Britain only (acreage drive times). The extract is
               # downloaded and built into tiles on the first start, then reused from the PVC.
               tile_urls: https://download.geofabrik.de/europe/great-britain-latest.osm.pbf
+              # Reuse tiles only when the extract's recorded hash shows the build finished.
+              use_tiles_ignore_pbf: "False"
               # The tile build holds one worker's graph per thread in memory.
               server_threads: "4"
             probes:
