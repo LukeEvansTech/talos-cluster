@@ -1,0 +1,21 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+# Programs can record grading submissions. Only the signed-in user and phone can decide a bid.
+patches:
+  - target:
+      kind: SecurityPolicy
+      name: .*-pocket-id
+    patch: |-
+      - op: test
+        path: /spec/authorization/rules/0/name
+        value: agents-read-only
+      - op: replace
+        path: /spec/authorization/rules/0/name
+        value: agents-no-bid-decisions
+      - op: add
+        path: /spec/authorization/rules/0/operation/path
+        value:
+          type: RegularExpression
+          value: "^/(api/v1/)?snipes(/.*)?$"
