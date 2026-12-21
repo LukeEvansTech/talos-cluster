@@ -1,0 +1,113 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: valhalla
+spec:
+  interval: 1h
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
+  # The first tile build keeps the pod unready for an hour or more; waiting would roll back.
+  install:
+    disableWait: true
+  upgrade:
+    disableWait: true
+  values:
+    controllers:
+      valhalla:
+        # Recreate avoids a multi-attach deadlock on this RWO ceph-block PVC.
+        strategy: Recreate
+        containers:
+          app:
+            image:
+              repository: ghcr.io/valhalla/valhalla-scripted
+              tag: 3.9.3@sha256:d438516425e785442562852d2f38d048478b6895bb15850491b81332f85bc4be
+            env:
+              TZ: ${TIMEZONE}
+              # Road routing for Great Britain only (acreage drive times). The extract is
+              # downloaded and built into tiles on the first start, then reused from the PVC.
+              tile_urls: https://download.geofabrik.de/europe/great-britain-latest.osm.pbf
+              # Reuse tiles only when the extract's recorded hash shows the build finished.
+              use_tiles_ignore_pbf: "False"
+              # An interrupted archive would be reused as it stands; serve the tile folder.
+              build_tar: "False"
+              # The tile build holds one worker's graph per thread in memory.
+              server_threads: "4"
+            probes:
+              # ~4h (480 * 30s) for the download and tile build on an empty PVC.
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /status
+                    port: &port 8002
+                  periodSeconds: 30
+                  failureThreshold: 480
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /status
+                    port: *port
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /status
+                    port: *port
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+            resources:
+              requests:
+                cpu: 50m
+                memory: 1Gi
+              limits:
+                memory: 12Gi
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+    service:
+      app:
+        # No route: only acreage calls it, over the cluster Service. No uptime check either,
+        # since the first tile build would page for an hour or more.
+        controller: valhalla
+        ports:
+          http:
+            port: *port
+    persistence:
+      # The extract and built tiles. Not backed up: both rebuild from the download.
+      data:
+        type: persistentVolumeClaim
+        storageClass: ceph-block
+        accessMode: ReadWriteOnce
+        size: 20Gi
+        globalMounts:
+          - path: /custom_files
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
