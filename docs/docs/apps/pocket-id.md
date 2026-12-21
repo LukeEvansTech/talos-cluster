@@ -91,8 +91,8 @@ client with no callback, named `agent-<who>`; it swaps the client's secret for a
 request from it that changes state. The component lists the accepted program clients.
 
 An app that a program should also write to adds the `pocket-id-agent-writes` component after
-`pocket-id-phone`; it removes that refusal for that app alone. Sleeper has it, so an agent can
-record grading submissions.
+`pocket-id-phone` to remove that refusal for the whole app. Sleeper instead limits the refusal
+to bid decisions on `/snipes` and `/api/v1/snipes`. A program can still record grading submissions.
 
 ## One login per app
 
