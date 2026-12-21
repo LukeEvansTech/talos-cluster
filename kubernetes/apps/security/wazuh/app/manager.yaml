@@ -47,7 +47,7 @@ spec:
                 path: authd.pass
       containers:
         - name: wazuh-manager
-          image: docker.io/wazuh/wazuh-manager:4.14.11@sha256:5294323d7623bc9e20a80f89332a9c8553e21e99fb31a69a91377fa2dec013d2
+          image: docker.io/wazuh/wazuh-manager:4.14.12@sha256:f7886406c49da4aa4fe3636f3e9e2d564c8b97c45e72c28d6c73f011114a2290
           # Sized for full-fidelity syslog ingest (~14M events/day), not upstream's demo
           # 400m/512Mi, the documented cause of OOMKills running this many daemons at once.
           resources:
