@@ -23,7 +23,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/acreage
-              tag: 0.23.0@sha256:8e6133bb036ed825734c8b77efba3ef2b90df5b6cae595a7f3e3c254373825d0
+              tag: 0.24.0@sha256:dc71d4851a27452e412b243440a8ad10d24249c8523d1cc202dd0fbe52a6f2dd
             env:
               TZ: ${TIMEZONE}
               APNS_TOPIC: com.codelooks.acreage
@@ -31,6 +31,8 @@ spec:
               ACREAGE_PUBLIC_URL: https://acreage.${SECRET_DOMAIN}
               ACREAGE_SCHEDULE: "0 7 * * *"
               ACREAGE_TZ: Europe/London
+              ACREAGE_SMTP_HOST: smtp.${SECRET_DOMAIN}
+              ACREAGE_MAIL_FROM: acreage@${SECRET_DOMAIN}
               ACREAGE_LLM_MODEL: claude-opus
               ACREAGE_VERIFY_MODEL: claude-opus
             envFrom:
@@ -129,6 +131,9 @@ spec:
               - path:
                   type: PathPrefix
                   value: /oauth2
+              - path:
+                  type: Exact
+                  value: /open
               - path:
                   type: PathPrefix
                   value: /api
