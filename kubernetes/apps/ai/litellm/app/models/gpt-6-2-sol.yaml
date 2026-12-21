@@ -1,0 +1,27 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/litellm.home-operations.com/litellmmodel_v1alpha1.json
+apiVersion: litellm.home-operations.com/v1alpha1
+kind: LiteLLMModel
+metadata:
+  name: gpt-6-2-sol
+  namespace: ai
+spec:
+  modelName: gpt-6.2-sol
+  proxyRef: litellm
+  params:
+    model: openai/gpt-6.2-sol
+    apiBase: https://api.openai.com/v1
+    apiKey: os.environ/OPENAI_PROJECT_KEY
+    additional:
+      # A provider-wide limit would also block local OpenAI-compatible deployments.
+      max_budget: 165
+      budget_duration: 31d
+  info:
+    mode: chat
+    maxInputTokens: 922000
+    maxOutputTokens: 128000
+    supportsFunctionCalling: true
+    supportsVision: true
+    extra:
+      id: gpt-6-2-sol
+      supports_reasoning: true

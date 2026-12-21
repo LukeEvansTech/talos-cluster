@@ -168,6 +168,12 @@ LiteLLM `model_name` groups make the serving tier transparent to clients:
   The judges delete on the verdict, so callers must receive an error if the budget runs
   out, the key expires or a request fails. Its per-token prices are pinned in
   `models/claude-opus.yaml`, so its spend always counts against the budget.
+- **`gpt-6.2-sol`** goes directly to OpenAI with `OPENAI_PROJECT_KEY` from the `litellm` item.
+  Callers must request it explicitly. Keep it out of both fallback lists. Its deployment
+  budget starts at first spend. It uses the proxy's price map for cached and long-context
+  rates. When changing the proxy image, verify the map still covers this model and that a
+  test request records a nonzero cost. Check the organisation's credit balance and paid
+  billing settings separately because the two windows can differ.
 - **`self-hosted-uncensored`**: the same `llama-nvidia` backend under a second name. Kept as
   its own group because its fallback semantics differ: no cloud fallback by design (a cloud
   model would reintroduce refusals), and existing clients keep working unchanged.
@@ -214,6 +220,7 @@ Scope does not stop router fallbacks, so a `self-hosted`-only key can still reac
 | `repowiki`      | repowiki generation (kept local on cost)               | `self-hosted`                                 |
 | `toolhive-vmcp` | ToolHive vMCP gateway embedding                        | `all-minilm`, `qwen3-embedding`               |
 | `claudecode`    | workstation Claude Code, talos MCP team                | `self-hosted-uncensored`                      |
+| `gpt`           | manual API requests with `LITELLM_GPT_API_KEY`         | `gpt-6.2-sol` only, 165 USD per 31 days       |
 | `subtitles`     | operator-run Whisper subtitle translation, 150 USD cap | `claude`                                      |
 
 `.github/scripts/check_virtualkey_docs.py` fails when a `LiteLLMVirtualKey` has no row in this
