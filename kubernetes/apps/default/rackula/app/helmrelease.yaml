@@ -28,7 +28,7 @@ spec:
           app:
             image:
               repository: ghcr.io/rackulalives/rackula
-              tag: 26.11.1@sha256:93b6b713c348310a1c167771718fc69e0ef3d44a373a581f0d18d27a9c086b8f
+              tag: 26.12.2@sha256:5e5ea8a88831008494666352cb633981b3a9d40d7e17995c9211085631d8c90c
             env:
               TZ: ${TIMEZONE}
             resources:
