@@ -22,7 +22,7 @@ spec:
           app:
             image:
               repository: ghcr.io/opentodoapp/opentodo
-              tag: 1.24.0@sha256:de75699ad135ac8017fec46208a652283635b33abd1d15f3daf756a0d7e73265
+              tag: 1.25.2@sha256:b8d5ffae627264ea9026a5b36f270a077a8961bc1f2463847653e6533a7156aa
             env:
               OPENTODO_BASE_URL: "https://{{ .Release.Name }}.${SECRET_DOMAIN}"
             envFrom:
