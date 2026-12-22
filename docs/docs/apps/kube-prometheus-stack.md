@@ -71,3 +71,10 @@ Each host has two Gatus checks: the route's own, which expects the redirect to P
 The `CephHealthWarning` inhibit rule excludes both catch-all alert names from its own source match
 rather than relying on Alertmanager's built-in two-sided matching, so source and target stay
 disjoint by construction instead of depending on the matcher's default behaviour.
+
+## Alerts on the phone
+
+[Klaxon](https://github.com/LukeEvansTech/klaxon) (`custom/klaxon`) shows what Alertmanager holds now
+and makes and ends silences through its API. It reads the Service, admitted by
+`allow-klaxon-to-alertmanager`; the shared scrape policy already lets this namespace reach Klaxon.
+Alertmanager still decides what is sent.
