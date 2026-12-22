@@ -129,11 +129,13 @@ A person signs in once per app. Which sign-in that is depends on the app:
   the account's email address with the one from Pocket ID at every sign-in. Both keep their
   password form; turning it off is a separate change to make once the owner has signed in with
   Pocket ID. RomM's API tokens are unaffected.
-  Miniflux also creates no account. Link the existing one from its Settings page while signed in, or
-  set `openid_connect_id` (the Pocket ID user's ID) on its row in the `users` table.
-  Actual had no password set, so Pocket ID is its only login. The first person to sign in becomes
+  Miniflux also creates no account. Link the existing one from Settings > Authentication while signed
+  in, or set `openid_connect_id` (the Pocket ID user's ID) on its row in the `users` table.
+  Actual had no password set, so Pocket ID is its only login. If its very first start cannot reach
+  Pocket ID, anyone can still set a password: check that `/account/needs-bootstrap` answers
+  `"bootstrapped":true`, and restart the pod if not. The first person to sign in becomes
   the owner, and it refuses anyone else until the owner adds them.
-  Audiobookshelf reads no sign-in setting from the environment. The client, its secret and the
+  Audiobookshelf reads no OpenID setting from the environment. The client, its secret and the
   endpoints are in the `server-settings` row of its own database, so a new client secret has to be
   entered in the app. The account is linked by `authOpenIDSub` in the user's `extraData`. The phone
   app signs in through the second callback, `/auth/openid/mobile-redirect`.
