@@ -41,8 +41,23 @@ spec:
       retentionPeriod: 28d
       serviceMonitor:
         enabled: true
+      service:
+        annotations:
+          gatus.home-operations.com/enabled: "true"
+          gatus.home-operations.com/endpoint: |-
+            name: victorialogs-service
+            group: internal
+            url: http://victoria-logs-server.observability.svc.cluster.local:9428/health
+            conditions: ["[STATUS] == 200"]
       route:
         enabled: true
+        annotations:
+          # Not `/`, which redirects even with no sign-in.
+          gatus.home-operations.com/endpoint: |-
+            path: /health
+            client:
+              ignore-redirect: true
+            conditions: ["[STATUS] == 302"]
         hostnames:
           - victorialogs.${SECRET_DOMAIN}
         parentRefs:

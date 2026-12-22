@@ -95,6 +95,10 @@ client with no callback, named `agent-<who>`; it swaps the client's secret for a
 request from it that changes state. The component lists the accepted program clients.
 `agent-bellhop`, which gathers every app's alerts, may read `/api/v1/notifications` and nothing else.
 
+VictoriaLogs, Prometheus and Alertmanager accept one program client of their own, `agent-monitoring`,
+which no other app accepts. It reads those three and nothing else, so a scheduled run that only
+checks on the cluster holds no key to the apps.
+
 An app that a program should also write to adds the `pocket-id-agent-writes` component after
 `pocket-id-phone` to remove that refusal for the whole app (`agent-bellhop` stays held to its one address). Sleeper instead limits the refusal
 to bid decisions on `/snipes` and `/api/v1/snipes`. A program can still record grading submissions.

@@ -37,6 +37,22 @@ device retired on purpose needs no rule change, but a resolved alert does not pr
   2026-11-24, grouped by hostname because older lines have no `remote_ip`, a 3-hour window fired on
   both switches throughout; 24 hours fired only for the one real outage.
 
+## Sign-in
+
+The host is behind a Pocket ID sign-in at the gateway (`app/securitypolicy.yaml`,
+[how that works](pocket-id.md)). Three kinds of caller pass it:
+
+- **A person** signs in with a passkey (tier `infra`).
+- **A program that reads** sends a token for the Pocket ID client `agent-monitoring`, which may only
+  `GET` or `POST` under `/select/`. The scheduled loops outside the cluster do this.
+- **A program that writes** needs nothing. `app/httproute.yaml` keeps `/insert/elasticsearch` and
+  `/insert/jsonline` on a route of their own with no policy, because Vector and Home Assistant
+  cannot sign in. Anything that can reach the internal gateway can therefore still add log lines, but not read them.
+  A sender that uses another write path needs that path added there.
+
+Pods that the namespace's network policy admits talk to the Service directly and skip the sign-in, and so does
+the tailnet Service below.
+
 ## Tailnet access for the seedbox collector
 
 `extraObjects` adds a second Service (`victoria-logs-tailnet`) alongside the chart's own server

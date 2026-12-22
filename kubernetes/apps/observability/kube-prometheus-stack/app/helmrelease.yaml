@@ -36,9 +36,22 @@ spec:
     alertmanager:
       ingress:
         enabled: false
+      service:
+        annotations:
+          gatus.home-operations.com/enabled: "true"
+          gatus.home-operations.com/endpoint: |-
+            name: alertmanager-service
+            group: internal
+            url: http://kube-prometheus-stack-alertmanager.observability.svc.cluster.local:9093/-/healthy
+            conditions: ["[STATUS] == 200"]
       route:
         main:
           enabled: true
+          annotations:
+            gatus.home-operations.com/endpoint: |-
+              client:
+                ignore-redirect: true
+              conditions: ["[STATUS] == 302"]
           hostnames:
             - alertmanager.${SECRET_DOMAIN}
           parentRefs:
@@ -80,10 +93,24 @@ spec:
     prometheus:
       ingress:
         enabled: false
+      service:
+        annotations:
+          gatus.home-operations.com/enabled: "true"
+          gatus.home-operations.com/endpoint: |-
+            name: prometheus-service
+            group: internal
+            url: http://kube-prometheus-stack-prometheus.observability.svc.cluster.local:9090/-/healthy
+            conditions: ["[STATUS] == 200"]
       route:
         main:
           enabled: true
           annotations:
+            # Not `/`, which redirects even with no sign-in.
+            gatus.home-operations.com/endpoint: |-
+              path: /-/healthy
+              client:
+                ignore-redirect: true
+              conditions: ["[STATUS] == 302"]
             gethomepage.dev/enabled: "true"
             gethomepage.dev/icon: /icons/dracula/prometheus.svg
             gethomepage.dev/name: Prometheus

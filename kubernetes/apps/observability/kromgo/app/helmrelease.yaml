@@ -95,7 +95,7 @@ spec:
 
         - title: Alertmanager
           id: gatus_alertmanager
-          query: max(gatus_results_endpoint_success{key="internal_kube-prometheus-stack-alertmanager"})
+          query: max(gatus_results_endpoint_success{key="internal_alertmanager-service"})
           valueExpr: 'result == 1.0 ? "up" : "down"'
           colorExpr: 'result == 1.0 ? "brightgreen" : "red"'
           icon: si:prometheus

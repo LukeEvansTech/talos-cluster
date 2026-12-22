@@ -54,6 +54,18 @@ five places, so the drive-temperature alert and four dashboard panels depend on 
 arriving under this exact job name. A duplicate `truenas-smartctl` ScrapeConfig was removed on
 2026-08-09; this ScrapeConfig is the copy that was always feeding them.
 
+## Sign-in
+
+Prometheus and Alertmanager have no login of their own, so both hosts are behind a Pocket ID
+sign-in at the gateway (`app/securitypolicy.yaml`, [how that works](pocket-id.md)), tier `infra`.
+The scheduled loops outside the cluster read them with a token for the Pocket ID client
+`agent-monitoring`, which may only `GET` under `/api/v1/` and `/api/v2/`: it cannot add a silence or
+write a metric. Pods use the Services, which have no sign-in. From an admin machine, ask through the
+API server instead (`kubectl get --raw`, or `amtool` in the Alertmanager pod to add a silence).
+
+Each host has two Gatus checks: the route's own, which expects the redirect to Pocket ID, and
+`prometheus-service` or `alertmanager-service`, which asks the app if it is healthy.
+
 ## Alertmanager routing
 
 The `CephHealthWarning` inhibit rule excludes both catch-all alert names from its own source match
