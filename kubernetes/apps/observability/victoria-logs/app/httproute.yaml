@@ -1,0 +1,33 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.networking.k8s.io/httproute_v1.json
+# Log senders cannot sign in, so the write paths they use stay outside the SecurityPolicy.
+# Nothing under them reads a log back.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: victoria-logs-insert
+  annotations:
+    # The bare path answers 200, so this fails if the sign-in ever covers the senders.
+    gatus.home-operations.com/endpoint: |-
+      url: https://victorialogs.${SECRET_DOMAIN}/insert/elasticsearch/
+      client:
+        ignore-redirect: true
+      conditions: ["[STATUS] == 200"]
+spec:
+  hostnames:
+    - victorialogs.${SECRET_DOMAIN}
+  parentRefs:
+    - name: envoy-internal
+      namespace: network
+      sectionName: https
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /insert/elasticsearch
+        - path:
+            type: PathPrefix
+            value: /insert/jsonline
+      backendRefs:
+        - name: victoria-logs-server
+          port: 9428

@@ -1,0 +1,58 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.envoyproxy.io/securitypolicy_v1alpha1.json
+# Written out because components/pocket-id patches an app-template route, and the chart names this one.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: victorialogs-pocket-id
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: victoria-logs-server
+  oidc:
+    provider:
+      issuer: https://id.${SECRET_DOMAIN}
+    clientID: victorialogs
+    clientSecret:
+      name: victorialogs-pocket-id-secret
+    redirectURL: https://victorialogs.${SECRET_DOMAIN}/oauth2/callback
+    logoutPath: /oauth2/logout
+    # A pinned suffix keeps sessions alive when the policy is recreated.
+    cookieNames:
+      suffix: victorialogs
+    passThroughAuthHeader: true
+  jwt:
+    # A browser session carries no token. One that is present and wrong is still refused.
+    optional: true
+    providers:
+      - name: pocket-id
+        issuer: https://id.${SECRET_DOMAIN}
+        audiences:
+          - agent-monitoring
+        remoteJWKS:
+          uri: https://id.${SECRET_DOMAIN}/.well-known/jwks.json
+  authorization:
+    defaultAction: Allow
+    rules:
+      # The first rule that matches decides.
+      - name: agent-reads
+        action: Allow
+        operation:
+          # A long query goes in a form body, so reading takes POST too.
+          methods:
+            - GET
+            - POST
+          path:
+            type: PathPrefix
+            value: /select/
+        principal: &agent
+          jwt:
+            provider: pocket-id
+            claims:
+              - name: client_id
+                values:
+                  - agent-monitoring
+      - name: agent-nothing-else
+        action: Deny
+        principal: *agent

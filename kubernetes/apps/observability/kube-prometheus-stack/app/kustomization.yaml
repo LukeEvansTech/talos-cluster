@@ -9,6 +9,7 @@ resources:
   - ./grafanadashboard.yaml
   - ./grafanadashboard-node-exporter.yaml
   - ./scrapeconfig.yaml
+  - ./securitypolicy.yaml
 configMapGenerator:
   - name: kubernetes-volumes-dashboard
     files:
