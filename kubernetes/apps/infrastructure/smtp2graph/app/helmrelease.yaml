@@ -23,7 +23,7 @@ spec:
           app:
             image:
               repository: smtp2graph/smtp2graph
-              tag: v1.1.5@sha256:88ef2015f37ad460d7cc06fa80cf82a0318108ae696dac61a2896d5016d9545d
+              tag: v1.1.6@sha256:599e33c455d9ce7008fd14ec795b2f0004cf889e3fb5be4926df1020dfcd666d
             probes:
               liveness:
                 enabled: true
