@@ -4,10 +4,14 @@ apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
 # Listed after pocket-id-phone, it lifts that component's read-only rule, so a program's token
 # (agent-studio, agent-loops) may also change state in this app. Each app opts in on its own.
+# The rule is the first in that component's list; agent-bellhop's own rules after it stay.
 patches:
   - target:
       kind: SecurityPolicy
       name: .*-pocket-id
     patch: |-
+      - op: test
+        path: /spec/authorization/rules/0/name
+        value: agents-read-only
       - op: remove
-        path: /spec/authorization
+        path: /spec/authorization/rules/0

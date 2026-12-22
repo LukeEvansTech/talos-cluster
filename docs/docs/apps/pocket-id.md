@@ -89,9 +89,10 @@ The same component lets a program read an app's API. A program has its own confi
 client with no callback, named `agent-<who>`; it swaps the client's secret for a one-hour token
 (client credentials) and sends that. The gateway accepts the token on `GET` and refuses any
 request from it that changes state. The component lists the accepted program clients.
+`agent-bellhop`, which gathers every app's alerts, may read `/api/v1/notifications` and nothing else.
 
 An app that a program should also write to adds the `pocket-id-agent-writes` component after
-`pocket-id-phone` to remove that refusal for the whole app. Sleeper instead limits the refusal
+`pocket-id-phone` to remove that refusal for the whole app (`agent-bellhop` stays held to its one address). Sleeper instead limits the refusal
 to bid decisions on `/snipes` and `/api/v1/snipes`. A program can still record grading submissions.
 
 ## One login per app

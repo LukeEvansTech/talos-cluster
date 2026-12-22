@@ -6,7 +6,8 @@ kind: Component
 # Pocket ID token for the client ${APP}-ios through the same route, without the browser
 # sign-in. A request with no Authorization header still gets the sign-in; a bad token gets 401.
 # A program's token (client credentials: agent-studio, and agent-loops for the scheduled
-# loops) is let through too, to read only.
+# loops) is let through too, to read only. agent-bellhop, which gathers every app's alerts, may
+# read those and nothing else.
 patches:
   - target:
       kind: SecurityPolicy
@@ -31,6 +32,7 @@ patches:
                 - ${APP}-ios
                 - agent-studio
                 - agent-loops
+                - agent-bellhop
               remoteJWKS:
                 uri: https://id.${SECRET_DOMAIN}/.well-known/jwks.json
         authorization:
@@ -47,3 +49,21 @@ patches:
                   claims:
                     - name: client_id
                       values: [agent-studio, agent-loops]
+            # The first rule that matches decides. Sleeper's agent-writes patches the rule above by
+            # its place in the list, so new rules go after it.
+            - name: bellhop-reads-alerts
+              action: Allow
+              operation:
+                methods: [GET]
+                path:
+                  type: Exact
+                  value: /api/v1/notifications
+              principal: &bellhop
+                jwt:
+                  provider: pocket-id
+                  claims:
+                    - name: client_id
+                      values: [agent-bellhop]
+            - name: bellhop-nothing-else
+              action: Deny
+              principal: *bellhop
