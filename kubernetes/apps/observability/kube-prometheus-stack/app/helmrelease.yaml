@@ -105,7 +105,9 @@ spec:
         main:
           enabled: true
           annotations:
+            # Not `/`, which redirects even with no sign-in.
             gatus.home-operations.com/endpoint: |-
+              path: /-/healthy
               client:
                 ignore-redirect: true
               conditions: ["[STATUS] == 302"]
