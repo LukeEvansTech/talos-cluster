@@ -1,0 +1,196 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: maps
+spec:
+  interval: 1h
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
+  # The first start downloads about 3 GB; waiting for it would roll the release back.
+  install:
+    disableWait: true
+  upgrade:
+    disableWait: true
+  values:
+    controllers:
+      maps:
+        # Recreate avoids a multi-attach deadlock on this RWO ceph-block PVC.
+        strategy: Recreate
+        initContainers:
+          fetch:
+            image: &image
+              repository: docker.io/nginxinc/nginx-unprivileged
+              tag: 1.31-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e
+            command:
+              - /bin/sh
+              - /config/fetch.sh
+            securityContext: &hardened
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 1Gi
+        containers:
+          app:
+            image: *image
+            env:
+              TZ: ${TIMEZONE}
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /
+                    port: &port 8080
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              readiness: *probe
+            securityContext: *hardened
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 256Mi
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        fsGroup: 101
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+    configMaps:
+      config:
+        data:
+          # One map file for Great Britain and Ireland, plus its lettering and icons. A map older
+          # than 90 days is replaced the next time the pod starts; a failed download keeps it.
+          fetch.sh: |-
+            set -eu
+            cd /data
+            rm -rf new.pmtiles new-assets
+
+            assets=028c18f713baecad011301ff7a69acc39bcc2ae7
+            if [ "$(cat assets/commit 2>/dev/null)" != "$assets" ]; then
+              mkdir new-assets
+              if timeout 120 wget -qO /tmp/assets.tgz "https://codeload.github.com/protomaps/basemaps-assets/tar.gz/$assets" &&
+                tar xzf /tmp/assets.tgz -C new-assets --strip-components=1; then
+                echo "$assets" >new-assets/commit
+                sync
+                rm -rf assets
+                mv new-assets assets
+              fi
+              [ -d assets ]
+            fi
+
+            if [ -n "$(find gb.pmtiles -mtime -90 2>/dev/null)" ]; then
+              echo "map is recent"
+              exit 0
+            fi
+            now=$(date +%s)
+            for ago in 1 2 3; do
+              day=$(date -u -d "@$((now - ago * 86400))" +%Y%m%d)
+              if timeout 600 /pmtiles/go-pmtiles extract "https://build.protomaps.com/$day.pmtiles" new.pmtiles \
+                --bbox=-10.8,49.8,1.9,60.9 && /pmtiles/go-pmtiles verify new.pmtiles; then
+                sync
+                mv new.pmtiles gb.pmtiles
+                echo "map is the build of $day"
+                exit 0
+              fi
+              rm -f new.pmtiles
+              if [ -f gb.pmtiles ]; then break; fi
+            done
+            echo "no build could be downloaded"
+            [ -f gb.pmtiles ]
+          default.conf: |-
+            server {
+              listen 8080;
+              root /data;
+              # Other apps' pages read these files, and none of them is private.
+              add_header Access-Control-Allow-Origin "*" always;
+              add_header Access-Control-Expose-Headers "ETag, Content-Range, Content-Length" always;
+              add_header Cross-Origin-Resource-Policy "cross-origin" always;
+
+              location = / {
+                access_log off;
+                return 200 "ok\n";
+              }
+              location = /gb.pmtiles {
+                default_type application/octet-stream;
+              }
+              location /assets/fonts/ {
+                expires 30d;
+              }
+              location /assets/sprites/ {
+                expires 30d;
+              }
+              location / {
+                return 404;
+              }
+            }
+    service:
+      app:
+        controller: maps
+        ports:
+          http:
+            port: *port
+    route:
+      app:
+        hostnames:
+          - "{{ .Release.Name }}.${SECRET_DOMAIN}"
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+    persistence:
+      # Not backed up: everything here is a download. Room for the old map beside the new one.
+      data:
+        type: persistentVolumeClaim
+        storageClass: ceph-block
+        accessMode: ReadWriteOnce
+        size: 10Gi
+        globalMounts:
+          - path: /data
+      config:
+        type: configMap
+        identifier: config
+        advancedMounts:
+          maps:
+            fetch:
+              - path: /config
+                readOnly: true
+            app:
+              - path: /etc/nginx/conf.d/default.conf
+                subPath: default.conf
+                readOnly: true
+      # The pmtiles tool, mounted from its own image, which has no shell.
+      pmtiles:
+        type: image
+        image:
+          repository: ghcr.io/protomaps/go-pmtiles
+          tag: v1.31.2@sha256:06574f01f55a78f78f887bc7ebf729a5c093c0d6e17d9876300cfcb0758b59d3
+        pullPolicy: IfNotPresent
+        advancedMounts:
+          maps:
+            fetch:
+              - path: /pmtiles
+                readOnly: true
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
