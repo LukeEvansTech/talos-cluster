@@ -48,6 +48,14 @@ spec:
           type: RuntimeDefault
     service:
       app:
+        # The pod has no readiness probe, so this is the check that sees the app itself.
+        annotations:
+          gatus.home-operations.com/enabled: "true"
+          gatus.home-operations.com/endpoint: |-
+            name: esphome-service
+            group: internal
+            url: http://esphome.home.svc.cluster.local:6052/
+            conditions: ["[STATUS] == 200"]
         controller: esphome
         ports:
           http:

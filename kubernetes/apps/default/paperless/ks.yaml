@@ -79,8 +79,11 @@ spec:
     labels:
       app.kubernetes.io/name: *app
   components:
+    - ../../../../components/pocket-id
     - ../../../../components/volsync
   dependsOn:
+    - name: onepassword-connect
+      namespace: external-secrets
     - name: paperless
       namespace: default
   interval: 1h

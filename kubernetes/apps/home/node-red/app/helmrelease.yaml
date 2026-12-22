@@ -48,6 +48,14 @@ spec:
           type: RuntimeDefault
     service:
       app:
+        # The pod has no readiness probe, so this is the check that sees the app itself.
+        annotations:
+          gatus.home-operations.com/enabled: "true"
+          gatus.home-operations.com/endpoint: |-
+            name: node-red-service
+            group: internal
+            url: http://node-red.home.svc.cluster.local:1880/
+            conditions: ["[STATUS] == 200"]
         controller: node-red
         ports:
           http:
