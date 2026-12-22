@@ -33,6 +33,12 @@ spec:
               ZIGBEE2MQTT_CONFIG_HOMEASSISTANT_STATUS_TOPIC: homeassistant/status
               ZIGBEE2MQTT_CONFIG_PERMIT_JOIN: "false"
               ZIGBEE2MQTT_CONFIG_FRONTEND_ENABLED: "true"
+              # The gateway sign-in does not cover the pod's second interface, so listen on the cluster one only.
+              # Zigbee2MQTT saves this to configuration.yaml: to undo it, set "0.0.0.0" rather than remove it.
+              ZIGBEE2MQTT_CONFIG_FRONTEND_HOST:
+                valueFrom:
+                  fieldRef:
+                    fieldPath: status.podIP
               ZIGBEE2MQTT_CONFIG_FRONTEND_PORT: &port 80
               ZIGBEE2MQTT_CONFIG_ADVANCED_LOG_LEVEL: info
               ZIGBEE2MQTT_CONFIG_ADVANCED_LOG_OUTPUT: '["console"]'

@@ -62,6 +62,9 @@ The policy covers traffic through the gateway only. A pod that can reach the Ser
 this relies on the namespace's network policies admitting ingress from `network` and the
 namespace itself, as `custom` does.
 
+Network policies do not cover a second pod interface (Multus). An app that has one must listen on
+`status.podIP` only, as zigbee2mqtt does, or its page stays open on that network.
+
 ## Access tiers
 
 Pocket ID groups describe what a member is trusted with, not which app they use, and every OIDC
