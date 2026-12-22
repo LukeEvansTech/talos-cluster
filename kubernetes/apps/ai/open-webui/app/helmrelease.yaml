@@ -89,7 +89,8 @@ spec:
                 value: https://id.${SECRET_DOMAIN}/.well-known/openid-configuration
               - name: OPENID_REDIRECT_URI
                 value: https://{{ .Release.Name }}.${SECRET_DOMAIN}/oauth/oidc/login/callback
-              # Links the first sign-in to the existing account with the same address.
+              # Links the existing account by email address. Remove once the owner has signed in: it also
+              # relinks that account to any later identity with the same address.
               - name: OAUTH_MERGE_ACCOUNTS_BY_EMAIL
                 value: "true"
             resources:
