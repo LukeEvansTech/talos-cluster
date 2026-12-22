@@ -79,11 +79,6 @@ spec:
             port: *port
     route:
       app:
-        annotations:
-          gatus.home-operations.com/endpoint: |-
-            group: internal
-            url: https://{{ .Release.Name }}.${SECRET_DOMAIN}/api/health/ready
-            conditions: ["[STATUS] == 200"]
         hostnames:
           - "{{ .Release.Name }}.${SECRET_DOMAIN}"
         parentRefs:

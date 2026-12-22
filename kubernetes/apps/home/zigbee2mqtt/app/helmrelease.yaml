@@ -72,6 +72,14 @@ spec:
           type: RuntimeDefault
     service:
       app:
+        # The pod has no readiness probe, so this is the check that sees the app itself.
+        annotations:
+          gatus.home-operations.com/enabled: "true"
+          gatus.home-operations.com/endpoint: |-
+            name: zigbee2mqtt-service
+            group: internal
+            url: http://zigbee2mqtt.home.svc.cluster.local:80/
+            conditions: ["[STATUS] == 200"]
         controller: zigbee2mqtt
         ports:
           http:
