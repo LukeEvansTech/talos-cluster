@@ -153,6 +153,9 @@ spec:
                   value: /search
               - path:
                   type: PathPrefix
+                  value: /pairs
+              - path:
+                  type: PathPrefix
                   value: /runs
               - path:
                   type: PathPrefix
