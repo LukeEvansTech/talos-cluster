@@ -1,0 +1,32 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: klaxon
+  namespace: custom
+spec:
+  groups:
+    - name: klaxon
+      rules:
+        # A notification that reached no phone is Alertmanager's to count (its webhook gets a 503).
+        - alert: KlaxonNotReading
+          annotations:
+            summary: >-
+              Klaxon has not read Alertmanager for over 15 minutes, so it cannot show what is firing.
+            description: >-
+              Its Now page says so too. See kubectl -n custom logs deploy/klaxon.
+          expr: |-
+            time() - klaxon_last_success_timestamp_seconds > 900
+          for: 5m
+          labels:
+            severity: warning
+        - alert: KlaxonMetricsMissing
+          annotations:
+            summary: >-
+              Klaxon's /metrics has not been scraped for 30m, so nothing says whether it works.
+          expr: |-
+            absent(klaxon_last_success_timestamp_seconds)
+          for: 30m
+          labels:
+            severity: warning

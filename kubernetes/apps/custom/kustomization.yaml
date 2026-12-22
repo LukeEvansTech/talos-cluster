@@ -24,6 +24,7 @@ resources:
   - ./endgame/ks.yaml
   - ./examprep/ks.yaml
   - ./firmwatch/ks.yaml
+  - ./klaxon/ks.yaml
   - ./lurcher/ks.yaml
   - ./maps/ks.yaml
   - ./okimono/ks.yaml
