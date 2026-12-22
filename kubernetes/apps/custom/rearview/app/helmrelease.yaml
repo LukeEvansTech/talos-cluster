@@ -21,7 +21,7 @@ spec:
         strategy: Recreate
         containers:
           app:
-            image:
+            image: &image
               repository: ghcr.io/lukeevanstech/rearview
               tag: 0.2.0@sha256:5ae9714134a2b53c322f93136a9c8baa64fb2636d88593f770dbb32c36d0ad24
             env:
@@ -34,6 +34,8 @@ spec:
               REARVIEW_TZ: Europe/London
               # The firewall's DHCP lines say when a camera joins the Wi-Fi.
               REARVIEW_LOGS_URL: http://victoria-logs-server.observability.svc.cluster.local:9428
+              REARVIEW_SMALL_URL: http://rearview-small.custom.svc.cluster.local:8080
+              MAPS_URL: https://maps.${SECRET_DOMAIN}
             envFrom:
               - secretRef:
                   name: rearview-secret
@@ -71,6 +73,79 @@ spec:
                 memory: 128Mi
               limits:
                 memory: 512Mi
+      # Makes a small copy of a clip for mobile data, on a GPU and only when one is opened. On its
+      # own so that trouble with the card never stops the copying from the cameras.
+      small:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          labels:
+            gpu-workload: "true"
+          runtimeClassName: nvidia
+          resourceClaims:
+            - name: gpu
+              resourceClaimTemplateName: any-nvidia-gpu
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: nvidia.com/gpu.present
+                        operator: In
+                        values:
+                          - "true"
+            podAntiAffinity:
+              # Prefers a card without the inference model, as in media/pinchflat.
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  podAffinityTerm:
+                    topologyKey: kubernetes.io/hostname
+                    namespaces:
+                      - "ai"
+                    labelSelector:
+                      matchLabels:
+                        llm-gpu-model: "true"
+          topologySpreadConstraints:
+            - maxSkew: 1
+              topologyKey: kubernetes.io/hostname
+              whenUnsatisfiable: ScheduleAnyway
+              labelSelector:
+                matchLabels:
+                  gpu-workload: "true"
+        containers:
+          app:
+            image: *image
+            args:
+              - "small"
+            env:
+              REARVIEW_DATA: /data
+              REARVIEW_FOOTAGE: /footage
+            probes:
+              liveness: &small
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: *port
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              readiness: *small
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+            resources:
+              requests:
+                cpu: 10m
+                memory: 128Mi
+              limits:
+                memory: 2Gi
+              claims:
+                - name: gpu
     defaultPodOptions:
       automountServiceAccountToken: false
       imagePullSecrets:
@@ -95,6 +170,12 @@ spec:
             url: http://rearview.custom.svc.cluster.local:8080/health
             conditions: ["[STATUS] == 200"]
         controller: rearview
+        forceRename: rearview
+        ports:
+          http:
+            port: *port
+      small:
+        controller: small
         ports:
           http:
             port: *port
@@ -115,17 +196,37 @@ spec:
         parentRefs:
           - name: envoy-internal
             namespace: network
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: *port
     persistence:
       data:
         existingClaim: rearview
-        globalMounts:
-          - path: /data
+        advancedMounts:
+          rearview:
+            app:
+              - path: /data
+      # The small copies: made again when asked for, so nothing is lost with the pod. It holds 10 GB.
+      copies:
+        type: emptyDir
+        sizeLimit: 14Gi
+        advancedMounts:
+          small:
+            app:
+              - path: /data
       footage:
         type: nfs
         server: ${SECRET_STORAGE_SERVER:-localhost}
         path: /mnt/pool/dashcam
-        globalMounts:
-          - path: /footage
+        advancedMounts:
+          rearview:
+            app:
+              - path: /footage
+          small:
+            app:
+              - path: /footage
+                readOnly: true
       tmp:
         type: emptyDir
         globalMounts:

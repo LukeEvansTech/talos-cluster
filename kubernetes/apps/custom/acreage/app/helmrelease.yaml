@@ -37,6 +37,7 @@ spec:
               ACREAGE_VERIFY_MODEL: claude-opus
               # Drive times come from road routes, which know ferries; a model guess does not.
               ACREAGE_ROUTER_URL: http://valhalla.custom.svc.cluster.local:8002
+              MAPS_URL: https://maps.${SECRET_DOMAIN}
             envFrom:
               - secretRef:
                   name: acreage-secret
