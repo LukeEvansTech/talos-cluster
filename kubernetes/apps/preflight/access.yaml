@@ -21,7 +21,8 @@ spec:
     - toEntities:
         - all
 ---
-# One concurrent run per check, including the resource limits of each worker.
+# Twelve workers at once: eight lints and four other checks, each at its full limits. Jobs are
+# counted apart because a finished one stays for a minute.
 apiVersion: v1
 kind: ResourceQuota
 metadata:
@@ -29,11 +30,11 @@ metadata:
   namespace: preflight
 spec:
   hard:
-    count/jobs.batch: "6"
-    pods: "3"
-    limits.cpu: "12"
-    limits.memory: 18Gi
-    limits.ephemeral-storage: 12Gi
+    count/jobs.batch: "30"
+    pods: "12"
+    limits.cpu: "48"
+    limits.memory: 72Gi
+    limits.ephemeral-storage: 48Gi
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
