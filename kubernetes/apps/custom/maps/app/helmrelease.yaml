@@ -89,11 +89,14 @@ spec:
             assets=028c18f713baecad011301ff7a69acc39bcc2ae7
             if [ "$(cat assets/commit 2>/dev/null)" != "$assets" ]; then
               mkdir new-assets
-              wget -qO /tmp/assets.tgz "https://codeload.github.com/protomaps/basemaps-assets/tar.gz/$assets"
-              tar xzf /tmp/assets.tgz -C new-assets --strip-components=1
-              echo "$assets" >new-assets/commit
-              rm -rf assets
-              mv new-assets assets
+              if timeout 120 wget -qO /tmp/assets.tgz "https://codeload.github.com/protomaps/basemaps-assets/tar.gz/$assets" &&
+                tar xzf /tmp/assets.tgz -C new-assets --strip-components=1; then
+                echo "$assets" >new-assets/commit
+                sync
+                rm -rf assets
+                mv new-assets assets
+              fi
+              [ -d assets ]
             fi
 
             if [ -n "$(find gb.pmtiles -mtime -90 2>/dev/null)" ]; then
@@ -101,15 +104,17 @@ spec:
               exit 0
             fi
             now=$(date +%s)
-            for ago in 1 2 3 4 5; do
+            for ago in 1 2 3; do
               day=$(date -u -d "@$((now - ago * 86400))" +%Y%m%d)
-              if /pmtiles/go-pmtiles extract "https://build.protomaps.com/$day.pmtiles" new.pmtiles \
+              if timeout 600 /pmtiles/go-pmtiles extract "https://build.protomaps.com/$day.pmtiles" new.pmtiles \
                 --bbox=-10.8,49.8,1.9,60.9 && /pmtiles/go-pmtiles verify new.pmtiles; then
+                sync
                 mv new.pmtiles gb.pmtiles
                 echo "map is the build of $day"
                 exit 0
               fi
               rm -f new.pmtiles
+              if [ -f gb.pmtiles ]; then break; fi
             done
             echo "no build could be downloaded"
             [ -f gb.pmtiles ]
