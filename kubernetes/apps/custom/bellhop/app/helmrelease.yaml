@@ -33,7 +33,7 @@ spec:
               BELLHOP_APP_URL: https://{app}.${SECRET_DOMAIN}
               BELLHOP_TOKEN_URL: https://id.${SECRET_DOMAIN}/api/oidc/token
               BELLHOP_APPS: >-
-                acreage,briefing,curator,domainpulse,endgame,examprep,firmwatch,loops,lurcher,okimono,prwatch,redditvault,sakuga,sleeper,subspy
+                acreage,briefing,curator,domainpulse,endgame,examprep,firmwatch,loops,lurcher,okimono,prwatch,rearview,redditvault,sakuga,sleeper,subspy
             envFrom:
               - secretRef:
                   name: bellhop-secret
