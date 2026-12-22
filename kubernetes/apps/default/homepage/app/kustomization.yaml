@@ -81,6 +81,7 @@ configMapGenerator:
       - icons/qui.svg
       - icons/rackula.svg
       - icons/radarr.svg
+      - icons/rearview.svg
       - icons/reclaimerr.svg
       - icons/prwatch.svg
       - icons/reconcilable.svg

@@ -1,0 +1,13 @@
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: rearview
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      # The database only: the clips are on the NAS.
+      storage: 2Gi
+  storageClassName: ceph-block

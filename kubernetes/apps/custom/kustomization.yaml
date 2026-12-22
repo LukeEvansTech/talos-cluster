@@ -26,6 +26,7 @@ resources:
   - ./lurcher/ks.yaml
   - ./okimono/ks.yaml
   - ./prwatch/ks.yaml
+  - ./rearview/ks.yaml
   - ./reconcilable/ks.yaml
   - ./redditvault/ks.yaml
   - ./sakuga/ks.yaml
