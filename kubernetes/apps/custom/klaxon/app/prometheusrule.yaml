@@ -30,3 +30,19 @@ spec:
           for: 30m
           labels:
             severity: warning
+        # The count appears with the first phone: before that, only a scraped Klaxon has none.
+        - alert: KlaxonNoPhones
+          annotations:
+            summary: >-
+              No phone is registered with Klaxon, so its alerts reach nobody.
+            description: >-
+              Sign in to Klaxon and allow notifications on the phone.
+          expr: |-
+            fieldkit_phones_registered{namespace="custom", job="klaxon"} == 0
+            or (
+              klaxon_last_success_timestamp_seconds
+              unless on (namespace, job) fieldkit_phones_registered{namespace="custom", job="klaxon"}
+            )
+          for: 1h
+          labels:
+            severity: warning

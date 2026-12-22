@@ -78,3 +78,8 @@ disjoint by construction instead of depending on the matcher's default behaviour
 and makes and ends silences through its API. It reads the Service, admitted by
 `allow-klaxon-to-alertmanager`; the shared scrape policy already lets this namespace reach Klaxon.
 Alertmanager still decides what is sent.
+
+Critical and warning alerts and events go to Klaxon's webhook as well as to Pushover, for a trial of
+about two weeks. UPS emergencies go to Pushover only, whose emergency priority repeats until it is
+acknowledged. Alerts about Klaxon, or about Alertmanager failing to send, also go to Pushover only.
+Deleting `continue: true` from the two Klaxon routes ends the trial.
