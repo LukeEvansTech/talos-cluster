@@ -76,6 +76,8 @@ spec:
                 memory: 512Mi
     defaultPodOptions:
       automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: rearview-ghcr-auth
       securityContext:
         runAsNonRoot: true
         # The identity the NAS export maps every client to, so a clip's owner is the app.
