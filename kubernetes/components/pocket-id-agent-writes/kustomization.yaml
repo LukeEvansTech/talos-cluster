@@ -10,5 +10,8 @@ patches:
       kind: SecurityPolicy
       name: .*-pocket-id
     patch: |-
+      - op: test
+        path: /spec/authorization/rules/0/name
+        value: agents-read-only
       - op: remove
         path: /spec/authorization/rules/0
