@@ -15,7 +15,8 @@ were established empirically on v0.55.7 and cost real debugging time.
 
 ## API access
 
-- REST API at `/api/v1`, authenticated with the `x-api-key` header. The key is
+- REST API at `/api/v1`, authenticated with the `x-api-key` header. Call it on the Service inside
+  the cluster: the public host sends any request without a Pocket ID session to the sign-in. The key is
   `settings.application.api_access_token` in the datastore:
 
   ```bash
