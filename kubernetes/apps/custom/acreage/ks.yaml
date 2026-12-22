@@ -25,7 +25,7 @@ spec:
       NEWSLETTER_LINKS: >-
         {"/": "/open", "?": {"phone": "newsletter/????-??-??"}, "percentEncoded": false},
         {"/": "/open", "?": {"phone": "homes/?*"}, "percentEncoded": false}
-      VOLSYNC_CAPACITY: 5Gi
+      VOLSYNC_CAPACITY: 10Gi
       VOLSYNC_PUID: "65532"
       VOLSYNC_PGID: "65532"
       HOMEPAGE_NAME: Acreage
