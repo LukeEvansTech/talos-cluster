@@ -23,7 +23,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/bellhop
-              tag: 0.1.0@sha256:6f31bef53383153a24c9d16ca42a5c8de7ab081da47d637a57834e3b41274f8d
+              tag: 0.1.1@sha256:2039ed672fd010f4864fee2186b77bd21cc751f0a5190c0eeaeec07e81db43db
             env:
               TZ: ${TIMEZONE}
               BELLHOP_DATA: /data
@@ -33,7 +33,7 @@ spec:
               BELLHOP_APP_URL: https://{app}.${SECRET_DOMAIN}
               BELLHOP_TOKEN_URL: https://id.${SECRET_DOMAIN}/api/oidc/token
               BELLHOP_APPS: >-
-                acreage,briefing,curator,domainpulse,endgame,examprep,firmwatch,loops,lurcher,okimono,prwatch,rearview,redditvault,sakuga,sleeper,subspy
+                acreage,briefing,curator,domainpulse,endgame,examprep,firmwatch,klaxon,loops,lurcher,okimono,prwatch,rearview,redditvault,sakuga,sleeper,subspy
             envFrom:
               - secretRef:
                   name: bellhop-secret
