@@ -73,6 +73,25 @@ spec:
                   secretKeyRef:
                     name: open-webui-secret
                     key: WEBSOCKET_REDIS_URL
+              # Unlike the web search settings, OAuth settings are always read from here.
+              - name: OAUTH_PROVIDER_NAME
+                value: Pocket ID
+              - name: OAUTH_CLIENT_ID
+                value: open-webui
+              - name: OAUTH_CLIENT_SECRET
+                valueFrom:
+                  secretKeyRef:
+                    name: open-webui-secret
+                    key: OAUTH_CLIENT_SECRET
+              - name: OAUTH_CODE_CHALLENGE_METHOD
+                value: S256
+              - name: OPENID_PROVIDER_URL
+                value: https://id.${SECRET_DOMAIN}/.well-known/openid-configuration
+              - name: OPENID_REDIRECT_URI
+                value: https://{{ .Release.Name }}.${SECRET_DOMAIN}/oauth/oidc/login/callback
+              # Links the first sign-in to the existing account with the same address.
+              - name: OAUTH_MERGE_ACCOUNTS_BY_EMAIL
+                value: "true"
             resources:
               requests:
                 cpu: 500m

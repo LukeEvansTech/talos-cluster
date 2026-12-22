@@ -122,6 +122,11 @@ A person signs in once per app. Which sign-in that is depends on the app:
   `BASIC_AUTH_PASSWORD` are set too. Some paths need no sign-in: `/api/spec` is public,
   `/api/share/intake` takes a share token, the OPML list takes its route token, and podcast feeds
   and media streams open to anyone holding the item's UUID.
+  Open WebUI links the first sign-in to the account with the same email address, and creates no
+  account when none matches. RomM refuses to link an account that has a password: set `oidc_issuer`
+  and `oidc_sub` (the Pocket ID user's ID) on its row in the `users` table once. It then replaces
+  the account's email address with the one from Pocket ID at every sign-in. Both keep their
+  password form until the owner has signed in with Pocket ID; RomM's API tokens are unaffected.
 - **Its own login that can be switched off** (backrest): switch it off and keep the gateway.
   Backrest's config is seeded with auth disabled on each start.
 - **Its own login that can neither use Pocket ID nor be switched off** (certwarden): keep both
