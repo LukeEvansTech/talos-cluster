@@ -24,6 +24,12 @@ spec:
               tag: 26.12.0@sha256:8d54b6672b0f006b24280899baa16feb84f68b4e79b14040aaaed4227ebe3316
             env:
               GENERIC_TIMEZONE: ${TIMEZONE}
+              ACTUAL_OPENID_DISCOVERY_URL: https://id.${SECRET_DOMAIN}
+              ACTUAL_OPENID_CLIENT_ID: actual
+              ACTUAL_OPENID_SERVER_HOSTNAME: https://{{ .Release.Name }}.${SECRET_DOMAIN}
+            envFrom:
+              - secretRef:
+                  name: actual-secret
             probes:
               liveness: &probes
                 enabled: true
