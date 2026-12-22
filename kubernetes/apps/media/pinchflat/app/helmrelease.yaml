@@ -45,6 +45,14 @@ spec:
               TZ: ${TIMEZONE}
               TZ_DATA_PATH: /tmp/elixir_tz_data
               PORT: &port 80
+              # The API is refused while only OIDC is set; no caller uses it (docs/docs/apps/pocket-id.md).
+              OIDC_ISSUER: https://id.${SECRET_DOMAIN}
+              OIDC_CLIENT_ID: pinchflat
+              OIDC_REDIRECT_URI: https://{{ .Release.Name }}.${SECRET_DOMAIN}/auth/oidc/callback
+              OIDC_PROVIDER_NAME: Pocket ID
+            envFrom:
+              - secretRef:
+                  name: pinchflat-secret
             probes:
               liveness: &probes
                 enabled: true

@@ -108,6 +108,9 @@ A person signs in once per app. Which sign-in that is depends on the app:
   first OIDC sign-in and refuses one whose username matches an existing password user, so check
   for a clash first. termix links an existing account to SSO instead, so it keeps the gateway and
   its password login until the owner has linked theirs, then loses both in one change.
+  Pinchflat (the NGX fork) has no login until its `OIDC_*` variables are set. They cover the web
+  pages only: `/api` then refuses every call until `BASIC_AUTH_USERNAME` and `BASIC_AUTH_PASSWORD`
+  are set too, and podcast feeds and media streams still open to anyone holding the item's UUID.
 - **Its own login that can be switched off** (backrest): switch it off and keep the gateway.
   Backrest's config is seeded with auth disabled on each start.
 - **Its own login that can neither use Pocket ID nor be switched off** (certwarden): keep both
