@@ -9,6 +9,7 @@ components:
   - ../../components/netpol
 resources:
   - ./acreage/ks.yaml
+  - ./bellhop/ks.yaml
   - ./briefing/ks.yaml
   - ./loops/ks.yaml
   - ./namespace.yaml

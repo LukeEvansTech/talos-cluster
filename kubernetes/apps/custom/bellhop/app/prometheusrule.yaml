@@ -1,0 +1,35 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: bellhop
+  namespace: custom
+spec:
+  groups:
+    - name: bellhop
+      rules:
+        # Alerts on the outcome, app by app. Each is asked every 30s; the metric is 0 until an app
+        # first answers. An app that is itself down has its own alert, so this waits an hour.
+        - alert: BellhopNotHearing
+          annotations:
+            summary: >-
+              Bellhop has had no answer from {{ $labels.app }} for over an hour, so its alerts are
+              not in the inbox.
+            description: >-
+              The phone still gets them. The top of Bellhop's inbox says why, or
+              kubectl -n custom logs deploy/bellhop.
+          expr: |-
+            time() - bellhop_app_last_success_timestamp_seconds > 3600
+          for: 15m
+          labels:
+            severity: warning
+        - alert: BellhopMetricsMissing
+          annotations:
+            summary: >-
+              Bellhop's /metrics has not been scraped for 30m, so nothing says whether alerts arrive.
+          expr: |-
+            absent(bellhop_app_last_success_timestamp_seconds)
+          for: 30m
+          labels:
+            severity: warning
