@@ -1,0 +1,23 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.envoyproxy.io/securitypolicy_v1alpha1.json
+# Written out because components/pocket-id patches an app-template route, and this route is a plain manifest.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: hubble-pocket-id
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: hubble-ui
+  oidc:
+    provider:
+      issuer: https://id.${SECRET_DOMAIN}
+    clientID: hubble
+    clientSecret:
+      name: hubble-pocket-id-secret
+    redirectURL: https://hubble.${SECRET_DOMAIN}/oauth2/callback
+    logoutPath: /oauth2/logout
+    # A pinned suffix keeps sessions alive when the policy is recreated.
+    cookieNames:
+      suffix: hubble
