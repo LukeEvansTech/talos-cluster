@@ -23,7 +23,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/acreage
-              tag: 0.30.0@sha256:32ce06fb99c0f9eb2235a48fa0fb3f99d8b79e192b3031f9e2bdcdd55ad2451e
+              tag: 0.32.0@sha256:099e694cb17ec147ade28f21d364631cb524ea779de13b8bca492004329ccef8
             env:
               TZ: ${TIMEZONE}
               APNS_TOPIC: com.codelooks.acreage
