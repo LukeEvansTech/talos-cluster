@@ -23,7 +23,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/loopwatch
-              tag: 0.17.1@sha256:7a82fad00a5cce580b60e775450c5b4a04aa34d5877660fbc86fa13b6b20eced
+              tag: 0.17.2@sha256:53085b7a91280f8260043d751e4e773211f73edd11a81c9d65584a49a272921b
             env:
               TZ: ${TIMEZONE}
               APNS_TOPIC: com.codelooks.loops
