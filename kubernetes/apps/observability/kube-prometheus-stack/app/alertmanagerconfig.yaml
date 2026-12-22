@@ -46,6 +46,50 @@ spec:
           - name: pushover_priority
             value: emergency
             matchType: =
+      # The two routes to Klaxon `continue`, so the Pushover routes below still send the same
+      # alerts. UPS emergencies matched above and stay on Pushover alone.
+      - receiver: klaxon-event
+        continue: true
+        groupWait: 30s
+        repeatInterval: 24h
+        matchers:
+          - name: pushover_event
+            value: "true"
+            matchType: =
+      # Klaxon cannot report its own trouble. An alert about it can name it in any of these labels:
+      # its own metrics say job, Gatus and Flux say name, kube-state-metrics pod or deployment.
+      - receiver: klaxon
+        continue: true
+        matchers:
+          - name: severity
+            value: critical|warning
+            matchType: "=~"
+          - name: pushover_event
+            value: "true"
+            matchType: "!="
+          - name: alertname
+            value: "Klaxon.+|Alertmanager.+"
+            matchType: "!~"
+          - name: job
+            value: klaxon
+            matchType: "!="
+          - name: name
+            value: "klaxon.*"
+            matchType: "!~"
+          - name: pod
+            value: "klaxon-.+"
+            matchType: "!~"
+          - name: deployment
+            value: klaxon
+            matchType: "!="
+        routes:
+          - receiver: klaxon
+            groupInterval: 1h
+            repeatInterval: 24h
+            matchers:
+              - name: severity
+                value: warning
+                matchType: =
       # Events rather than conditions (a wash finishing): one push when they fire and no
       # resolved message, whatever their severity. Alerts opt in with pushover_event=true.
       - receiver: pushover-event
@@ -130,6 +174,15 @@ spec:
           from: alertmanager@${SECRET_DOMAIN}
           smarthost: smtp.${SECRET_DOMAIN}:25
           sendResolved: true
+    # Klaxon answers 503 when no phone took the notification, so it is tried again and counted.
+    - name: klaxon
+      webhookConfigs:
+        - url: &klaxon http://klaxon.custom.svc.cluster.local:8080/hooks/alertmanager
+          sendResolved: true
+    - name: klaxon-event
+      webhookConfigs:
+        - url: *klaxon
+          sendResolved: false
     - name: pushover
       pushoverConfigs:
         - html: true
