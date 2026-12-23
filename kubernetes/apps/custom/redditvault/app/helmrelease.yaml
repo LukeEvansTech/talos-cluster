@@ -21,7 +21,7 @@ spec:
           app:
             image: &image
               repository: ghcr.io/lukeevanstech/redditvault
-              tag: 0.21.1@sha256:c0ae820082079de1414aedeb9fdf939b79f97a3c66b55d989d3bd461e1e7d316
+              tag: 0.22.0@sha256:1e7cc92a798c937f0ccb5708aaf7336171f73fdb13f0ae7fa099ddc504a7d0cb
             env:
               TZ: ${TIMEZONE}
               DATABASE_URL: sqlite:////data/reddit_saved.db
