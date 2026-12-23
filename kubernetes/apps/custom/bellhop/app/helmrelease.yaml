@@ -23,7 +23,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/bellhop
-              tag: 0.1.1@sha256:2039ed672fd010f4864fee2186b77bd21cc751f0a5190c0eeaeec07e81db43db
+              tag: 0.2.0@sha256:487f83657d462860c7b495be6c49324806a7026a9a5687e5562553f289578a7e
             env:
               TZ: ${TIMEZONE}
               BELLHOP_DATA: /data
