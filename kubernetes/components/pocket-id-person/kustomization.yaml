@@ -1,0 +1,33 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+# Listed after pocket-id-phone, it tells the app who signed in, for an app that keeps something per
+# person. The gateway drops any X-Signed-In-Account a caller sends and sets it from a checked token.
+patches:
+  - target:
+      kind: SecurityPolicy
+      name: .*-pocket-id
+    patch: |-
+      - op: test
+        path: /spec/jwt/providers/0/name
+        value: pocket-id
+      # A browser's token is issued to the app's own client, and is only on the request if forwarded.
+      - op: add
+        path: /spec/oidc/forwardAccessToken
+        value: true
+      - op: add
+        path: /spec/jwt/providers/0/audiences/-
+        value: ${APP}
+      - op: add
+        path: /spec/jwt/providers/0/claimToHeaders
+        value:
+          - claim: sub
+            header: x-signed-in-account
+      # Otherwise a token in a link's query string would outrank the browser's own.
+      - op: add
+        path: /spec/jwt/providers/0/extractFrom
+        value:
+          headers:
+            - name: Authorization
+              valuePrefix: "Bearer "
