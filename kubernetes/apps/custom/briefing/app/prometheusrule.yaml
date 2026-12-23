@@ -34,3 +34,17 @@ spec:
           for: 30h
           labels:
             severity: warning
+        # The metric is when the oldest unsent save was made, 0 with none waiting. Six hours
+        # rides out an outage at the archive, which each save is retried through.
+        - alert: BriefingArchiveStuck
+          annotations:
+            summary: >-
+              A saved Briefing article has waited over 6h to reach the bookmark archive.
+            description: >-
+              The oldest was saved {{ $value | humanizeDuration }} ago. Briefing's own copy is safe.
+              Its log says why: kubectl -n custom logs deploy/briefing.
+          expr: |-
+            time() - max(briefing_archive_oldest_unsent_timestamp_seconds > 0) > 21600
+          for: 15m
+          labels:
+            severity: warning

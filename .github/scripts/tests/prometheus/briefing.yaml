@@ -1,0 +1,37 @@
+---
+# promtool unit tests for briefing's alerts; run by .github/scripts/check_prometheus_rules.py.
+rule_files:
+  - kubernetes/apps/custom/briefing/app/prometheusrule.yaml
+evaluation_interval: 1m
+tests:
+  # Saved at 10m and never sent. A rollout at 3h renames the pod and must not restart the wait.
+  - interval: 5m
+    input_series:
+      - series: 'briefing_archive_oldest_unsent_timestamp_seconds{pod="old"}'
+        values: "0 0 600x34 stale"
+      - series: 'briefing_archive_oldest_unsent_timestamp_seconds{pod="new"}'
+        values: "_x36 600x60"
+    alert_rule_test:
+      - eval_time: 6h20m
+        alertname: BriefingArchiveStuck
+        exp_alerts: []
+      - eval_time: 6h30m
+        alertname: BriefingArchiveStuck
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: >-
+                A saved Briefing article has waited over 6h to reach the bookmark archive.
+              description: >-
+                The oldest was saved 6h 20m 0s ago. Briefing's own copy is safe.
+                Its log says why: kubectl -n custom logs deploy/briefing.
+  # Nothing waiting is 0, which is not a save made in 1970.
+  - interval: 5m
+    input_series:
+      - series: 'briefing_archive_oldest_unsent_timestamp_seconds{pod="a"}'
+        values: "0x200"
+    alert_rule_test:
+      - eval_time: 12h
+        alertname: BriefingArchiveStuck
+        exp_alerts: []
