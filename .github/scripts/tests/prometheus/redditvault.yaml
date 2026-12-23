@@ -1,0 +1,39 @@
+---
+# promtool unit tests for redditvault's alert; run by .github/scripts/check_prometheus_rules.py.
+rule_files:
+  - kubernetes/apps/custom/redditvault/app/prometheusrule.yaml
+evaluation_interval: 1m
+tests:
+  # Queued at 10m and never sent. A rollout at 10h renames the pod and must not restart the wait.
+  - interval: 5m
+    input_series:
+      - series: 'redditvault_archive_oldest_unsent_timestamp_seconds{pod="old"}'
+        values: "0 0 600x118 stale"
+      - series: 'redditvault_archive_oldest_unsent_timestamp_seconds{pod="new"}'
+        values: "_x120 600x300"
+    alert_rule_test:
+      # The next day's sync sends it at about 24h, so nothing fires before 30h.
+      - eval_time: 30h20m
+        alertname: RedditvaultArchiveStuck
+        exp_alerts: []
+      - eval_time: 30h30m
+        alertname: RedditvaultArchiveStuck
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: >-
+                A page linked from a saved Reddit post has waited over 30h to reach the bookmark
+                archive.
+              description: >-
+                The oldest was queued 1d 6h 20m 0s ago. The Runs page says why, or
+                kubectl -n custom logs deploy/redditvault.
+  # Nothing waiting is 0, which is not a page queued in 1970.
+  - interval: 5m
+    input_series:
+      - series: 'redditvault_archive_oldest_unsent_timestamp_seconds{pod="a"}'
+        values: "0x500"
+    alert_rule_test:
+      - eval_time: 40h
+        alertname: RedditvaultArchiveStuck
+        exp_alerts: []
