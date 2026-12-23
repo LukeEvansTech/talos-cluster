@@ -87,9 +87,6 @@ spec:
       - self-hosted:
           - claude
   litellmSettings:
-    # Refreshes every key's budget gauge from the database. Without it only a successful call sets
-    # the gauge, so after a restart a spent key has none and its alert goes quiet.
-    prometheus_initialize_budget_metrics: true
     success_callback:
       - "prometheus"
     failure_callback:

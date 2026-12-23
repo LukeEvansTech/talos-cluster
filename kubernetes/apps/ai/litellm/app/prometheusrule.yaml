@@ -128,13 +128,23 @@ spec:
               LiteLLM spent {{ $value | printf "%.0f" }} USD on Anthropic in the last 24h
           labels:
             severity: warning
+        # Each key's newest known share. Only a successful call sets the gauges, so after a restart a
+        # spent key has none: remember the last pod that had one, or its alert goes quiet. 14d is
+        # all the raw history Prometheus keeps.
+        - record: litellm:api_key_budget_left:ratio
+          expr: |-
+            max by (api_key_alias) (
+              (last_over_time(litellm_remaining_api_key_budget_metric[14d])
+                / last_over_time(litellm_api_key_max_budget_metric[14d]))
+              and topk by (api_key_alias) (
+                1, max_over_time(timestamp(litellm_remaining_api_key_budget_metric)[14d:5m])
+              )
+            )
         - alert: LiteLLMKeyBudgetSpent
           # An app whose own cap is spent gets an error on every call while the provider budget
           # above still looks healthy. Critical so that it repeats until the cap is raised or resets.
           expr: |-
-            max by (api_key_alias) (litellm_remaining_api_key_budget_metric)
-              / max by (api_key_alias) (litellm_api_key_max_budget_metric)
-              < 0.01
+            litellm:api_key_budget_left:ratio < 0.01
           annotations:
             summary: >-
               LiteLLM key {{ $labels.api_key_alias }} has under 1% of its budget left, so its app's model
@@ -143,9 +153,7 @@ spec:
             severity: critical
         - alert: LiteLLMKeyBudgetLow
           expr: |-
-            max by (api_key_alias) (litellm_remaining_api_key_budget_metric)
-              / max by (api_key_alias) (litellm_api_key_max_budget_metric)
-              < 0.1 >= 0.01
+            litellm:api_key_budget_left:ratio < 0.1 >= 0.01
           annotations:
             summary: >-
               LiteLLM key {{ $labels.api_key_alias }} has {{ $value | humanizePercentage }} of its

@@ -218,3 +218,44 @@ tests:
               api_key_alias: low
             exp_annotations:
               summary: LiteLLM key low has 5% of its budget left
+
+  # LiteLLM restarts at minute 7. The spent app gets no gauge on the new pod and must keep alerting;
+  # the other app's cap was raised, and its newest figure wins over the old pod's.
+  - interval: 1m
+    input_series:
+      - series: 'litellm_remaining_api_key_budget_metric{api_key_alias="spent",pod="old"}'
+        values: "0x6 stale"
+      - series: 'litellm_api_key_max_budget_metric{api_key_alias="spent",pod="old"}'
+        values: "30x6 stale"
+      - series: 'litellm_remaining_api_key_budget_metric{api_key_alias="raised",pod="old"}'
+        values: "0x6 stale"
+      - series: 'litellm_api_key_max_budget_metric{api_key_alias="raised",pod="old"}'
+        values: "30x6 stale"
+      - series: 'litellm_remaining_api_key_budget_metric{api_key_alias="raised",pod="new"}'
+        values: "_x9 170x60"
+      - series: 'litellm_api_key_max_budget_metric{api_key_alias="raised",pod="new"}'
+        values: "_x9 200x60"
+      - series: 'litellm_remaining_api_key_budget_metric{api_key_alias="spent-since",pod="old"}'
+        values: "30x6 stale"
+      - series: 'litellm_api_key_max_budget_metric{api_key_alias="spent-since",pod="old"}'
+        values: "30x6 stale"
+      - series: 'litellm_remaining_api_key_budget_metric{api_key_alias="spent-since",pod="new"}'
+        values: "_x9 0x60"
+      - series: 'litellm_api_key_max_budget_metric{api_key_alias="spent-since",pod="new"}'
+        values: "_x9 30x60"
+    alert_rule_test:
+      - eval_time: 1h
+        alertname: LiteLLMKeyBudgetSpent
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              api_key_alias: spent
+            exp_annotations:
+              summary: >-
+                LiteLLM key spent has under 1% of its budget left, so its app's model calls fail or are about to, until the cap is raised or resets
+          - exp_labels:
+              severity: critical
+              api_key_alias: spent-since
+            exp_annotations:
+              summary: >-
+                LiteLLM key spent-since has under 1% of its budget left, so its app's model calls fail or are about to, until the cap is raised or resets
