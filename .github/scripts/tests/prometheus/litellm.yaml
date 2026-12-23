@@ -1,5 +1,5 @@
 ---
-# promtool unit tests for the LiteLLM Claude alerts; run by .github/scripts/check_prometheus_rules.py.
+# promtool unit tests for the LiteLLM budget and Claude alerts; run by .github/scripts/check_prometheus_rules.py.
 # LiteLLM creates a counter at its first event, so "_x30 1" (absent, then 1) is the shape a first
 # rejection or first call really has.
 rule_files:
@@ -182,3 +182,39 @@ tests:
               severity: warning
             exp_annotations:
               summary: LiteLLM spent 24 USD on Anthropic in the last 24h
+
+  # One app's cap is spent, one is nearly spent, one is healthy and one has no cap (no max gauge).
+  - interval: 1m
+    input_series:
+      - series: 'litellm_remaining_api_key_budget_metric{api_key_alias="spent",hashed_api_key="a"}'
+        values: "0.03x10"
+      - series: 'litellm_api_key_max_budget_metric{api_key_alias="spent",hashed_api_key="a"}'
+        values: "30x10"
+      - series: 'litellm_remaining_api_key_budget_metric{api_key_alias="low",hashed_api_key="b"}'
+        values: "0.5x10"
+      - series: 'litellm_api_key_max_budget_metric{api_key_alias="low",hashed_api_key="b"}'
+        values: "10x10"
+      - series: 'litellm_remaining_api_key_budget_metric{api_key_alias="healthy",hashed_api_key="c"}'
+        values: "50x10"
+      - series: 'litellm_api_key_max_budget_metric{api_key_alias="healthy",hashed_api_key="c"}'
+        values: "60x10"
+      - series: 'litellm_remaining_api_key_budget_metric{api_key_alias="uncapped",hashed_api_key="d"}'
+        values: "+Inf +Inf +Inf +Inf +Inf +Inf"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: LiteLLMKeyBudgetSpent
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              api_key_alias: spent
+            exp_annotations:
+              summary: >-
+                LiteLLM key spent has under 1% of its budget left, so its app's model calls fail or are about to, until the cap is raised or resets
+      - eval_time: 5m
+        alertname: LiteLLMKeyBudgetLow
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              api_key_alias: low
+            exp_annotations:
+              summary: LiteLLM key low has 5% of its budget left

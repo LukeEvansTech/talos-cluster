@@ -12,11 +12,16 @@ spec:
   keyAlias: acreage
   secretName: litellm-key-acreage
   secretKey: api-key
-  maxBudget: "30"
+  # The app limits itself by the day. This must stay above those limits added up for 30 days,
+  # or one busy week stops every advert check until the reset.
+  maxBudget: "200"
   budgetDuration: 30d
-  # A failed request should retry without caching a fallback answer.
+  # claude-opus has no fallback, so a failed advert check retries without caching another
+  # model's answer. The other two only tidy and extract public web pages for area briefs.
   models:
     - claude-opus
+    - claude
+    - self-hosted
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/external-secrets.io/pushsecret_v1alpha1.json
 apiVersion: external-secrets.io/v1alpha1

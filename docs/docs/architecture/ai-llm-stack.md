@@ -186,12 +186,14 @@ The apps below run outside the `ai` namespace and use LiteLLM at
 `firmwatch` (`self-hosted` only), `acreage`, the two curator judges and `arrqueue`.
 Acreage sends public advert text to `claude-opus` for listing checks. For journey
 estimates it sends public locality names, approximate distances and possible stations.
-Its key and the judges' keys reach only this model, which has no fallback.
+For area briefs it sends text from public web pages to `self-hosted` or `claude` to tidy, which
+can fall back like any other caller's, and then to `claude-opus` to write.
+The judges' keys reach only `claude-opus`, which has no fallback.
 The model column shows where to change the setting.
 
 | App                | Namespace | Key env var            | Model setting                                             |
 | ------------------ | --------- | ---------------------- | --------------------------------------------------------- |
-| `acreage`          | `custom`  | `ACREAGE_LLM_KEY`      | `ACREAGE_LLM_MODEL`, `ACREAGE_VERIFY_MODEL`, 30 USD per 30d |
+| `acreage`          | `custom`  | `ACREAGE_LLM_KEY`      | `ACREAGE_LLM_MODEL`, `ACREAGE_VERIFY_MODEL`, 200 USD per 30d |
 | `changedetection`  | `default` | `LLM_API_KEY`          | `LLM_MODEL` (HelmRelease); `openai/claude`                |
 | `subspy`           | `default` | `OPENAI_API_KEY`       | `OPENAI_MODEL` (HelmRelease)                              |
 | `jobops`           | `default` | `LLM_API_KEY`          | `MODEL` (HelmRelease), overridable in its UI              |
