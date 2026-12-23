@@ -128,15 +128,17 @@ A person signs in once per app. Which sign-in that is depends on the app:
   `BASIC_AUTH_PASSWORD` are set too. Some paths need no sign-in: `/api/spec` is public,
   `/api/share/intake` takes a share token, the OPML list takes its route token, and podcast feeds
   and media streams open to anyone holding the item's UUID.
-  Open WebUI links a sign-in to the account with the same email address while
-  `OAUTH_MERGE_ACCOUNTS_BY_EMAIL` is on, and creates no account when none matches. It does not
-  check that the address is verified, so turn the setting off once the owner is linked. RomM refuses to link an account that has a password: set `oidc_issuer`
+  The login pages of Open WebUI, RomM, Miniflux and Audiobookshelf offer Pocket ID only.
+  To link an Open WebUI account by email address, turn on `OAUTH_MERGE_ACCOUNTS_BY_EMAIL` for one
+  sign-in and remove it again, because it does not check that the address is verified.
+  `ENABLE_PASSWORD_AUTH: "false"` makes the server refuse passwords; the form itself is hidden by
+  `ui.enable_login_form` in the `config` table, which overrides the environment. RomM refuses to link an account that has a password: set `oidc_issuer`
   and `oidc_sub` (the Pocket ID user's ID) on its row in the `users` table once. It then replaces
-  the account's email address with the one from Pocket ID at every sign-in. Both keep their
-  password form; turning it off is a separate change to make once the owner has signed in with
-  Pocket ID. RomM's API tokens are unaffected.
-  Miniflux also creates no account. Link the existing one from Settings > Authentication while signed
-  in, or set `openid_connect_id` (the Pocket ID user's ID) on its row in the `users` table.
+  the account's email address with the one from Pocket ID at every sign-in. `DISABLE_USERPASS_LOGIN`
+  only hides the form: RomM's API still accepts the password, and its API tokens are unaffected.
+  Miniflux also creates no account. Link an existing one by setting `openid_connect_id` (the Pocket
+  ID user's ID) on its row in the `users` table.
+  `DISABLE_LOCAL_AUTH` refuses the password on the web and in the API, so API clients need an API key.
   Actual had no password set, so Pocket ID is its only login. If its very first start cannot reach
   Pocket ID, anyone can still set a password: check that `/account/needs-bootstrap` answers
   `"bootstrapped":true`, and restart the pod if not. The first person to sign in becomes
@@ -144,7 +146,9 @@ A person signs in once per app. Which sign-in that is depends on the app:
   Audiobookshelf reads no OpenID setting from the environment. The client, its secret and the
   endpoints are in the `server-settings` row of its own database, so a new client secret has to be
   entered in the app. The account is linked by `authOpenIDSub` in the user's `extraData`. The phone
-  app signs in through the second callback, `/auth/openid/mobile-redirect`.
+  app signs in through the second callback, `/auth/openid/mobile-redirect`. Password login is off
+  because `authActiveAuthMethods` in that row holds only `openid`; to get back in without Pocket
+  ID, add `local` to it and restart the pod.
 - **Its own login that can be switched off** (backrest): switch it off and keep the gateway.
   Backrest's config is seeded with auth disabled on each start.
 - **Its own login that can neither use Pocket ID nor be switched off** (certwarden): keep both
