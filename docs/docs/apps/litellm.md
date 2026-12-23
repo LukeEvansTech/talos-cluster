@@ -77,6 +77,15 @@ See the [AI / LLM stack](../architecture/ai-llm-stack.md) page for how it fits t
   up, and the retries just re-queued a doomed prompt onto the same two GPU slots that caused the
   timeout in the first place. Retrying a timeout is close to useless here regardless, since
   `self-hosted` has a single deployment (`llama-nvidia`): a retry re-queues onto the same GPU.
+- Neither `self-hosted` group sets `max_parallel_requests`. LiteLLM 1.115.0 rejects a call over that
+  limit with a 429 instead of holding it, so on 2026-12-23 one batch job's parallel calls sent
+  about 190 `self-hosted` calls to paid `claude` while the GPU was healthy. llama.cpp queues calls
+  beyond its two slots itself (`llamacpp:requests_deferred`), so a busy GPU costs waiting time and
+  a caller needs a timeout that allows for the queue. Waiting counts towards `request_timeout`: a
+  `self-hosted` call that passes it still fails over, and a `self-hosted-uncensored` call errors.
+- `cancel_on_disconnect: true` goes with that. By default LiteLLM keeps a non-streaming call running
+  after its caller hangs up, so timed-out callers that retry would fill the queue with calls nobody
+  is waiting for.
 
 ## Alerting
 
