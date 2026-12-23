@@ -24,12 +24,3 @@ spec:
           for: 15m
           labels:
             severity: warning
-        - alert: BellhopMetricsMissing
-          annotations:
-            summary: >-
-              Bellhop's /metrics has not been scraped for 30m, so nothing says whether alerts arrive.
-          expr: |-
-            absent(bellhop_app_last_success_timestamp_seconds)
-          for: 30m
-          labels:
-            severity: warning

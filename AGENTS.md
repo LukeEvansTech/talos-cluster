@@ -247,7 +247,7 @@ Flag consequential, repository-specific breakage. Prefer silence over style comm
   facts merged into one, or a conclusion the comment never drew.
 - A new scheduled pipeline (a CronJob, or an app with its own in-process scheduler) with no
   absence-of-success alert. Liveness and `/health` stay green while the work fails. Mirror `GickupBackupStale` or
-  `LurcherNotDelivering`: alert on the age of the last success, not on errors.
+  `CustomAppLate`: alert on the age of the last success, not on errors.
 - An emergency-priority alert on `up` for an exporter scraped one target per pod. A pod stranded
   on a dead node keeps its own `up` series at 0 after its replacement is healthy, and that series
   pages. Scrape through the Service, as `nut-exporter` does, or aggregate with `max()`.

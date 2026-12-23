@@ -9,7 +9,7 @@ spec:
   groups:
     - name: deduparr
       rules:
-        # Alerts on the outcome, as LurcherNotDelivering. The service loop runs every 2m and the
+        # Alerts on the outcome, as CustomAppLate. The service loop runs every 2m and the
         # largest healthy age seen over a week was 6m, so 15m is several missed passes, not one slow one.
         - alert: DeduparrNotRunning
           annotations:

@@ -72,9 +72,11 @@ Prometheus and Gatus reach it through the cluster-wide observability rule.
   than 8 days old for 2 hours. The judges run weekly, so this is a missed or refused publish, and
   the judge's log says `REVIEW PAGE NOT UPDATED` with the reason. A library that has never
   published reads 0 and fires too.
-- `CuratorMetricsMissing` fires when the metric has been absent for 30 minutes.
 
-`.github/scripts/tests/prometheus/curator.yaml` holds both rules to those shapes.
+`CustomAppMetricsMissing` in `kubernetes/apps/custom/prometheusrule.yaml` covers its metrics not being
+scraped.
+
+`.github/scripts/tests/prometheus/curator.yaml` holds the rule to that shape.
 
 ## Known gaps
 
