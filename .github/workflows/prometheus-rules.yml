@@ -20,7 +20,7 @@ env:
   PROMETHEUS_VERSION: "v3.17.0"
   # Keep in step with the vmsingle version the victoria-metrics-k8s-stack chart deploys.
   # renovate: datasource=github-releases depName=VictoriaMetrics/VictoriaMetrics
-  VICTORIAMETRICS_VERSION: "v1.158.0"
+  VICTORIAMETRICS_VERSION: "v1.159.0"
 
 jobs:
   prometheus-rules:
