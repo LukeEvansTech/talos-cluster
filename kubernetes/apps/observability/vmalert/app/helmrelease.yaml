@@ -146,18 +146,21 @@ spec:
               rules:
                 - alert: CustomAppLoggedError
                   # The apps log JSON with a level, a traceback as part of its one record; a job that does not
-                  # still prints "Traceback". No app logged either in the four weeks before this rule.
+                  # still prints "Traceback". No labelled pod logged either in the four weeks before this rule.
                   expr: >-
                     _time:15m {kubernetes.pod_namespace="custom"}
+                    "kubernetes.pod_labels.app.kubernetes.io/name":*
                     (level:=ERROR OR level:=CRITICAL OR "Traceback (most recent call last)")
                     | stats by ("kubernetes.pod_labels.app.kubernetes.io/name") count() as errors
                     | rename "kubernetes.pod_labels.app.kubernetes.io/name" as app
                   labels:
                     severity: warning
+                    # the alert clears when the window passes, which is not a recovery
+                    pushover_event: "true"
                     namespace: custom
                   annotations:
                     summary: "{{ $labels.app }} logged an error in the last 15 minutes."
-                    description: "What broke: kubectl -n custom logs deploy/{{ $labels.app }}, the lines with level ERROR."
+                    description: "What broke: kubectl -n custom logs -l app.kubernetes.io/name={{ $labels.app }} --since=1h --tail=-1, the lines with level ERROR."
             - name: scanopy
               type: vlogs
               interval: 15m
