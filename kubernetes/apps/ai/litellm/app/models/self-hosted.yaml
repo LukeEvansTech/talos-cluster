@@ -15,7 +15,8 @@ spec:
     apiKey: llama-nvidia
     additional:
       order: 1
-      max_parallel_requests: 2
+      # No max_parallel_requests: LiteLLM answers a call over it with a 429, which fails over to
+      # paid claude, while llama.cpp queues it (docs/docs/apps/litellm.md Timeouts).
       # Forwards reasoning_effort despite drop_params off; the openai/ provider's default
       # allowlist would otherwise strip it (docs/docs/architecture/ai-llm-stack.md Gotchas).
       allowed_openai_params:

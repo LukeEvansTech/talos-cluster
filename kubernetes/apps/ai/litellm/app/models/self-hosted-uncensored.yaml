@@ -15,7 +15,7 @@ spec:
     apiBase: http://llama-nvidia.ai.svc.cluster.local:8080/v1
     apiKey: llama-nvidia
     additional:
-      max_parallel_requests: 2
+      # No max_parallel_requests, as in self-hosted.yaml; here the 429 would reach the caller.
       allowed_openai_params:
         - reasoning_effort
   info:

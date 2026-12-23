@@ -120,6 +120,9 @@ spec:
       top_k: 8
       similarity_threshold: 0.3
   generalSettings:
+    # Without it a caller that gives up leaves its call queued on the GPU
+    # (docs/docs/apps/litellm.md Timeouts).
+    cancel_on_disconnect: true
     health_check_endpoint: /v1/health
     # CRs are the model source of truth, not the DB (docs/docs/apps/litellm.md Design decisions).
     store_model_in_db: false
