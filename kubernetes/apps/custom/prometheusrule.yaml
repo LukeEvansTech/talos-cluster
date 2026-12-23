@@ -86,21 +86,26 @@ spec:
           for: 1h
           labels:
             severity: warning
-        # A new app reports 0 until its first good run, which a daily schedule may owe for a day.
+        # A new app reports 0 until its first good run, which a daily schedule may owe for a day. The
+        # day is counted from the Deployment: a wait in `for` would start again at every rollout.
         - alert: CustomAppLate
           annotations:
             title: >-
               {{ if eq $labels.job "prwatch" }}PRwatch{{ else }}{{ $labels.job | title }}{{ end }}:
               it has never had a good run
             summary: >-
-              {{ $labels.job }} has reported for over 26h and no run has succeeded yet.
+              {{ $labels.job }} was deployed over 26h ago and no run has succeeded yet.
             description: >-
               Its Runs page names what failed, or
               kubectl -n {{ $labels.namespace }} logs deploy/{{ $labels.job }}.
           expr: |-
             max by (namespace, job) (fieldkit_last_success_timestamp_seconds) == 0
               and on (namespace, job) fieldkit_schedule_interval_seconds
-          for: 26h
+              and on (namespace, job) label_replace(
+                time() - kube_deployment_created{namespace="custom"} > 93600,
+                "job", "$1", "deployment", "(.+)"
+              )
+          for: 1h
           labels:
             severity: warning
         # Starts from the Deployments, so an app that was never scraped fires too. The names left

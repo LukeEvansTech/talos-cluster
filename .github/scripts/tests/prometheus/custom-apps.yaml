@@ -90,7 +90,8 @@ tests:
                 kubectl -n custom logs deploy/lurcher.
 
   # Late: okimono's last good run was at 0 on a daily schedule, so it is late from 36h and tells at
-  # 37h. subspy has the same age inside a longer wait, klaxon has no schedule, and firmwatch is new.
+  # 37h. subspy has the same age inside a longer wait and klaxon has no schedule. firmwatch, deployed at 0,
+  # has never had a good run; a rollout at 30h takes its series away and must not restart its day.
   - interval: 5m
     input_series:
       - series: 'fieldkit_last_success_timestamp_seconds{job="okimono", namespace="custom"}'
@@ -104,9 +105,11 @@ tests:
       - series: 'fieldkit_last_success_timestamp_seconds{job="klaxon", namespace="custom"}'
         values: "1x480"
       - series: 'fieldkit_last_success_timestamp_seconds{job="firmwatch", namespace="custom"}'
-        values: "0x480"
+        values: "0x359 stale 0x120"
       - series: 'fieldkit_schedule_interval_seconds{job="firmwatch", namespace="custom"}'
         values: "86400x480"
+      - series: 'kube_deployment_created{job="kube-state-metrics", namespace="custom", deployment="firmwatch"}'
+        values: "0x480"
     alert_rule_test:
       - eval_time: 25h
         alertname: CustomAppLate
@@ -132,7 +135,7 @@ tests:
             exp_annotations:
               title: "Firmwatch: it has never had a good run"
               summary: >-
-                firmwatch has reported for over 26h and no run has succeeded yet.
+                firmwatch was deployed over 26h ago and no run has succeeded yet.
               description: >-
                 Its Runs page names what failed, or kubectl -n custom logs deploy/firmwatch.
 

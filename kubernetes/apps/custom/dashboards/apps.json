@@ -28,7 +28,7 @@
       "id": 1,
       "type": "table",
       "title": "Apps",
-      "description": "One row per app built on the shared library. Of the time allowed: the age of the last good run against one and a half times the wait between runs; over 100% is late, and an app with no schedule has none.",
+      "description": "One row per app built on the shared library. Of the time allowed: the age of the last good run against one and a half times the wait between runs; over 100% is late, and an app with no schedule has none. Answering is no when its metrics are not being read.",
       "datasource": {
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
@@ -60,6 +60,41 @@
           "noValue": "-"
         },
         "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Answering"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "yes",
+                        "color": "transparent",
+                        "index": 0
+                      },
+                      "0": {
+                        "text": "no",
+                        "color": "red",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
           {
             "matcher": {
               "id": "byName",
@@ -483,6 +518,17 @@
           "instant": true,
           "range": false,
           "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max by (job) (fieldkit_build_info) or 0 * max by (job) (label_replace(kube_deployment_created{namespace=\"custom\", deployment!~\"maps|rearview-small|reconcilable|valhalla\"}, \"job\", \"$1\", \"deployment\", \"(.+)\"))",
+          "refId": "K",
+          "instant": true,
+          "range": false,
+          "format": "table"
         }
       ],
       "transformations": [
@@ -497,7 +543,7 @@
           "id": "filterFieldsByName",
           "options": {
             "include": {
-              "pattern": "^(job|version|status|Value #[BCEFGHIJ])$"
+              "pattern": "^(job|version|status|Value #[BCEFGHIJK])$"
             }
           }
         },
@@ -506,20 +552,22 @@
           "options": {
             "indexByName": {
               "job": 0,
-              "version": 1,
-              "Value #B": 2,
-              "Value #C": 3,
-              "status": 4,
-              "Value #E": 5,
-              "Value #F": 6,
-              "Value #G": 7,
-              "Value #H": 8,
-              "Value #I": 9,
-              "Value #J": 10
+              "Value #K": 1,
+              "version": 2,
+              "Value #B": 3,
+              "Value #C": 4,
+              "status": 5,
+              "Value #E": 6,
+              "Value #F": 7,
+              "Value #G": 8,
+              "Value #H": 9,
+              "Value #I": 10,
+              "Value #J": 11
             },
             "renameByName": {
               "job": "App",
               "version": "Version",
+              "Value #K": "Answering",
               "status": "Last run",
               "Value #B": "Last good run",
               "Value #C": "Of the time allowed",
