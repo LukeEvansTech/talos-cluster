@@ -9,31 +9,6 @@ spec:
   groups:
     - name: loops
       rules:
-        # Alerts on the outcome, not process health: a read counts only when the log store
-        # answered. Reads run every 5 minutes, so 1h is many missed in a row; the metric is 0
-        # until the first read ends, hence the wait.
-        - alert: LoopsNotReading
-          annotations:
-            summary: >-
-              The Loops app has not read the log store in over 1h, so its loops and runs are stale.
-            description: >-
-              The last read by the Loops app in which the log store answered finished
-              {{ $value | humanizeDuration }} ago. Its Reads page names what failed, or
-              kubectl -n custom logs deploy/loops.
-          expr: |-
-            time() - loops_last_success_timestamp_seconds > 3600
-          for: 30m
-          labels:
-            severity: warning
-        - alert: LoopsMetricsMissing
-          annotations:
-            summary: >-
-              The Loops app's /metrics has not been scraped for 30m, so its reads are unmonitored.
-          expr: |-
-            absent(loops_last_success_timestamp_seconds)
-          for: 30m
-          labels:
-            severity: warning
         # Loops sends the request itself. Cover a missing registration without putting
         # the request text in labels. Allow a short scrape gap during a rollout.
         - alert: LoopNeedsYouWithoutPhone

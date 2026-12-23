@@ -32,9 +32,9 @@ the underlying fix is to stop loading a whole source into memory at once, which 
 Catching the next failure no longer depends on the heap holding.
 `lurcher_last_success_timestamp_seconds` records the time of the last run that actually
 delivered (closed success, at least one board scraped, no send failures), and
-`LurcherNotDelivering` pages when that age passes 36 hours, sized against a run that takes
-about an hour and one tolerated missed day. `LurcherMetricsMissing` covers the metric
-disappearing entirely, which the outcome alert cannot see.
+`CustomAppLate`, the rule every app in `custom` shares, fires when that age passes one and a half
+times the wait between runs (36 hours for a daily run) for an hour. `CustomAppMetricsMissing`
+covers the metric disappearing entirely, which the outcome alert cannot see.
 
 ## How to recognise fast
 

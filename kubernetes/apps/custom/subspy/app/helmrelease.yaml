@@ -31,6 +31,7 @@ spec:
               SUBSPY_ALLOWED_HOSTS: subspy.${SECRET_DOMAIN}
               # Scheduled polls run only in these hours (London time); the first of the morning
               # reads what was posted overnight. Check now works at any hour.
+              # CustomAppLate needs these hours: without them Subspy publishes no interval to be late by.
               SUBSPY_POLL_HOURS: "07:00-23:00"
               LLM_PROVIDER: openai
               OPENAI_API_BASE_URL: http://litellm.ai.svc.cluster.local:4000/v1

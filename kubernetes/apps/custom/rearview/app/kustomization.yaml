@@ -7,7 +7,6 @@ resources:
   - ./pvc.yaml
   - ./resourceclaimtemplate.yaml
   - ./helmrelease.yaml
-  - ./prometheusrule.yaml
   # Backups only, not the full volsync component: its pvc.yaml would provision the PVC from a
   # ReplicationDestination.
   - ../../../../components/volsync/nfs

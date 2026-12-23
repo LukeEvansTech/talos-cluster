@@ -31,25 +31,3 @@ tests:
                 The last film document arrived 8d 4h 0m 0s ago. Check the Ops page for refused
                 publishes, and the latest curatorfilmjudge or curatortvjudge Job's logs for REVIEW PAGE
                 NOT UPDATED.
-      - eval_time: 196h
-        alertname: CuratorMetricsMissing
-        exp_alerts: []
-
-  # CuratorMetricsMissing: no series at all for 30m.
-  - interval: 1m
-    input_series:
-      - series: 'up{job="unrelated"}'
-        values: "1x60"
-    alert_rule_test:
-      - eval_time: 20m
-        alertname: CuratorMetricsMissing
-        exp_alerts: []
-      - eval_time: 45m
-        alertname: CuratorMetricsMissing
-        exp_alerts:
-          - exp_labels:
-              severity: warning
-            exp_annotations:
-              summary: >-
-                curator /metrics has not been scraped for 30m, so review document delivery is
-                unmonitored.
