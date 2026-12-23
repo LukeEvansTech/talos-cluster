@@ -788,6 +788,14 @@
       allowedVersions: "!/^2\\.7\\.7$/",
     },
     {
+      // Both ship ua-parser-js v2, which has no default export, so the server crashes on start
+      // (schlagmichdoch/PairDrop#559). Drop once a fixed tag ships.
+      description: "pairdrop: skip the broken 1.11.4 and 1.11.5 images",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/schlagmichdoch/pairdrop"],
+      allowedVersions: "!/^v1\\.11\\.[45]$/",
+    },
+    {
       // Paper lists new Minecraft versions before any STABLE build exists
       // (e.g. 26.2 shipped ALPHA/BETA only, PR #3533); the itzg image
       // defaults PAPER_CHANNEL to stable-only, so merging early crash-loops
