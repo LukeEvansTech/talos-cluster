@@ -26,7 +26,7 @@ spec:
       APP: *app
       NEWSLETTER_LINKS: >-
         {"/": "/open", "?": {"phone": "deals"}}
-      VOLSYNC_CAPACITY: 2Gi
+      VOLSYNC_CAPACITY: 5Gi
       VOLSYNC_PUID: "65532"
       VOLSYNC_PGID: "65532"
       HOMEPAGE_NAME: Sleeper
