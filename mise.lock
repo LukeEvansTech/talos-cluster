@@ -570,7 +570,7 @@ version = "9.0.2"
 backend = "pipx:isort"
 
 [[tools."pipx:pylint"]]
-version = "4.2.0"
+version = "4.2.1"
 backend = "pipx:pylint"
 
 [[tools."pipx:yamllint"]]
