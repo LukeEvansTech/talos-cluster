@@ -65,11 +65,12 @@ behaviour in context.
 ### `BmcEventLogWarning` and other "an event-log entry exists" alerts
 
 **Signature:** an alert whose expression is the presence of a BMC System Event Log entry
-(`idrac_events_log_entry`), for a fault dated days ago, while the live health metric for that
+(`idrac_events_log_entry`), for a fault that is over, while the live health metric for that
 component (`idrac_power_supply_health`, and so on) reads OK.
 
 **Why:** the SEL is history, not state. A power-supply failure logged during a power cut stays in
-the log for the exporter's `maxage` window (7 days) after the supply is back to normal.
+the log after the supply is back to normal, and `BmcEventLogWarning` fires for 24 hours from when
+Prometheus first saw the entry.
 
 **Re-verify:** read the health metric for the component named in the entry before believing the
 log entry. Clearing the SEL is cosmetic while the hardware is still faulting, and it is

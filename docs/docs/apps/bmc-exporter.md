@@ -97,5 +97,9 @@ matches a second socket (`CPU1 Temp`) without also catching the much cooler `CPU
 
 Supermicro SEL entries surface as `idrac_events_log_entry`, bounded to `severity: warning` and
 `maxage: 7d` in the exporter config, since `message` is a label and an unfiltered log would be a
-cardinality risk. The `BmcEventLogWarning` rule's aggregation choice and two exclusion codes have
-their own history in [KB-037](../troubleshooting/kb/037-bmc-event-log-per-entry-alert-storm.md).
+cardinality risk. `BmcEventLogWarning` fires for 24 hours from when Prometheus first saw an entry,
+so a new or renamed host, or a gap of more than six hours in the scrape history, can raise old
+entries once more. The exporter drops an entry whose own timestamp is over 7 days old, so a BMC
+whose clock has reset to an old date raises nothing. The rule's
+aggregation choice and two exclusion codes have their own history in
+[KB-037](../troubleshooting/kb/037-bmc-event-log-per-entry-alert-storm.md).
