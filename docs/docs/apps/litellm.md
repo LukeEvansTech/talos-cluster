@@ -112,8 +112,9 @@ See the [AI / LLM stack](../architecture/ai-llm-stack.md) page for how it fits t
   fallback, so its 400 reaches the caller and shows only as a failed response. On `claude`, a
   reply whose `model` is not `claude` is the same failure seen from a client.
 - `LiteLLMKeyBudgetSpent` and `LiteLLMKeyBudgetLow` watch each app's own cap (`maxBudget` in
-  `virtualkeys/`), which can run out while the provider budget is healthy. LiteLLM sets the gauge
-  on a key's calls, so after a reset or a raised cap the alert clears on that app's next call.
+  `virtualkeys/`), which can run out while the provider budget is healthy. They rely on
+  `prometheus_initialize_budget_metrics`, which refreshes every key's gauge every five minutes. A
+  refused call never sets the gauge, so without it a restart would silence a spent key.
 - `claude` and `claude-opus` each have two deployments, one per Anthropic account key
   (`models/<group>.yaml` and `models/<group>-key2.yaml`). Requests shuffle across both, and the
   pinned `id` values (`claude-key1`, `claude-key2`, …) are the `model_id` label the dashboard's

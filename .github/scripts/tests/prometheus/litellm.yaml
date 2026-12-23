@@ -209,7 +209,7 @@ tests:
               api_key_alias: spent
             exp_annotations:
               summary: >-
-                LiteLLM key spent has spent its budget, so its app's model calls fail until the cap is raised or resets
+                LiteLLM key spent has under 1% of its budget left, so its app's model calls fail or are about to, until the cap is raised or resets
       - eval_time: 5m
         alertname: LiteLLMKeyBudgetLow
         exp_alerts:

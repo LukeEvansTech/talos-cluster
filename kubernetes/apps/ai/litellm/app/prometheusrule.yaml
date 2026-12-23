@@ -137,8 +137,8 @@ spec:
               < 0.01
           annotations:
             summary: >-
-              LiteLLM key {{ $labels.api_key_alias }} has spent its budget, so its app's model calls
-              fail until the cap is raised or resets
+              LiteLLM key {{ $labels.api_key_alias }} has under 1% of its budget left, so its app's model
+              calls fail or are about to, until the cap is raised or resets
           labels:
             severity: critical
         - alert: LiteLLMKeyBudgetLow
