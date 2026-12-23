@@ -95,6 +95,12 @@ client with no callback, named `agent-<who>`; it swaps the client's secret for a
 request from it that changes state. The component lists the accepted program clients.
 `agent-bellhop`, which gathers every app's alerts, may read `/api/v1/notifications` and nothing else.
 
+An app that keeps something per person adds the `pocket-id-person` component after
+`pocket-id-phone`. The gateway then sends the signed-in account's Pocket ID user ID in
+`X-Signed-In-Account`, for a browser and the phone app alike, and drops any copy the caller sent. A
+program's ID is `client-<client ID>`. The app decides who each ID is: Acreage reads
+`ACREAGE_PEOPLE` and refuses an ID that is not on it, so list the programs too.
+
 VictoriaLogs, Prometheus and Alertmanager accept one program client of their own, `agent-monitoring`,
 which no other app accepts. It reads those three and nothing else, so a scheduled run that only
 checks on the cluster holds no key to the apps.
