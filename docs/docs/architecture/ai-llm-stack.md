@@ -191,7 +191,7 @@ The model column shows where to change the setting.
 
 | App                | Namespace | Key env var            | Model setting                                             |
 | ------------------ | --------- | ---------------------- | --------------------------------------------------------- |
-| `acreage`          | `custom`  | `ACREAGE_LLM_KEY`      | `ACREAGE_LLM_MODEL`, `ACREAGE_VERIFY_MODEL`, 30 USD per 30d |
+| `acreage`          | `custom`  | `ACREAGE_LLM_KEY`      | `ACREAGE_LLM_MODEL`, `ACREAGE_VERIFY_MODEL`, 120 USD per 30d |
 | `changedetection`  | `default` | `LLM_API_KEY`          | `LLM_MODEL` (HelmRelease); `openai/claude`                |
 | `subspy`           | `default` | `OPENAI_API_KEY`       | `OPENAI_MODEL` (HelmRelease)                              |
 | `jobops`           | `default` | `LLM_API_KEY`          | `MODEL` (HelmRelease), overridable in its UI              |
