@@ -23,7 +23,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/acreage
-              tag: 0.40.0@sha256:8f35aa41e5e70772bb534d1fd1121b56631fa2512c5790ed004681a743ffb4c3
+              tag: 0.41.0@sha256:d7b73a341076477b088ad35b83abe0755813cb418ff4dbd70c37571a390d7762
             env:
               TZ: ${TIMEZONE}
               APNS_TOPIC: com.codelooks.acreage
@@ -37,6 +37,8 @@ spec:
               ACREAGE_VERIFY_MODEL: claude-opus
               # Drive times come from road routes, which know ferries; a model guess does not.
               ACREAGE_ROUTER_URL: http://valhalla.custom.svc.cluster.local:8002
+              # Area briefs search the web by village name. Without this there are none.
+              ACREAGE_SEARCH_URL: http://searxng.default.svc.cluster.local:8080
               MAPS_URL: https://maps.${SECRET_DOMAIN}
             envFrom:
               - secretRef:
@@ -47,6 +49,9 @@ spec:
                   optional: true
               - secretRef:
                   name: acreage-stations
+                  optional: true
+              - secretRef:
+                  name: acreage-area
                   optional: true
             probes:
               liveness:
@@ -81,7 +86,7 @@ spec:
                 cpu: 25m
                 memory: 128Mi
               limits:
-                memory: 512Mi
+                memory: 1Gi
     defaultPodOptions:
       automountServiceAccountToken: false
       imagePullSecrets:
