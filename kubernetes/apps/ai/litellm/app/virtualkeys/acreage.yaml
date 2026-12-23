@@ -12,7 +12,7 @@ spec:
   keyAlias: acreage
   secretName: litellm-key-acreage
   secretKey: api-key
-  maxBudget: "30"
+  maxBudget: "120"
   budgetDuration: 30d
   # A failed request should retry without caching a fallback answer.
   models:
