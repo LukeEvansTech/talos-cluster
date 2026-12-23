@@ -152,7 +152,8 @@ spec:
           for: 30m
           labels:
             severity: warning
-        # idrac_events_log_entry's value is a timestamp; presence, not value, is the signal.
+        # Fires for 24h from when Prometheus first saw an entry, not for the log's whole 7 days.
+        # Entries are matched on their timestamp (the metric's value): a full log renumbers its ids.
         # Aggregated per fault (job, instance, severity, message), not per SEL entry's own `id`
         # (docs/docs/troubleshooting/kb/037-bmc-event-log-per-entry-alert-storm.md).
         # PWR-0020 ("First AC Power on") excluded by exact code, not the PWR- prefix,
@@ -162,12 +163,18 @@ spec:
         # unattended blue-screen is what this alert exists to catch.
         - alert: BmcEventLogWarning
           annotations:
-            summary: "{{ $labels.instance }} logged {{ $value }} {{ $labels.severity }} hardware event(s) in the last 7d: {{ $labels.message }}"
+            summary: "{{ $labels.instance }} logged {{ $value }} {{ $labels.severity }} new hardware event(s) in the last 24h: {{ $labels.message }}"
           expr: |-
-            count by (job, instance, severity, message) (
-              idrac_events_log_entry{job=~"bmc-exporter.*", message!~".*PWR-0020.*"}
-              unless
-              idrac_events_log_entry{job="bmc-exporter-workstation", message=~".*SYS-006[79].*"}
+            sum by (job, instance, severity, message) (
+              count_values by (job, instance, severity, message) ("logged",
+                idrac_events_log_entry{job=~"bmc-exporter.*", message!~".*PWR-0020.*"}
+                unless
+                idrac_events_log_entry{job="bmc-exporter-workstation", message=~".*SYS-006[79].*"}
+              )
+              unless on (job, instance, message, logged)
+              count_values by (job, instance, severity, message) ("logged",
+                last_over_time(idrac_events_log_entry{job=~"bmc-exporter.*"}[6h] offset 1d)
+              )
             ) > 0
           for: 5m
           labels:

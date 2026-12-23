@@ -1,0 +1,57 @@
+---
+# promtool unit tests for BmcEventLogWarning; run by .github/scripts/check_prometheus_rules.py.
+rule_files:
+  - kubernetes/apps/observability/bmc-exporter/app/prometheusrule.yaml
+evaluation_interval: 5m
+tests:
+  # One entry, first seen at 1h, with a 2h scrape gap from 6h: it alerts for a day and the gap is not
+  # a new entry. The same fault two days later alerts again and counts itself alone.
+  - interval: 5m
+    input_series:
+      - series: 'idrac_events_log_entry{job="bmc-exporter",instance="a",severity="Critical",id="1",message="PSU"}'
+        values: "_x11 100x59 _x24 100x700"
+      - series: 'idrac_events_log_entry{job="bmc-exporter",instance="a",severity="Critical",id="2",message="PSU"}'
+        values: "_x599 900x200"
+    alert_rule_test:
+      - eval_time: 2h
+        alertname: BmcEventLogWarning
+        exp_alerts: &fault
+          - exp_labels:
+              job: bmc-exporter
+              instance: a
+              severity: warning
+              message: PSU
+            exp_annotations:
+              summary: "a logged 1 Critical new hardware event(s) in the last 24h: PSU"
+      - eval_time: 24h
+        alertname: BmcEventLogWarning
+        exp_alerts: *fault
+      - eval_time: 26h
+        alertname: BmcEventLogWarning
+        exp_alerts: []
+      - eval_time: 31h
+        alertname: BmcEventLogWarning
+        exp_alerts: []
+      - eval_time: 51h
+        alertname: BmcEventLogWarning
+        exp_alerts: *fault
+  # A full log renumbers an old entry: nothing new happened.
+  - interval: 5m
+    input_series:
+      - series: 'idrac_events_log_entry{job="bmc-exporter",instance="a",severity="Critical",id="4096",message="PSU"}'
+        values: "100x599 _x200"
+      - series: 'idrac_events_log_entry{job="bmc-exporter",instance="a",severity="Critical",id="4095",message="PSU"}'
+        values: "_x599 100x200"
+    alert_rule_test:
+      - eval_time: 51h
+        alertname: BmcEventLogWarning
+        exp_alerts: []
+  # The log is cleared and the same fault comes back under the same id two hours later.
+  - interval: 5m
+    input_series:
+      - series: 'idrac_events_log_entry{job="bmc-exporter",instance="a",severity="Critical",id="1",message="PSU"}'
+        values: "100x599 _x24 900x200"
+    alert_rule_test:
+      - eval_time: 53h
+        alertname: BmcEventLogWarning
+        exp_alerts: *fault

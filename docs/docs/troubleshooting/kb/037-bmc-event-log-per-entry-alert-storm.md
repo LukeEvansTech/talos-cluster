@@ -3,6 +3,9 @@
 **Status:** Resolved (PR #4662, 2026-08-26). PR #4153 (2026-08-09) added the `PWR-0020` exclusion
 before this fix landed; PR #5397 (2026-09-25) added the workstation-only exclusion afterward. Both
 exclusions are message-label matchers that work independently of the `count by` aggregation below.
+Since 2026-12-23 an entry alerts for 24 hours from when Prometheus first saw it, not for the 7 days
+the exporter keeps it. Entries are matched on their timestamp, because a full log renumbers every
+`id` when a new event arrives.
 
 ## Symptom
 
@@ -29,7 +32,7 @@ a BMC reset, from re-firing the entire 7-day backlog at once.
 
 Two exclusions apply as `message` matchers on the underlying metric, independent of the
 aggregation above and added at different times, both load-bearing for the same reason (an
-uninteresting log entry that would otherwise page for the full 7-day window):
+uninteresting log entry that would otherwise page for its full window):
 
 - `PWR-0020` ("First AC Power on") is informational and fires once per node on every rack
   power-up. Four fired across a maintenance window and kept paging six days later before this was

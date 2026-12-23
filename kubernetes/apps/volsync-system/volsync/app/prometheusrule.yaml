@@ -24,7 +24,8 @@ spec:
           annotations:
             summary: >-
               {{ $labels.obj_namespace }}/{{ $labels.obj_name }} volume is out of sync
-          for: 5m
+          # A new app is out of sync until its first backup, normally under 15 minutes.
+          for: 15m
           labels:
             severity: critical
 
