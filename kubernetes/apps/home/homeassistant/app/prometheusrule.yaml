@@ -71,6 +71,8 @@ spec:
               HA has marked the {{ $labels.friendly_name }} climate entity unavailable for
               30 minutes. Tado Hijack is loaded but not getting zone data; check the
               integration and the API quota.
+            link_name: Home Assistant
+            link_url: https://homeassistant.${SECRET_DOMAIN}/config/integrations/integration/tado_hijack
             summary: tado zone unavailable in Home Assistant.
           expr: |-
             homeassistant_entity_available{entity=~"climate\\..*"} == 0
@@ -242,6 +244,8 @@ spec:
               down or the login has failed. Check the integration page in Home Assistant.
               (Last Update Time is used because the value sensors such as state of charge
               retain their last reading and stay available through failed polls.)
+            link_name: Home Assistant
+            link_url: https://homeassistant.${SECRET_DOMAIN}/config/integrations/integration/mg_saic
             summary: MG EV4 unavailable in Home Assistant.
           expr: >-
             homeassistant_entity_available{entity="sensor.mg_mg4_electric_last_update_time"} == 0
@@ -254,6 +258,8 @@ spec:
               Status polls have failed for 2 hours (Data Freshness "failed") while the
               integration itself stays loaded, so the value sensors are showing retained
               readings. Check the MG SAIC integration page and the iSMART login.
+            link_name: Home Assistant
+            link_url: https://homeassistant.${SECRET_DOMAIN}/config/integrations/integration/mg_saic
             summary: MG EV4 status polls failing.
           expr: >-
             homeassistant_binary_sensor_state{entity="binary_sensor.mg_ev4_polls_failed"} == 1
@@ -324,6 +330,8 @@ spec:
               Every Volvo entity has been unavailable to Home Assistant for 6 hours. Check
               Home Assistant for a Volvo reauthentication prompt first; otherwise the Volvo
               cloud or the integration is down.
+            link_name: Home Assistant
+            link_url: https://homeassistant.${SECRET_DOMAIN}/config/integrations/integration/volvo
             summary: Volvo unavailable in Home Assistant.
           expr: >-
             max(homeassistant_entity_available{entity=~"(binary_sensor|sensor)\\.volvo_xc90_.*"}) == 0
