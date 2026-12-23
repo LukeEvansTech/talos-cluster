@@ -42,9 +42,10 @@ kind: CiliumNetworkPolicy
 metadata:
   name: allow-searxng-from-lurcher
 spec:
-  # lurcher (custom) searches for the agency behind a matched advert; it calls SearXNG by its
-  # ClusterIP DNS name. Additive to the policies above; only the search port is opened.
-  description: "Allow lurcher (custom) to reach searxng"
+  # lurcher (custom) searches for the agency behind a matched advert, and acreage (custom) for pages
+  # about a village; both call SearXNG by its ClusterIP DNS name. Additive to the policies above;
+  # only the search port is opened.
+  description: "Allow lurcher and acreage (custom) to reach searxng"
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: searxng
@@ -53,6 +54,9 @@ spec:
         - matchLabels:
             io.kubernetes.pod.namespace: custom
             app.kubernetes.io/name: lurcher
+        - matchLabels:
+            io.kubernetes.pod.namespace: custom
+            app.kubernetes.io/name: acreage
       toPorts:
         - ports:
             - port: "8080"
