@@ -28,6 +28,8 @@ spec:
             env:
               TZ: ${TIMEZONE}
               DISABLE_DOWNLOAD_ENDPOINT_AUTH: "true"
+              # Hides the form only: the API still accepts the password.
+              DISABLE_USERPASS_LOGIN: "true"
               ENABLE_SCHEDULED_RESCAN: "true"
               RESCAN_ON_FILESYSTEM_CHANGE: "false"
               SCHEDULED_RESCAN_CRON: "0 3 * * *"

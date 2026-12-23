@@ -27,6 +27,7 @@ spec:
               TZ: ${TIMEZONE}
               BASE_URL: https://{{ .Release.Name }}.${SECRET_DOMAIN}
               CREATE_ADMIN: "1"
+              DISABLE_LOCAL_AUTH: "1"
               POLLING_SCHEDULER: entry_frequency
               POLLING_FREQUENCY: "5"
               RUN_MIGRATIONS: "1"
