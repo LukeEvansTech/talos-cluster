@@ -11,6 +11,7 @@ resources:
   - ./acreage/ks.yaml
   - ./bellhop/ks.yaml
   - ./briefing/ks.yaml
+  - ./grafanadashboard.yaml
   - ./loops/ks.yaml
   - ./namespace.yaml
   - ./netpol.yaml
@@ -36,6 +37,16 @@ resources:
   - ./sleeper/ks.yaml
   - ./subspy/ks.yaml
   - ./valhalla/ks.yaml
+configMapGenerator:
+  - name: custom-apps-dashboard
+    namespace: custom
+    files:
+      - apps.json=./dashboards/apps.json
+    options:
+      disableNameSuffixHash: true
+      annotations:
+        # Keeps Grafana's ${DS_PROMETHEUS} from being blanked by Flux postBuild substitution.
+        kustomize.toolkit.fluxcd.io/substitute: disabled
 patches:
   # Every app here sits in the Custom homepage group (first on the page; homepage
   # settings.yaml layout), so a new app lands there without setting it itself.
