@@ -1,0 +1,46 @@
+---
+# promtool unit tests for AutobrrNetworkUnmonitored; run by .github/scripts/check_prometheus_rules.py.
+# "down" loses its channel at 10m, with a scrape gap from 40m to 60m: one alert, not a restarted hour.
+# "up" stays monitored through the same gap. "back" recovers at 2h and clears. "gone" mismatches for
+# two minutes and then disappears: with a one-hour window it would fire at 70m.
+rule_files:
+  - kubernetes/apps/downloads/autobrr/app/prometheusrule.yaml
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'autobrr_irc_channel_enabled_total{network="down"}'
+        values: "1x39 _x20 1x120"
+      - series: 'autobrr_irc_channel_monitored_total{network="down"}'
+        values: "1x9 0x29 _x20 0x120"
+      - series: 'autobrr_irc_channel_enabled_total{network="up"}'
+        values: "1x39 _x20 1x120"
+      - series: 'autobrr_irc_channel_monitored_total{network="up"}'
+        values: "1x39 _x20 1x120"
+      - series: 'autobrr_irc_channel_enabled_total{network="back"}'
+        values: "1x180"
+      - series: 'autobrr_irc_channel_monitored_total{network="back"}'
+        values: "0x119 1x60"
+      - series: 'autobrr_irc_channel_enabled_total{network="gone"}'
+        values: "1x11 stale"
+      - series: 'autobrr_irc_channel_monitored_total{network="gone"}'
+        values: "1x9 0x1 stale"
+    alert_rule_test:
+      - eval_time: 70m
+        alertname: AutobrrNetworkUnmonitored
+        exp_alerts:
+          - &down
+            exp_labels:
+              network: down
+              severity: critical
+            exp_annotations:
+              summary: down is not being monitored by Autobrr
+          - exp_labels:
+              network: back
+              severity: critical
+            exp_annotations:
+              summary: back is not being monitored by Autobrr
+      - eval_time: 125m
+        alertname: AutobrrNetworkUnmonitored
+        exp_alerts:
+          - *down

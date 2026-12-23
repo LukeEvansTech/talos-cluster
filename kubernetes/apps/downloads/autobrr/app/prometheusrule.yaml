@@ -9,8 +9,11 @@ spec:
     - name: autobrr.rules
       rules:
         - alert: AutobrrNetworkUnmonitored
+          # The seedbox scrape drops out for minutes at a time, and each gap restarted the hour.
+          # The window stays under `for`, so a short mismatch before a longer gap cannot fire alone.
           expr: |-
-            autobrr_irc_channel_enabled_total != autobrr_irc_channel_monitored_total
+            last_over_time(autobrr_irc_channel_enabled_total[45m])
+              != last_over_time(autobrr_irc_channel_monitored_total[45m])
           for: 1h
           annotations:
             summary: >-
