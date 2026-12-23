@@ -27,7 +27,7 @@ spec:
   postBuild:
     substitute:
       APP: *app
-      VOLSYNC_CAPACITY: 1Gi
+      VOLSYNC_CAPACITY: 20Gi
       HOMEPAGE_NAME: RedditVault
       HOMEPAGE_ICON: /icons/dracula/redditvault.svg
       HOMEPAGE_DESCRIPTION: Reddit saved items viewer
