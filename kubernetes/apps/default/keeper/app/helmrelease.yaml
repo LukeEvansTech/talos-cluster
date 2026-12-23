@@ -21,7 +21,7 @@ spec:
           app:
             image:
               repository: ghcr.io/ridafkih/keeper-services
-              tag: 2.34@sha256:93943464fafa63e10544ee2c059defdc5c5bd2c5315bce5d31ddb90f4c38179a
+              tag: 2.34@sha256:08d83790da5e22c4cbc66fad87827a0b89678e0dff8c6274a394b1f19dd5adb7
             env:
               TZ: ${TIMEZONE}
               BETTER_AUTH_URL: "https://keeper.${SECRET_DOMAIN}"
