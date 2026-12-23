@@ -1,0 +1,26 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: redditvault
+  namespace: custom
+spec:
+  groups:
+    - name: redditvault
+      rules:
+        # The metric is when the oldest unsent page was queued, 0 with none waiting. Pages are sent
+        # by the daily sync, so 30h means two syncs in a row could not send it.
+        - alert: RedditvaultArchiveStuck
+          annotations:
+            summary: >-
+              A page linked from a saved Reddit post has waited over 30h to reach the bookmark
+              archive.
+            description: >-
+              The oldest was queued {{ $value | humanizeDuration }} ago. The Runs page says why, or
+              kubectl -n custom logs deploy/redditvault.
+          expr: |-
+            time() - max(redditvault_archive_oldest_unsent_timestamp_seconds > 0) > 108000
+          for: 15m
+          labels:
+            severity: warning
