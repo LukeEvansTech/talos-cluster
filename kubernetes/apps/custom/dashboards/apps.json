@@ -98,6 +98,22 @@
                 }
               },
               {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "special",
+                    "options": {
+                      "match": "null+nan",
+                      "result": {
+                        "text": "-",
+                        "color": "transparent",
+                        "index": 9
+                      }
+                    }
+                  }
+                ]
+              },
+              {
                 "id": "thresholds",
                 "value": {
                   "mode": "absolute",
@@ -153,6 +169,17 @@
                       "interrupted": {
                         "color": "red",
                         "index": 3
+                      }
+                    }
+                  },
+                  {
+                    "type": "special",
+                    "options": {
+                      "match": "null+nan",
+                      "result": {
+                        "text": "-",
+                        "color": "transparent",
+                        "index": 9
                       }
                     }
                   }
@@ -225,6 +252,22 @@
             },
             "properties": [
               {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "special",
+                    "options": {
+                      "match": "null+nan",
+                      "result": {
+                        "text": "-",
+                        "color": "text",
+                        "index": 9
+                      }
+                    }
+                  }
+                ]
+              },
+              {
                 "id": "custom.cellOptions",
                 "value": {
                   "type": "color-text"
@@ -270,6 +313,22 @@
               "options": "Last alert failed"
             },
             "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "special",
+                    "options": {
+                      "match": "null+nan",
+                      "result": {
+                        "text": "-",
+                        "color": "text",
+                        "index": 9
+                      }
+                    }
+                  }
+                ]
+              },
               {
                 "id": "unit",
                 "value": "s"
@@ -419,7 +478,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "time() - max by (job) (fieldkit_notification_last_timestamp_seconds{status=\"failed\"})",
+          "expr": "time() - max by (job) (fieldkit_notification_last_timestamp_seconds{status=\"failed\"}) or max by (job) (fieldkit_build_info) * NaN",
           "refId": "J",
           "instant": true,
           "range": false,
