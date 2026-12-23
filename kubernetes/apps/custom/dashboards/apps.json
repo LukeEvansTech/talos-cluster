@@ -982,7 +982,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "sum by (job) (max by (job, model) (last_over_time(fieldkit_model_spend_usd_total[1d])) - (max by (job, model) (fieldkit_model_spend_usd_total offset 1d) or max by (job, model) (last_over_time(fieldkit_model_spend_usd_total[1d])) * 0))",
+          "expr": "sum by (job) (max by (job, model) (last_over_time(fieldkit_model_spend_usd_total[1d])) - (max by (job, model) (last_over_time(fieldkit_model_spend_usd_total[1h] offset 1d)) or max by (job, model) (last_over_time(fieldkit_model_spend_usd_total[1d])) * 0))",
           "refId": "B",
           "instant": true,
           "range": false,
@@ -993,7 +993,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "sum by (job) (max by (job, model, outcome) (last_over_time(fieldkit_model_calls_total[1d])) - (max by (job, model, outcome) (fieldkit_model_calls_total offset 1d) or max by (job, model, outcome) (last_over_time(fieldkit_model_calls_total[1d])) * 0))",
+          "expr": "sum by (job) (max by (job, model, outcome) (last_over_time(fieldkit_model_calls_total[1d])) - (max by (job, model, outcome) (last_over_time(fieldkit_model_calls_total[1h] offset 1d)) or max by (job, model, outcome) (last_over_time(fieldkit_model_calls_total[1d])) * 0))",
           "refId": "C",
           "instant": true,
           "range": false,
@@ -1004,7 +1004,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "sum by (job) (max by (job, model) (last_over_time(fieldkit_model_calls_total{outcome=\"failed\"}[1d])) - (max by (job, model) (fieldkit_model_calls_total{outcome=\"failed\"} offset 1d) or max by (job, model) (last_over_time(fieldkit_model_calls_total{outcome=\"failed\"}[1d])) * 0))",
+          "expr": "sum by (job) (max by (job, model) (last_over_time(fieldkit_model_calls_total{outcome=\"failed\"}[1d])) - (max by (job, model) (last_over_time(fieldkit_model_calls_total{outcome=\"failed\"}[1h] offset 1d)) or max by (job, model) (last_over_time(fieldkit_model_calls_total{outcome=\"failed\"}[1d])) * 0))",
           "refId": "D",
           "instant": true,
           "range": false,
@@ -1015,7 +1015,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "sum by (job) (last_over_time(fieldkit_http_requests_total{client=\"phone\"}[1d]) - (fieldkit_http_requests_total{client=\"phone\"} offset 1d or last_over_time(fieldkit_http_requests_total{client=\"phone\"}[1d]) * 0))",
+          "expr": "sum by (job) ((increase(fieldkit_http_requests_total{client=\"phone\"}[1d]) and last_over_time(fieldkit_http_requests_total{client=\"phone\"}[1h] offset 1d)) or (increase(fieldkit_http_requests_total{client=\"phone\"}[1d]) > last_over_time(fieldkit_http_requests_total{client=\"phone\"}[1d])) or last_over_time(fieldkit_http_requests_total{client=\"phone\"}[1d]))",
           "refId": "E",
           "instant": true,
           "range": false,
@@ -1026,7 +1026,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "sum by (job) (last_over_time(fieldkit_http_requests_total{client=\"browser\"}[1d]) - (fieldkit_http_requests_total{client=\"browser\"} offset 1d or last_over_time(fieldkit_http_requests_total{client=\"browser\"}[1d]) * 0))",
+          "expr": "sum by (job) ((increase(fieldkit_http_requests_total{client=\"browser\"}[1d]) and last_over_time(fieldkit_http_requests_total{client=\"browser\"}[1h] offset 1d)) or (increase(fieldkit_http_requests_total{client=\"browser\"}[1d]) > last_over_time(fieldkit_http_requests_total{client=\"browser\"}[1d])) or last_over_time(fieldkit_http_requests_total{client=\"browser\"}[1d]))",
           "refId": "F",
           "instant": true,
           "range": false,
@@ -1037,7 +1037,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "sum by (job) (last_over_time(fieldkit_http_requests_total{status=\"5xx\"}[1d]) - (fieldkit_http_requests_total{status=\"5xx\"} offset 1d or last_over_time(fieldkit_http_requests_total{status=\"5xx\"}[1d]) * 0))",
+          "expr": "sum by (job) ((increase(fieldkit_http_requests_total{status=\"5xx\"}[1d]) and last_over_time(fieldkit_http_requests_total{status=\"5xx\"}[1h] offset 1d)) or (increase(fieldkit_http_requests_total{status=\"5xx\"}[1d]) > last_over_time(fieldkit_http_requests_total{status=\"5xx\"}[1d])) or last_over_time(fieldkit_http_requests_total{status=\"5xx\"}[1d]))",
           "refId": "G",
           "instant": true,
           "range": false,
@@ -1048,7 +1048,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "sum by (job) (last_over_time(fieldkit_http_exceptions_total[1d]) - (fieldkit_http_exceptions_total offset 1d or last_over_time(fieldkit_http_exceptions_total[1d]) * 0))",
+          "expr": "sum by (job) ((increase(fieldkit_http_exceptions_total[1d]) and last_over_time(fieldkit_http_exceptions_total[1h] offset 1d)) or (increase(fieldkit_http_exceptions_total[1d]) > last_over_time(fieldkit_http_exceptions_total[1d])) or last_over_time(fieldkit_http_exceptions_total[1d]))",
           "refId": "H",
           "instant": true,
           "range": false,
