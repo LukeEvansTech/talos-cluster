@@ -1,5 +1,5 @@
 ---
-# promtool unit tests for the notification titles of the shared app alerts; run by
+# promtool unit tests for the shared app alerts and their notification titles; run by
 # .github/scripts/check_prometheus_rules.py. One app's two ledgers must render one title, or the
 # notification that groups them falls back to the alert name. An interrupted run (sleeper's second
 # series) must not fire the "recently" alert: a rollout interrupts whatever run is in progress.
@@ -88,3 +88,140 @@ tests:
                 The failed send was 40m 0s ago, so something
                 lurcher meant to tell its owner may not have arrived. See
                 kubectl -n custom logs deploy/lurcher.
+
+  # Late: okimono's last good run was at 0 on a daily schedule, so it is late from 36h and tells at
+  # 37h. subspy has the same age inside a longer wait, klaxon has no schedule, and firmwatch is new.
+  - interval: 5m
+    input_series:
+      - series: 'fieldkit_last_success_timestamp_seconds{job="okimono", namespace="custom"}'
+        values: "1x480"
+      - series: 'fieldkit_schedule_interval_seconds{job="okimono", namespace="custom"}'
+        values: "86400x480"
+      - series: 'fieldkit_last_success_timestamp_seconds{job="subspy", namespace="custom"}'
+        values: "1x480"
+      - series: 'fieldkit_schedule_interval_seconds{job="subspy", namespace="custom"}'
+        values: "172800x480"
+      - series: 'fieldkit_last_success_timestamp_seconds{job="klaxon", namespace="custom"}'
+        values: "1x480"
+      - series: 'fieldkit_last_success_timestamp_seconds{job="firmwatch", namespace="custom"}'
+        values: "0x480"
+      - series: 'fieldkit_schedule_interval_seconds{job="firmwatch", namespace="custom"}'
+        values: "86400x480"
+    alert_rule_test:
+      - eval_time: 25h
+        alertname: CustomAppLate
+        exp_alerts: []
+      - eval_time: 38h
+        alertname: CustomAppLate
+        exp_alerts:
+          - exp_labels:
+              job: okimono
+              namespace: custom
+              severity: warning
+            exp_annotations:
+              title: "Okimono: no good run when one was due"
+              summary: >-
+                okimono has gone 1d 13h 59m 59s without a run that succeeded.
+              description: >-
+                That is over one and a half times the wait between its runs. Its Runs page names what
+                failed, or kubectl -n custom logs deploy/okimono.
+          - exp_labels:
+              job: firmwatch
+              namespace: custom
+              severity: warning
+            exp_annotations:
+              title: "Firmwatch: it has never had a good run"
+              summary: >-
+                firmwatch has reported for over 26h and no run has succeeded yet.
+              description: >-
+                Its Runs page names what failed, or kubectl -n custom logs deploy/firmwatch.
+
+  # Metrics missing: sakuga stops being scraped at 10m and endgame never was. acreage is scraped, and
+  # maps is not built on the shared library.
+  - interval: 1m
+    input_series:
+      - series: 'kube_deployment_created{job="kube-state-metrics", namespace="custom", deployment="sakuga"}'
+        values: "1x90"
+      - series: 'kube_deployment_created{job="kube-state-metrics", namespace="custom", deployment="endgame"}'
+        values: "1x90"
+      - series: 'kube_deployment_created{job="kube-state-metrics", namespace="custom", deployment="acreage"}'
+        values: "1x90"
+      - series: 'kube_deployment_created{job="kube-state-metrics", namespace="custom", deployment="maps"}'
+        values: "1x90"
+      - series: 'fieldkit_build_info{job="sakuga", namespace="custom", app="sakuga", version="1.0.0"}'
+        values: "1x10 stale"
+      - series: 'fieldkit_build_info{job="acreage", namespace="custom", app="acreage", version="1.0.0"}'
+        values: "1x90"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: CustomAppMetricsMissing
+        exp_alerts: []
+      - eval_time: 45m
+        alertname: CustomAppMetricsMissing
+        exp_alerts:
+          - exp_labels:
+              job: sakuga
+              namespace: custom
+              severity: warning
+            exp_annotations:
+              title: "Sakuga: nothing is watching it"
+              summary: >-
+                sakuga /metrics has not been scraped for 30m, so nothing says whether it works.
+              description: >-
+                See kubectl -n custom get pods, and the app's target in Prometheus.
+          - exp_labels:
+              job: endgame
+              namespace: custom
+              severity: warning
+            exp_annotations:
+              title: "Endgame: nothing is watching it"
+              summary: >-
+                endgame /metrics has not been scraped for 30m, so nothing says whether it works.
+              description: >-
+                See kubectl -n custom get pods, and the app's target in Prometheus.
+
+  # No phones: lurcher counts none and curator has no count at all. briefing has one, bellhop takes
+  # none, and an app that is not scraped is the rule above's to tell.
+  - interval: 1m
+    input_series:
+      - series: 'fieldkit_build_info{job="lurcher", namespace="custom", app="lurcher", version="1.0.0"}'
+        values: "1x90"
+      - series: 'fieldkit_phones_registered{job="lurcher", namespace="custom"}'
+        values: "1x5 0x85"
+      - series: 'fieldkit_build_info{job="curator", namespace="custom", app="curator", version="1.0.0"}'
+        values: "1x90"
+      - series: 'fieldkit_build_info{job="briefing", namespace="custom", app="briefing", version="1.0.0"}'
+        values: "1x90"
+      - series: 'fieldkit_phones_registered{job="briefing", namespace="custom"}'
+        values: "2x90"
+      - series: 'fieldkit_build_info{job="bellhop", namespace="custom", app="bellhop", version="1.0.0"}'
+        values: "1x90"
+    alert_rule_test:
+      - eval_time: 50m
+        alertname: CustomAppNoPhones
+        exp_alerts: []
+      - eval_time: 80m
+        alertname: CustomAppNoPhones
+        exp_alerts:
+          - exp_labels:
+              job: lurcher
+              namespace: custom
+              severity: warning
+            exp_annotations:
+              title: "Lurcher: no phone gets its alerts"
+              summary: >-
+                No phone is registered with lurcher, so its alerts reach nobody.
+              description: >-
+                Open the app on the phone, sign in and allow notifications. If the count stays at 0, see
+                kubectl -n custom logs deploy/lurcher.
+          - exp_labels:
+              job: curator
+              namespace: custom
+              severity: warning
+            exp_annotations:
+              title: "Curator: no phone gets its alerts"
+              summary: >-
+                No phone is registered with curator, so its alerts reach nobody.
+              description: >-
+                Open the app on the phone, sign in and allow notifications. If the count stays at 0, see
+                kubectl -n custom logs deploy/curator.

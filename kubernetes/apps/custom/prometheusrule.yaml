@@ -67,3 +67,82 @@ spec:
             time() - fieldkit_notification_last_timestamp_seconds{status="failed"} < 3600
           labels:
             severity: warning
+        # Late is one and a half times the app's own wait between runs. An app with no cron line
+        # (a loop, a weekly document) exports no interval and keeps a rule of its own.
+        - alert: CustomAppLate
+          annotations:
+            title: >-
+              {{ if eq $labels.job "prwatch" }}PRwatch{{ else }}{{ $labels.job | title }}{{ end }}:
+              no good run when one was due
+            summary: >-
+              {{ $labels.job }} has gone {{ $value | humanizeDuration }} without a run that
+              succeeded.
+            description: >-
+              That is over one and a half times the wait between its runs. Its Runs page names what
+              failed, or kubectl -n {{ $labels.namespace }} logs deploy/{{ $labels.job }}.
+          expr: |-
+            (time() - max by (namespace, job) (fieldkit_last_success_timestamp_seconds > 0))
+              > 1.5 * max by (namespace, job) (fieldkit_schedule_interval_seconds)
+          for: 1h
+          labels:
+            severity: warning
+        # A new app reports 0 until its first good run, which a daily schedule may owe for a day.
+        - alert: CustomAppLate
+          annotations:
+            title: >-
+              {{ if eq $labels.job "prwatch" }}PRwatch{{ else }}{{ $labels.job | title }}{{ end }}:
+              it has never had a good run
+            summary: >-
+              {{ $labels.job }} has reported for over 26h and no run has succeeded yet.
+            description: >-
+              Its Runs page names what failed, or
+              kubectl -n {{ $labels.namespace }} logs deploy/{{ $labels.job }}.
+          expr: |-
+            max by (namespace, job) (fieldkit_last_success_timestamp_seconds) == 0
+              and on (namespace, job) fieldkit_schedule_interval_seconds
+          for: 26h
+          labels:
+            severity: warning
+        # Starts from the Deployments, so an app that was never scraped fires too. The names left
+        # out are the Deployments here that are not built on the shared library.
+        - alert: CustomAppMetricsMissing
+          annotations:
+            title: >-
+              {{ if eq $labels.job "prwatch" }}PRwatch{{ else }}{{ $labels.job | title }}{{ end }}:
+              nothing is watching it
+            summary: >-
+              {{ $labels.job }} /metrics has not been scraped for 30m, so nothing says whether it
+              works.
+            description: >-
+              See kubectl -n {{ $labels.namespace }} get pods, and the app's target in Prometheus.
+          expr: |-
+            max by (namespace, job) (
+              label_replace(
+                kube_deployment_created{namespace="custom", deployment!~"maps|rearview-small|reconcilable|valhalla"},
+                "job", "$1", "deployment", "(.+)"
+              )
+            )
+            unless on (namespace, job) fieldkit_build_info
+          for: 30m
+          labels:
+            severity: warning
+        # Fires on a count of 0 and on no count at all. The names left out take no phones, or have
+        # never had one; take a name off once a phone registers.
+        - alert: CustomAppNoPhones
+          annotations:
+            title: >-
+              {{ if eq $labels.job "prwatch" }}PRwatch{{ else }}{{ $labels.job | title }}{{ end }}:
+              no phone gets its alerts
+            summary: >-
+              No phone is registered with {{ $labels.job }}, so its alerts reach nobody.
+            description: >-
+              Open the app on the phone, sign in and allow notifications. If the count stays at 0,
+              see kubectl -n {{ $labels.namespace }} logs deploy/{{ $labels.job }}.
+          expr: |-
+            max by (namespace, job) (
+              fieldkit_build_info{namespace="custom", job!~"bellhop|domainpulse|prwatch"}
+            )
+            unless on (namespace, job) (fieldkit_phones_registered > 0)
+          for: 1h
+          labels:
+            severity: warning
