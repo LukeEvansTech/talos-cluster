@@ -587,7 +587,7 @@
       "id": 2,
       "type": "table",
       "title": "Cost, use and failures, last 24 hours",
-      "description": "Model spend is what the proxy priced. Oldest source read is the source that has gone longest without giving anything; one that never has is counted beside it. Phone crashes are every crash and hang the phone app has reported.",
+      "description": "Model spend is what the proxy priced. Oldest source read is the source that has gone longest without giving anything; sources that have answered but held nothing so far are counted beside it. Phone crashes are every crash and hang the phone app has reported.",
       "datasource": {
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
@@ -757,56 +757,6 @@
             "matcher": {
               "id": "byName",
               "options": "Exceptions"
-            },
-            "properties": [
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "special",
-                    "options": {
-                      "match": "null+nan",
-                      "result": {
-                        "text": "-",
-                        "color": "text",
-                        "index": 9
-                      }
-                    }
-                  }
-                ]
-              },
-              {
-                "id": "decimals",
-                "value": 0
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text"
-                }
-              },
-              {
-                "id": "thresholds",
-                "value": {
-                  "mode": "absolute",
-                  "steps": [
-                    {
-                      "color": "text",
-                      "value": null
-                    },
-                    {
-                      "color": "red",
-                      "value": 1
-                    }
-                  ]
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Sources never read"
             },
             "properties": [
               {
@@ -1144,7 +1094,7 @@
               "Value #G": "Answered 5xx",
               "Value #H": "Exceptions",
               "Value #I": "Oldest source read",
-              "Value #L": "Sources never read",
+              "Value #L": "Sources still empty",
               "Value #J": "Alerts failed",
               "Value #K": "Phone crashes, ever"
             }
