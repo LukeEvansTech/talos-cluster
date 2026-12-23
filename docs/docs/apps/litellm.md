@@ -114,7 +114,8 @@ See the [AI / LLM stack](../architecture/ai-llm-stack.md) page for how it fits t
 - `LiteLLMKeyBudgetSpent` and `LiteLLMKeyBudgetLow` watch each app's own cap (`maxBudget` in
   `virtualkeys/`), which can run out while the provider budget is healthy. Only a
   successful call sets a key's gauges, so a restart leaves a spent key with none. The alerts read
-  `litellm:api_key_budget_left:ratio`, which keeps each key's newest figure for seven days. After a
+  `litellm:api_key_budget_left:ratio`, which keeps each key's newest figure for 14 days, the raw retention: a key still spent
+  that long after a restart falls silent. After a
   cap is raised or resets they clear on the app's next successful call. LiteLLM's own
   `prometheus_initialize_budget_metrics` does not help: it ran here and set no app key's gauges.
 - `claude` and `claude-opus` each have two deployments, one per Anthropic account key
