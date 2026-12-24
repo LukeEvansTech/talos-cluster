@@ -81,11 +81,13 @@ spec:
             chunk_size: 64
             storage.type: filesystem
         # The "kernel" service duplicates the lines that KmsgLogConfig sends.
+        # auditd logs about 1,000 lines a second per node: SELinux is permissive, so every
+        # access a policy would deny is recorded.
         # The console dashboard polls machined every second.
         filters:
           - name: grep
             match: talos
-            exclude: $talos-service ^kernel$
+            exclude: $talos-service ^(kernel|auditd)$
           - name: grep
             match: talos
             logical_op: and
