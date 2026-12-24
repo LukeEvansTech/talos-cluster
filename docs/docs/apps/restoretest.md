@@ -85,3 +85,25 @@ VolSync restore path into a scratch PVC was also clean. The data in the reposito
 the damage appeared on the live restored volumes, and its cause is not yet known. The kernel logged
 `ext4_dx_csum_verify` directory-checksum errors on one restored volume. Running the real restore
 path every week, with a check that can fail, is how a recurrence gets caught.
+
+## Postgres dumps
+
+`database/postgres18-restoretest` covers the Postgres dumps, which VolSync does not hold. Every
+Sunday at 04:30 it starts a throwaway server in the pod, lists the live databases, and loads each
+one's newest hourly dump. A database fails if it has no dump from the last six hours, the dump is
+cut short, any statement in it errors, or it restores fewer than half the live database's tables.
+Nothing is written to the live cluster or the dump share. An init container reads the live server;
+the container that loads the dumps never holds the database password.
+
+It does not test the Barman base backups and WAL that point-in-time recovery needs, or the copy
+in R2.
+
+- `PostgresRestoreTestFailed`: the latest Job failed. Its log's `FAILED` lines name each database.
+- `PostgresRestoreTestStale`: no run has passed in 8 days.
+
+```sh
+kubectl -n database create job postgres18-restoretest-manual --from=cronjob/postgres18-restoretest
+kubectl -n database logs -f job/postgres18-restoretest-manual
+```
+
+Avoid starting it in the first minute of an hour, while the dump job is writing.

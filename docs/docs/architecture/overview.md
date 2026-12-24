@@ -23,7 +23,7 @@ kubernetes/
   components/                  # reusable Kustomize components (global-vars, alerts, volsync, homepage, …)
   flux/cluster/                # core Flux bootstrap (root Kustomization with global patches)
 bootstrap/                     # cluster bootstrap (just tasks + helmfile)
-talos/                         # Talos machine config (talconfig.yaml + patches)
+talos/                         # Talos machine config (templates + one file per node)
 ```
 
 ## App anatomy

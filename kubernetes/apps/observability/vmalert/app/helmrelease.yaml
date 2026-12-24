@@ -181,6 +181,27 @@ spec:
                     namespace: network
                   annotations:
                     summary: "Scanopy has completed no network discovery in eight days. Check scan history and daemon restarts."
+            - name: packer-vsphere
+              type: vlogs
+              interval: 15m
+              rules:
+                - alert: PackerTemplateStale
+                  # Weekly on Saturday; 8d allows for GitHub starting the schedule up to 14h late. Counting
+                  # successes also catches a dead runner or a schedule that never fired. windows-server-2019
+                  # is built on demand only.
+                  expr: >-
+                    _time:28d {kubernetes.pod_namespace="actions-runner-system",kubernetes.pod_name=~"packer-vsphere-runner-.+"}
+                    "completed with result:" | extract "Job build (<template>) completed with result: <result>"
+                    | filter template:* template:!=windows-server-2019
+                    | stats by (template) max(_time) if (result:=Succeeded) as last_ok, min(_time) as first_seen
+                    | math round((now() - (last_ok default first_seen)) / 1e9) as age_s
+                    | filter age_s:>691200 | fields template, age_s
+                  for: 30m
+                  labels:
+                    severity: warning
+                    namespace: actions-runner-system
+                  annotations:
+                    summary: "VM template {{ $labels.template }} has had no successful build for {{ $value | humanizeDuration }}. Check the build-templates runs in packer-vsphere."
             - name: syslog
               type: vlogs
               interval: 15m

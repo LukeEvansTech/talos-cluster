@@ -64,8 +64,8 @@ every start, so a rule added through the dashboard is lost on restart. Add it he
 
 The indexer's `increase-the-vm-max-map-count` init container is removed (it needs `privileged:
 true`, which the namespace's Pod Security baseline rejects); `vm.max_map_count=262144` is set on
-the nodes instead, by `talos/patches/global/machine-sysctls.yaml`. That patch is an input to `just
-talos gen-config` / `apply-node`, and Flux does not push machine config to nodes, so it must be
+the nodes instead, by the `SysctlConfig` in `talos/cluster.yaml.j2`. `just talos apply-node`
+applies that file, and Flux does not push machine config to nodes, so it must be
 applied to every schedulable node **before** this app is enabled. Confirm it landed:
 
 ```bash
@@ -182,4 +182,4 @@ beside it, which is how 20Gi filled in December 2026.
   workloads this page's design decisions apply to.
 - `kubernetes/apps/security/wazuh/app/services.yaml`, `networkpolicy.yaml`, the syslog LoadBalancer
   and the default-deny ingress rule.
-- `talos/patches/global/machine-sysctls.yaml`, the `vm.max_map_count` node prerequisite.
+- `talos/cluster.yaml.j2`, the `vm.max_map_count` node prerequisite.

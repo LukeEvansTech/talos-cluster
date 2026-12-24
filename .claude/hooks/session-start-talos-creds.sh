@@ -3,13 +3,12 @@
 #
 # WHY THIS EXISTS
 # The cloud environment's own session-start script (/opt/claude-cloud-env,
-# not in this repo) already tries to get cluster access, via
-# `just talos gen-config` -> talhelper -> `talosctl kubeconfig`. That path
-# reconstructs the FULL clusterconfig, machine configs and all, from the
-# 1Password `talsecret` item, so it drags in the entire mise toolchain. In the
+# not in this repo) already tries to get cluster access: it generates a
+# talosconfig from the secrets bundle, then runs `talosctl kubeconfig`. That path
+# reads the whole 1Password `talsecret` item, so it drags in the entire mise toolchain. In the
 # sandbox that toolchain resolution is the fragile part: mise's own aqua
 # lookups read the sandbox's placeholder GITHUB_TOKEN, get a 401, and
-# gen-config fails before a single credential is touched. Observed
+# the recipe fails before a single credential is touched. Observed
 # 2026-08-30, with the hook itself reporting "op is reachable and authorised,
 # so this is a mise/toolchain resolution failure".
 #
@@ -18,24 +17,23 @@
 # alert is firing, diff a rendered manifest against the repo) has no access at
 # all, and answers get inferred instead of verified.
 #
-# But talking to the cluster never needed talhelper. The `talos` 1Password item
+# But talking to the cluster never needed the secrets bundle. The `talos` 1Password item
 # holds a complete Talos client certificate (TALOS_CA / TALOS_CRT / TALOS_KEY),
 # and a talosconfig is just those three fields plus the endpoints. That is a far
 # shorter dependency chain, `op` (already authenticated) and the talosctl
 # binary, and it is the chain this script uses.
 #
-# SCOPE: deliberately narrower than gen-config
+# SCOPE: a client config only
 # This produces a CLIENT config only: enough to reach the Talos API and pull a
 # kubeconfig. It does NOT produce machine configs, so `talosctl apply-config`
-# and the rest of the cluster-mutating flow still need a real
-# `just talos gen-config`. Those commands fail loudly on the missing files
-# rather than doing something half-configured, which is the intended failure
-# direction: this script is for reading the cluster, not for rebuilding it.
+# and the rest of the cluster-mutating flow still go through
+# `just talos apply-node`, which renders from 1Password itself.
+# This script is for reading the cluster, not for rebuilding it.
 #
 # INTERIM: DELETE THIS FILE ONCE THE UPSTREAM FIX LANDS
 # This does not belong in this repo. The right home is the cloud environment's
 # own hook (LukeEvansTech/claude-cloud-env, hooks/session-start.sh), next to the
-# gen-config call it is backing up: that script self-updates from main at every
+# call it is backing up: that script self-updates from main at every
 # session start, so a fix there reaches EVERY session and every repo at once,
 # rather than only this repo and only after a merge. That change is written and
 # tested on branch claude/talos-client-cred-fallback there; this file exists
@@ -66,7 +64,7 @@ cd "$ROOT" || exit 0
 # no OP_SERVICE_ACCOUNT_TOKEN, and silently minting a second set of credentials
 # there would be surprising.
 [ "${CLAUDE_CODE_REMOTE:-}" = "true" ] || exit 0
-[ -f talos/talconfig.yaml ] || exit 0
+[ -d talos/nodes/controlplane ] || exit 0
 
 KUBECONFIG_PATH="$ROOT/kubeconfig"
 TALOSCONFIG_PATH="$ROOT/talos/clusterconfig/talosconfig"
@@ -109,7 +107,7 @@ command -v op >/dev/null 2>&1 || {
 # talosctl: prefer whatever mise already resolved, else install just this one
 # tool. GITHUB_TOKEN/GH_TOKEN are cleared because mise's OWN installs read the
 # sandbox's placeholder token straight from the environment and 401. This is the same
-# failure that takes out gen-config. Cleared, aqua falls back to anonymous
+# failure that takes out the primary path. Cleared, aqua falls back to anonymous
 # GitHub access, and mise.lock still enforces checksum integrity.
 TALOSCTL="$(command -v talosctl 2>/dev/null)"
 if [ -z "$TALOSCTL" ]; then
@@ -124,24 +122,11 @@ if [ -z "$TALOSCTL" ] || [ ! -x "$TALOSCTL" ]; then
     exit 0
 fi
 
-# First control-plane IP, same selection the primary path makes with yq. python3
-# is used instead so this does not depend on another mise-resolved tool; the awk
-# fallback covers a python without PyYAML. Node IPs are not secret (RFC1918,
-# and talconfig.yaml is committed).
-CP_NODE="$(python3 -c '
-import sys, yaml
-try:
-    d = yaml.safe_load(open("talos/talconfig.yaml"))
-    print(next(n["ipAddress"] for n in d["nodes"] if n.get("controlPlane")))
-except Exception:
-    sys.exit(1)
-' 2>/dev/null)"
-if [ -z "$CP_NODE" ]; then
-    CP_NODE="$(awk '/ipAddress:/ { gsub(/[",]/, "", $2); ip = $2 }
-                    /controlPlane:[[:space:]]*true/ { print ip; exit }' talos/talconfig.yaml 2>/dev/null)"
-fi
+# Every control-plane IP, from the node files. Node IPs are not secret (RFC1918, and committed).
+CP_NODES="$(sed -n 's|^  - address: \([0-9.]*\)/.*|\1|p' talos/nodes/controlplane/*.yaml 2>/dev/null)"
+CP_NODE="$(printf '%s\n' "$CP_NODES" | head -n 1)"
 [ -n "$CP_NODE" ] || {
-    log "could not determine a control-plane IP from talos/talconfig.yaml, skipping."
+    log "could not determine a control-plane IP from talos/nodes/controlplane, skipping."
     exit 0
 }
 
@@ -167,19 +152,10 @@ done
 
 # Endpoints: every control-plane node, so a single node being down or cordoned
 # does not cost the session its cluster access.
-python3 - "$TMP" "$TALOSCONFIG_PATH" "$CP_NODE" <<'PY' || exit 0
+python3 - "$TMP" "$TALOSCONFIG_PATH" "$CP_NODES" <<'PY' || exit 0
 import os, sys, yaml
-tmp, out, cp_node = sys.argv[1], sys.argv[2], sys.argv[3]
+tmp, out, eps = sys.argv[1], sys.argv[2], sys.argv[3].split()
 read = lambda n: open(os.path.join(tmp, n)).read().strip()
-try:
-    nodes = yaml.safe_load(open("talos/talconfig.yaml"))["nodes"]
-    eps = [n["ipAddress"] for n in nodes if n.get("controlPlane")]
-except Exception:
-    eps = []
-# Falls back to the single node resolved above (possibly by awk, if PyYAML is
-# what failed) rather than writing a config with an empty endpoint list.
-if not eps:
-    eps = [cp_node]
 cfg = {"context": "talos", "contexts": {"talos": {
     "endpoints": eps,
     "ca": read("TALOS_CA"), "crt": read("TALOS_CRT"), "key": read("TALOS_KEY"),
@@ -200,7 +176,7 @@ if no_proxy='' NO_PROXY='' http_proxy='' https_proxy=http://localhost:1055 \
     --nodes "$CP_NODE" --force >/dev/null 2>&1; then
     chmod 600 "$KUBECONFIG_PATH" 2>/dev/null
     log "client talosconfig built from 1Password and kubeconfig fetched from ${CP_NODE}."
-    log "read-only client config; cluster-mutating flows still need 'just talos gen-config'."
+    log "read-only client config; applying machine config still needs the full toolchain ('just talos apply-node')."
     log "prefix cluster commands with: no_proxy='' NO_PROXY='' http_proxy='' https_proxy=http://localhost:1055 HTTPS_PROXY=http://localhost:1055"
 else
     log "talosconfig built, but kubeconfig fetch from ${CP_NODE} FAILED."
