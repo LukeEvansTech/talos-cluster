@@ -27,7 +27,7 @@ spec:
           labels:
             severity: warning
         # The kubelet and etcd log all the time, so an hour without a record means Talos stopped sending.
-        # Only pods that still report count: a replaced pod's old series stays flat for the whole window.
+        # Without the live-series check, a replaced pod that never got a line fires until the hour is over.
         - alert: TalosLogsSilent
           annotations:
             description: >-
@@ -37,7 +37,7 @@ spec:
           expr: >-
             (
               sum by (pod) (increase(fluentbit_input_records_total{job="taloslogsrelay", name="talos"}[1h])) == 0
-              and on (pod) fluentbit_input_records_total{job="taloslogsrelay", name="talos"}
+              and on (pod) last_over_time(fluentbit_input_records_total{job="taloslogsrelay", name="talos"}[5m])
             )
             or absent(fluentbit_input_records_total{job="taloslogsrelay", name="talos"})
           for: 15m
