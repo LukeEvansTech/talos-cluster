@@ -184,3 +184,11 @@ params:
   net.ipv4.tcp_slow_start_after_idle: "0" # Disable TCP slow start after idle
   user.max_user_namespaces: "11255" # Required for hostUsers: false
   vm.max_map_count: "262144" # Wazuh indexer | OpenSearch mmap limit
+---
+# Talos 1.15 dropped these rules from its NVIDIA extension. Without them the DRA plugin can start before
+# nvidia-uvm exists, and GPU pods then lose CUDA without an error (docs/docs/apps/gpu-operator.md).
+apiVersion: v1alpha1
+kind: UdevRulesConfig
+rules:
+  - ACTION=="add", DEVPATH=="/bus/pci/drivers/nvidia", RUN+="/usr/local/bin/nvidia-modprobe -c 0"
+  - ACTION=="add", DEVPATH=="/module/nvidia_uvm", SUBSYSTEM=="module", RUN+="/usr/local/bin/nvidia-modprobe -c 0 -u"

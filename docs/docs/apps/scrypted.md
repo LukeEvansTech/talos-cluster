@@ -70,7 +70,7 @@ Scrypted is **additive**: Homebridge stays.
   `:latest` (identical digest). Renovate's `docker` versioning keeps updates
   within the same suffix family. The `-noble-nvidia` variant is the drop-in
   swap if GPU transcoding is ever wanted: the cluster's NVIDIA L4s and the
-  `runtimeClassName: nvidia` pattern are available, but Phase 0 needs no GPU.
+  `any-nvidia-gpu` claim are available, but Phase 0 needs no GPU.
 - **`exec` probes, not httpGet.** The macvlan pod cannot route back to its own node, so a
   kubelet httpGet probe blackholes even though the app answers on its own address. Liveness
   and readiness instead run `curl` against `127.0.0.1` inside the container, avoiding the

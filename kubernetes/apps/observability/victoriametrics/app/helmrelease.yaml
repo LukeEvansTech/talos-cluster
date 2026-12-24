@@ -20,11 +20,10 @@ spec:
         cleanup:
           enabled: false
       operator:
-        # Prometheus still scrapes and evaluates every monitor; converting them now would do nothing but add objects.
-        disable_prometheus_converter: true
         # Without ownership a converted object outlives the monitor it was made from.
         enable_converter_ownership: true
-    # Storage only: kube-prometheus-stack remains the scraper, rule evaluator and Alertmanager.
+    # Prometheus stays in charge and still writes to this store. The scraper and rule evaluator
+    # below are on trial against a store of their own (docs/docs/apps/victoriametrics.md).
     vmsingle:
       spec:
         retentionPeriod: 14d
@@ -42,9 +41,76 @@ spec:
           limits:
             memory: 6Gi
     vmagent:
-      enabled: false
+      spec:
+        # Slow devices, APIs and remote links that a second scraper could tip into timeouts.
+        scrapeConfigRelabelTemplate:
+          - &skip-fragile
+            action: drop
+            sourceLabels:
+              - job
+            regex: bmc-exporter.*|glasshouse|opnsensegh.*|radarr|ruckus-exporter|seedbox-.*|snmp-exporter|sonarr
+        serviceScrapeRelabelTemplate:
+          - *skip-fragile
+        probeScrapeRelabelTemplate:
+          - *skip-fragile
+          # Prometheus adds the Probe's own namespace, which the converter leaves out. Every Probe is here.
+          - targetLabel: namespace
+            replacement: observability
+        extraArgs:
+          # One node's cAdvisor page is 24 MB and the API server's 19 MB, over the 16 MiB default.
+          promscrape.maxScrapeSize: 64MiB
+        remoteWrite:
+          - url: &trial-write http://vmsingle-trial.observability.svc.cluster.local:8428/api/v1/write
+        resources:
+          requests:
+            cpu: 10m
+            memory: 512Mi
+          limits:
+            memory: 4Gi
+        scrapeInterval: 30s
+        useStrictSecurity: true
+        # The default adds a `prometheus` label that no dashboard, rule or stored series has.
+        vmAgentExternalLabelName: ""
     vmalert:
-      enabled: false
+      spec:
+        datasource: &trial
+          url: http://vmsingle-trial.observability.svc.cluster.local:8428
+        evaluationInterval: 30s
+        extraArgs:
+          # Prometheus adds no such label, and with it no alert would match its counterpart.
+          disableAlertgroupLabel: "true"
+          # Evaluates and records every alert, and sends none.
+          notifier.blackhole: "true"
+        remoteRead: *trial
+        remoteWrite:
+          url: *trial-write
+        resources:
+          requests:
+            cpu: 10m
+            memory: 128Mi
+          limits:
+            memory: 1Gi
+        useStrictSecurity: true
+    extraObjects:
+      - apiVersion: operator.victoriametrics.com/v1beta1
+        kind: VMSingle
+        metadata:
+          name: trial
+        spec:
+          removePvcAfterDelete: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 2Gi
+            limits:
+              memory: 8Gi
+          retentionPeriod: 14d
+          storage:
+            storageClassName: ceph-block
+            resources:
+              requests:
+                storage: 50Gi
+          useStrictSecurity: true
     alertmanager:
       enabled: false
     grafana:

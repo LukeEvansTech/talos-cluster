@@ -23,6 +23,7 @@ spec:
   postBuild:
     substitute:
       APP: *app
+      APP_GATEWAY: envoy-household
       NEWSLETTER_LINKS: >-
         {"/": "/open", "?": {"phone": "newsletter/????-??-??"}, "percentEncoded": false},
         {"/": "/open", "?": {"phone": "homes/?*"}, "percentEncoded": false}

@@ -38,7 +38,6 @@ spec:
     waitForIdle: true
     idleTimeoutSeconds: 86400
   replicas: 1
-  runtimeClassName: nvidia
   priorityClassName: gpu-preemptible
   # VRAM budget: ≥1.5Gi must stay free after an OOM at 22.5Gi
   # (docs/docs/architecture/ai-llm-stack.md Resource budget on the L4).

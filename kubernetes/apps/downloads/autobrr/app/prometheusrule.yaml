@@ -20,3 +20,15 @@ spec:
               {{ $labels.network }} is not being monitored by Autobrr
           labels:
             severity: critical
+        # A tracker disables an account nobody signs in to, however much it seeds. The shortest
+        # limit is 60 days, so a 28-day cycle survives one missed reminder.
+        - alert: TrackerSignInDue
+          expr: |-
+            (hour() >= 10 < 20) and on () (floor(vector(time() / 86400)) % 28 == 10)
+          annotations:
+            summary: Time to sign in to the trackers.
+            description: >-
+              Sign in to each site in a browser: ${SECRET_TRACKER_SIGNINS}.
+          labels:
+            pushover_event: "true"
+            severity: warning
