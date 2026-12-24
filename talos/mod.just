@@ -67,6 +67,19 @@ upgrade-node node:
     TALOS_IMAGE=$(yq -r -e '.nodes[] | select(.ipAddress == "{{ node }}") | .talosImageURL' "{{ source_directory() }}/talconfig.yaml")
     TALOS_VERSION=$(yq -r -e '.talosVersion' "{{ source_directory() }}/talenv.yaml")
     talhelper gencommand upgrade --config-file "{{ source_directory() }}/talconfig.yaml" --out-dir "{{ source_directory() }}/clusterconfig" --node {{ node }} --extra-flags "--image=${TALOS_IMAGE}:${TALOS_VERSION} --timeout=10m" | bash
+    # talosctl upgrade exits 0 even when the bootloader reverts to the old version. The Node object
+    # keeps its pre-reboot osImage until the new kubelet reports, so allow it five minutes.
+    RUNNING=""
+    for _ in $(seq 1 30); do
+        RUNNING=$(kubectl get nodes -o json | jq -r '.items[] | select(any(.status.addresses[]; .address == "{{ node }}")) | .status.nodeInfo.osImage | capture("[(](?<v>.+)[)]").v') || RUNNING=""
+        [[ "${RUNNING}" == "${TALOS_VERSION}" ]] && break
+        sleep 10
+    done
+    if [[ "${RUNNING}" != "${TALOS_VERSION}" ]]; then
+        just log error "Node is not on the requested Talos version, see Upgrade didn't take in docs/docs/operations/talos-upgrades.md" "stage" "{{ recipe_name() }}" "want" "${TALOS_VERSION}" "running" "${RUNNING:-unknown}"
+        exit 1
+    fi
+    just log info "Upgrade verified" "stage" "{{ recipe_name() }}" "running" "${RUNNING}"
 
 [confirm('Upgrade Kubernetes on the cluster? [y|N]')]
 [doc('Upgrade Kubernetes version')]

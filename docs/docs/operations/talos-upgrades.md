@@ -202,6 +202,10 @@ talosctl upgrade --nodes <node-ip> --image <talos-installer-image>:<version> --t
 Replace `<node-ip>` and `<version>` with the target node address and the Talos version from
 `talos/talconfig.yaml`.
 
+`talosctl upgrade` exits 0 even when the bootloader reverts to the old version. The recipe reads the
+node's `osImage` back for up to five minutes and fails if it is not the requested version; after the
+raw command, check it yourself with the node versions command above.
+
 Only do this when you know why the check is failing. The check exists to stop a reboot from making
 that problem worse.
 
