@@ -8,12 +8,13 @@ points at. Two Flux Kustomizations apply it. `actions-runner-controller` renders
 `actions-runner-controller-runners`, which `dependsOn` the first, renders `runners/`: one directory
 per GitHub org or repository scale set.
 
-Twenty-one scale sets exist, each a self-hosted runner pool for one GitHub target. The scale set name
+Twenty-two scale sets exist, each a self-hosted runner pool for one GitHub target. The scale set name
 matches its `runners/` directory name except for `packer`, whose `runnerScaleSetName` is
 `packer-vsphere`:
 
 | Scale set             | Target                              | Mode       | `maxRunners` | Work storage |
 | --------------------- | ----------------------------------- | ---------- | ------------ | ------------ |
+| `codelooks-backup`    | codelooks-com (org, state backups)  | kubernetes | 3            | 5Gi          |
 | `codelooks-org`       | codelooks-com (org, shared pool)    | dind       | 3            | 40Gi         |
 | `codelooks-terraform` | codelooks-com (org, plan and apply) | kubernetes | 4            | 10Gi         |
 | `domainpulse`         | LukeEvansTech/domainpulse           | dind       | 2            | 40Gi         |
@@ -47,10 +48,10 @@ scheduled job began holding one runner for hours. `talos-cluster`, `packer-vsphe
 ## GitHub App authentication
 
 Each scale set's `ExternalSecret` extracts a GitHub App's credentials from one of two 1Password
-items: `github` for the eleven LukeEvansTech-scoped runners, `github-codelooks` for the four
-codelooks-com-scoped ones (`codelooks-org`, `codelooks-terraform`, `packer`, `terraform-vsphere`).
+items: `github` for the eleven LukeEvansTech-scoped runners, `github-codelooks` for the five
+codelooks-com-scoped ones (`codelooks-backup`, `codelooks-org`, `codelooks-terraform`, `packer`, `terraform-vsphere`).
 
-`codelooks-org` and `codelooks-terraform` are org-scoped rather than repository-scoped, and that changes what permission the
+`codelooks-backup`, `codelooks-org` and `codelooks-terraform` are org-scoped rather than repository-scoped, and that changes what permission the
 GitHub App needs. An org-scoped scale set needs the app to hold the organisation permission
 "Self-hosted runners: Read and write" (#4410); repository-scoped registration, which is all the
 other scale sets have needed, only needs the repository-level one. If the organisation permission
@@ -92,12 +93,12 @@ chart's default dind wiring the way the newer scale sets do.
 
 ## Kubernetes-mode runners: no pod-management RBAC
 
-`packer-vsphere`, `terraform-vsphere` and `codelooks-terraform` run in `containerMode: kubernetes`, whose chart normally
+`packer-vsphere`, `terraform-vsphere`, `codelooks-terraform` and `codelooks-backup` run in `containerMode: kubernetes`, whose chart normally
 auto-creates a permissive ServiceAccount that lets `container:` jobs, service containers and
 `docker://` actions run. These scale sets instead point `serviceAccountName` at a ServiceAccount
 with no pod-management Role, which suppresses that auto-created one, so those three step types
 fail; plain `run:` steps and non-container actions such as JavaScript or composite actions still
-execute normally, since they run in the runner's own process rather than a separate pod. All three also
+execute normally, since they run in the runner's own process rather than a separate pod. All four also
 override `ACTIONS_RUNNER_REQUIRE_JOB_CONTAINER` from kubernetes mode's default of `true` to
 `false`, because their steps run directly on the runner. `terraform-vsphere` needs no Kubernetes
 permissions at all: its steps only talk to vCenter and Cloudflare R2.
@@ -145,5 +146,9 @@ keys the OpenTofu S3 backend uses for remote state.
 `codelooks-terraform-creds` carries only those R2 state keys. The codelooks-com pipelines that plan
 and apply on `codelooks-terraform` read them from the pod environment, so they no longer fetch them
 from 1Password on every run. Provider tokens stay out of it, because the pool is org-scoped: any
-job in the organisation that targets it can read its environment. `codelooks-org` keeps running
-lint, security scans and state backups, and holds no credentials.
+job in the organisation that targets it can read its environment.
+
+`codelooks-backup-creds` carries the recovery reader and writer keys and the encryption recipient
+for the state backup jobs of the same pipelines, under the names the backup script reads. It is a
+third pool so that neither the plan and apply jobs nor the lint and scan jobs on `codelooks-org`,
+which holds no credentials, can reach the recovery copies.
