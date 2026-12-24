@@ -16,10 +16,16 @@ driver files, so nothing here may set `runtimeClassName: nvidia`.
 - **Apps** get the card from the CDI spec that the DRA driver writes for each claim.
 - **The operator's own pods** (dcgm-exporter, feature discovery, the validator) hold no claim. The
   container toolkit DaemonSet runs an NRI plugin that adds the card to them, with
-  `cdi.nriPluginEnabled`. The plugin acts only on pods in the `gpu-operator` namespace.
+  `cdi.nriPluginEnabled`. It gives the whole card only to pods in the `gpu-operator` namespace.
 
-The toolkit also creates the `/dev/nvidia-uvm` control device, which a udev rule in the extension did
-until 1.14. It installs under `/var/lib/nvidia` because the rest of a Talos host is read-only, and
+Two udev rules in the extension created the `/dev/nvidia*` devices until 1.14. `talos/cluster.yaml.j2`
+now carries them. The toolkit creates `/dev/nvidia-uvm` as well, but too late: the DRA plugin copies
+the device list when it starts, and if `nvidia-uvm` is missing then, GPU pods on that node lose CUDA
+without an error
+([dra-driver-nvidia-gpu#1380](https://github.com/kubernetes-sigs/dra-driver-nvidia-gpu/issues/1380)).
+To recover, delete the node's DRA plugin pod, then its GPU pods.
+
+The toolkit installs under `/var/lib/nvidia` because the rest of a Talos host is read-only, and
 `hostPaths.driverInstallDir` is `/usr/local` because the extension puts the driver there.
 
 With the NRI plugin on, the operator deletes the `nvidia`, `nvidia-cdi` and `nvidia-legacy`

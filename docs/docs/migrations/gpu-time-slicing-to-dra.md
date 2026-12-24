@@ -29,8 +29,8 @@ changes how a device is requested and accounted, not how it is partitioned.
 | Component | Role |
 | --- | --- |
 | `dra-driver-nvidia-gpu` | Kubelet plugin DaemonSet publishing the `gpu.nvidia.com` ResourceSlice and preparing CDI specs |
-| `gpu-operator` | GPU feature discovery, dcgm-exporter, validator, CDI. **Device plugin disabled** |
-| Talos system extensions | Driver and container toolkit; driver root `/usr/local` |
+| `gpu-operator` | GPU feature discovery, dcgm-exporter, validator, container toolkit. **Device plugin disabled** |
+| Talos system extensions | Driver; driver root `/usr/local` |
 | `any-nvidia-gpu` | Namespace-scoped `ResourceClaimTemplate` in `media`, referenced by every GPU pod there |
 
 Everything stays in the `gpu-operator` namespace. The upstream migration this follows moved
