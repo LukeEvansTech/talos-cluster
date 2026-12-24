@@ -83,3 +83,10 @@ name-matching regular expression did this job, and it missed an init named `-ini
 `-restore-`. The exporter publishes no exit code or restart policy, so the intent has to be
 declared on the container. A new one-shot container without the label will page, which is the
 safer way to fail.
+
+## Tracker sign-ins
+
+`TrackerSignInDue` fires on one day in every 28, because trackers disable an account nobody signs
+in to even while it seeds. It reads the calendar only, so it cannot tell whether anyone signed in.
+The site names come from `SECRET_TRACKER_SIGNINS` in the `cluster-secrets` 1Password item, since
+naming them here would disclose the accounts.
