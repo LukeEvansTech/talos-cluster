@@ -40,11 +40,13 @@ Run locally (the command the pre-commit hook runs; PyYAML is not in mise):
 
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import yaml  # pylint: disable=import-error  # on the runner image; not in the linter's env
@@ -114,14 +116,28 @@ def metricsql_differs(test: Path) -> bool:
     return res.returncode != 0
 
 
+def run_test(test: Path, extracted: dict[str, Path], dest: Path) -> tuple[bool, bool]:
+    """Run one test file against the extracted rules: (passed, vmalert-tool disagrees)."""
+    spec = yaml.safe_load(test.read_text(encoding="utf-8"))
+    missing = [r for r in spec["rule_files"] if r not in extracted]
+    if missing:
+        print(f"{test.name}: rule_files not a PrometheusRule manifest: {missing}", file=sys.stderr)
+        return False, False
+    spec["rule_files"] = [str(extracted[r]) for r in spec["rule_files"]]
+    rewritten = dest / test.name
+    rewritten.write_text(encoding="utf-8", data=yaml.safe_dump(spec))
+    if not promtool_ok("test", "rules", str(rewritten)):
+        print(f"failed: {test.relative_to(ROOT)}", file=sys.stderr)
+        return False, False
+    return True, bool(shutil.which("vmalert-tool")) and metricsql_differs(rewritten)
+
+
 def main() -> int:
     """Check every rule file, then run each test against the extracted rules."""
     if not shutil.which("promtool"):
         print("promtool not found; run via `mise x --` or install prometheus", file=sys.stderr)
         return 2
     failed = False
-    vmalert_tool = shutil.which("vmalert-tool")
-    differs = []
     with tempfile.TemporaryDirectory() as tmp:
         dest = Path(tmp)
         extracted = {m: extract(m, dest) for m in rule_manifests()}
@@ -131,24 +147,14 @@ def main() -> int:
                 print(f"{manifest}: key these by serial_number, not device: {bad}", file=sys.stderr)
                 failed = True
 
-        for test in sorted(TESTS.glob("*.yaml")):
-            spec = yaml.safe_load(test.read_text(encoding="utf-8"))
-            missing = [r for r in spec["rule_files"] if r not in extracted]
-            if missing:
-                print(f"{test.name}: rule_files not a PrometheusRule manifest: {missing}", file=sys.stderr)
-                failed = True
-                continue
-            spec["rule_files"] = [str(extracted[r]) for r in spec["rule_files"]]
-            rewritten = dest / test.name
-            rewritten.write_text(encoding="utf-8", data=yaml.safe_dump(spec))
-            if not promtool_ok("test", "rules", str(rewritten)):
-                print(f"failed: {test.relative_to(ROOT)}", file=sys.stderr)
-                failed = True
-            elif vmalert_tool and metricsql_differs(rewritten):
-                differs.append(test.name)
-    if vmalert_tool:
+        tests = sorted(TESTS.glob("*.yaml"))
+        with ThreadPoolExecutor(os.cpu_count()) as pool:
+            results = list(pool.map(lambda test: run_test(test, extracted, dest), tests))
+    failed |= not all(ok for ok, _ in results)
+    if shutil.which("vmalert-tool"):
+        differs = [test.name for test, (_, differ) in zip(tests, results) if differ]
         print(f"vmalert-tool: {len(differs)} test files differ from promtool (not blocking): {differs}")
-    print(f"{len(extracted)} PrometheusRule manifests checked, {len(list(TESTS.glob('*.yaml')))} test files run")
+    print(f"{len(extracted)} PrometheusRule manifests checked, {len(tests)} test files run")
     return 1 if failed else 0
 
 
