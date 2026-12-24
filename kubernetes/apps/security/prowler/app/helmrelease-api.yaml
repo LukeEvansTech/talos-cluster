@@ -40,6 +40,8 @@ spec:
               DJANGO_ALLOWED_HOSTS: "prowler-api,prowler.${SECRET_DOMAIN}"
               DJANGO_LOGGING_FORMATTER: ndjson
               DJANGO_LOGGING_LEVEL: INFO
+              PGSSLMODE: verify-full
+              PGSSLROOTCERT: /etc/postgres-ca/ca.crt
               DJANGO_MANAGE_DB_PARTITIONS: "True"
               # Auto-detect hit 49 workers on a 24-core node, about 4GB before any traffic.
               DJANGO_WORKERS: "4"
@@ -131,6 +133,12 @@ spec:
             port: *port
 
     persistence:
+      postgres-ca:
+        type: configMap
+        name: postgres-ca
+        globalMounts:
+          - path: /etc/postgres-ca
+            readOnly: true
       # Shared scan-output volume, written by `worker`, served by `api`.
       output:
         type: emptyDir
