@@ -34,7 +34,7 @@ spec:
           expr: |-
             max(certmanager_certificate_challenge_status{
               type="DNS-01",
-              reason=~"(?is).*cloudflare.*(error: (9109|10502):|invalid (access token|credentials)|authentication (error|failed)|too many authentication failures).*"
+              reason=~"(?is).*cloudflare.*(error: (6003|9109|10502):|invalid (access token|credentials)|authentication (error|failed)|too many authentication failures).*"
             }) == 1
           for: 5m
           annotations:
