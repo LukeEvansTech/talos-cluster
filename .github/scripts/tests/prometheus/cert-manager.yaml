@@ -40,3 +40,50 @@ tests:
       - eval_time: 10m
         alertname: CertManagerDns01AuthenticationFailed
         exp_alerts: []
+
+  # CertManagerRenewalOverdue. promtool's clock starts at 0, so a value is a renewal time in test
+  # seconds. Renewal due at 1h never happens: quiet at 12h, firing once it is over 12h late.
+  - interval: 5m
+    input_series:
+      - series: 'certmanager_certificate_renewal_timestamp_seconds{name="postgres18-tls",exported_namespace="database"}'
+        values: "3600x200"
+    alert_rule_test:
+      - eval_time: 12h
+        alertname: CertManagerRenewalOverdue
+        exp_alerts: []
+      - eval_time: 14h
+        alertname: CertManagerRenewalOverdue
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              name: postgres18-tls
+              exported_namespace: database
+            exp_annotations:
+              summary: The cert postgres18-tls in database should have renewed over 12h ago
+              description: >-
+                postgres18-tls in database should have renewed over 12h ago. It works
+                until it expires; for postgres18-tls, that stops every app on the shared database. Check its
+                newest CertificateRequest, then run mise x cmctl -- cmctl renew with
+                its name and -n namespace. The next automatic retry can be 32h away.
+
+  # Renewed at 2h, an hour late, which moves the next renewal on. A pod restart splits the series.
+  - interval: 5m
+    input_series:
+      - series: 'certmanager_certificate_renewal_timestamp_seconds{name="postgres18-tls",exported_namespace="database",pod="a"}'
+        values: "3600x24 900000x20 _x200"
+      - series: 'certmanager_certificate_renewal_timestamp_seconds{name="postgres18-tls",exported_namespace="database",pod="b"}'
+        values: "_x44 900000x200"
+    alert_rule_test:
+      - eval_time: 16h
+        alertname: CertManagerRenewalOverdue
+        exp_alerts: []
+
+  # A certificate still waiting for its first issue reports 0; CertManagerCertNotReady covers it.
+  - interval: 5m
+    input_series:
+      - series: 'certmanager_certificate_renewal_timestamp_seconds{name="new",exported_namespace="database"}'
+        values: "0x200"
+    alert_rule_test:
+      - eval_time: 16h
+        alertname: CertManagerRenewalOverdue
+        exp_alerts: []
