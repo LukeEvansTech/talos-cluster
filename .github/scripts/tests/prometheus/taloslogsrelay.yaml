@@ -33,6 +33,17 @@ tests:
       - eval_time: 200m
         alertname: TalosLogsNotShipping
         exp_alerts: []
+  # A pod that never got a line is replaced at 30m by one that gets them: the old pod does not fire.
+  - interval: 1m
+    input_series:
+      - series: 'fluentbit_input_records_total{job="taloslogsrelay",name="talos",pod="old"}'
+        values: "0x30 stale"
+      - series: 'fluentbit_input_records_total{job="taloslogsrelay",name="talos",pod="new"}'
+        values: "_x30 0+10x90"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: TalosLogsSilent
+        exp_alerts: []
   # One failed batch at 30m fires; a growing backlog with no counted error fires too.
   - interval: 1m
     input_series:
