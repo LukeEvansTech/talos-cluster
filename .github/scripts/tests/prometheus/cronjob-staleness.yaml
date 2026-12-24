@@ -10,7 +10,6 @@ rule_files:
   - kubernetes/apps/infrastructure/nextdns/app/prometheusrule.yaml
   - kubernetes/apps/kube-system/fstrim/app/prometheusrule.yaml
   - kubernetes/apps/media/deduparr/app/prometheusrule.yaml
-  - kubernetes/apps/media/exclusion-sync/app/prometheusrule.yaml
   - kubernetes/apps/media/imagemaid/app/prometheusrule.yaml
   - kubernetes/apps/media/kometa/app/prometheusrule.yaml
   - kubernetes/apps/observability/glasshouse/app/prometheusrule.yaml
@@ -282,30 +281,6 @@ tests:
               description: >-
                 Check the latest fstrim Job's pods for one that is stuck or failed. Then trigger a
                 run with kubectl -n kube-system create job --from=cronjob/fstrim fstrim-manual.
-
-  # ExclusionSyncStale: threshold 14400s plus 1h wait.
-  - interval: 5m
-    input_series:
-      - series: 'kube_cronjob_status_last_successful_time{namespace="media",cronjob="exclusion-sync"}'
-        values: "0x67"
-    alert_rule_test:
-      - eval_time: 65m
-        alertname: ExclusionSyncStale
-        exp_alerts: []
-      - eval_time: 310m
-        alertname: ExclusionSyncStale
-        exp_alerts:
-          - exp_labels:
-              severity: warning
-              namespace: media
-              cronjob: exclusion-sync
-            exp_annotations:
-              summary: >-
-                The exclusion-sync CronJob (media/exclusion-sync) has not succeeded in over 4h, so import
-                exclusions are not being compared.
-              description: >-
-                Check whether the latest exclusion-sync Job's pod can start. Then trigger a run with
-                kubectl -n media create job --from=cronjob/exclusion-sync exclusion-sync-manual.
 
   # ImagemaidStale: threshold 172800s plus 1h wait.
   - interval: 5m

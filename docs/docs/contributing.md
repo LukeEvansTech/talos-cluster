@@ -60,9 +60,12 @@ Use the `add-app` skill to scaffold, or follow the shape by hand. Every app live
 
 ## Validate before pushing
 
-PR renders and diffs are posted by the in-cluster Konflate as a native commit status plus a PR comment
-(there is no GitHub Actions render workflow). GitHub Actions still run security scans (Checkov/Trivy) and
-super-linter. Mirror the render locally first with flate, preferably via the `just` wrappers defined in
+PR renders and diffs are posted by the in-cluster Konflate as a native commit status plus a PR comment.
+That status is advisory; the strict check is the `Strict render` job (`.github/workflows/render.yaml`),
+which fails when a resource does not render or a built-in kind does not match its Kubernetes schema.
+It does not see inside the private source repositories, and it does not check custom resources, Secrets
+or CRDs against a schema.
+GitHub Actions also run security scans (Checkov/Trivy) and super-linter. Mirror the render locally first with flate, preferably via the `just` wrappers defined in
 `kubernetes/mod.just` (the raw `flate` invocations underneath are shown for reference):
 
 ```bash

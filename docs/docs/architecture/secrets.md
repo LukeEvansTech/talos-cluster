@@ -41,24 +41,23 @@ Secrets never live in Git. They flow:
 
 ## Talos machine secrets (talsecret)
 
-The talhelper secrets bundle (cluster CA/PKI, etcd certs, bootstrap tokens) follows the same
+The Talos secrets bundle (cluster CA/PKI, etcd certs, bootstrap tokens) follows the same
 "1Password owns it" rule as everything else. There is **no SOPS anywhere in this repository**:
 the historical `talos/talsecret.sops.yaml` was removed in PR #3463 (2026-07) after the age key for
 it was lost; the encrypted blob left in Git history is dead ciphertext.
 
 - The bundle is stored as the **`talsecret` document** in the `Talos` 1Password vault.
-- `just talos gen-config` fetches it (`op document get talsecret --vault Talos`) to a temp file,
-  runs `talhelper genconfig`, and cleans up. Node configs land in the gitignored
-  `talos/clusterconfig/`.
-- `just talos gen-secret` creates the 1Password document (from `talhelper gensecret`) only if it
+- `just talos apply-node` reads it (`op document get talsecret --vault Talos`), renders the node's
+  config in memory and pipes it to `talosctl`. No rendered config is written to disk.
+- `just talos gen-secret` creates the 1Password document (from `talosctl gen secrets`) only if it
   does not already exist.
-- **Recovery without 1Password:** any previously generated node config contains the full secret
-  material, so the bundle can be reconstructed offline from the gitignored output of a prior run:
+- **Recovery without 1Password:** a control-plane node's live config contains the full secret
+  material, so the bundle can be rebuilt from a node that is still running:
 
   ```bash
-  talosctl gen secrets \
-    --from-controlplane-config talos/clusterconfig/kubernetes-<node>.yaml \
-    -o /tmp/talsecret.yaml --force
+  umask 077
+  talosctl -n <node-ip> get machineconfig v1alpha1 -o jsonpath='{.spec}' > /tmp/mc.yaml
+  talosctl gen secrets --from-controlplane-config /tmp/mc.yaml -o /tmp/talsecret.yaml
   ```
 
   This was how the bundle was recovered when the age key disappeared: regenerated configs were

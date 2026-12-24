@@ -70,9 +70,15 @@ spec:
           emptyDir: {}
         - name: cache
           emptyDir: {}
+        - name: postgres-ca
+          configMap:
+            name: postgres-ca
 
       volumeMounts:
         - name: tmp
           mountPath: /tmp
         - name: cache
           mountPath: /home/coder/.cache
+        - name: postgres-ca
+          mountPath: /etc/postgres-ca
+          readOnly: true

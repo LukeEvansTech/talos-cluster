@@ -28,7 +28,6 @@ description = "Install the docs toolchain (zensical, CI-pinned) into the repo ve
 run = "uv pip install -r docs/requirements.txt"
 
 [tools]
-"aqua:budimanjojo/talhelper" = "3.1.17"
 # ≥1.52 needed for default-list/default-script; recipe_name() needs 1.53. Pinned for Renovate.
 "aqua:casey/just" = "1.60.0"
 "aqua:charmbracelet/gum" = "latest"

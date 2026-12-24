@@ -159,55 +159,33 @@ ANY_PATTERN = tuple(PATTERNS)
 # to the line's shape or context and to the kinds it needs; one entry per distinct context.
 ALLOWLIST: tuple[Allow, ...] = (
     # --- Talos machine config ---
+    Allow("talos/*.yaml.j2", ("LAN IP",), "node subnet", regex=r"^\s+- [\d.]+/24$"),
+    Allow("talos/*.yaml.j2", ("LAN IP",), "API and machine cert SANs (VIP)", regex=r'^\s+- "[\d.]+"$'),
+    Allow("talos/*.yaml.j2", ("internal domain",), "API and machine cert SANs", regex=r'^\s+- "talos-cluster\.[^"]+"$'),
     Allow(
-        "talos/clusterconfig/.gitignore",
+        "talos/cluster.yaml.j2", ("LAN IP",), "cluster API endpoint (VIP)", regex=r"^\s+endpoint: https://[\d.]+:6443$"
+    ),
+    Allow("talos/cluster.yaml.j2", ("LAN IP",), "resolver nameserver", regex=r"^\s+- address: [\d.]+$"),
+    Allow("talos/cluster.yaml.j2", ("VLAN interface",), "VLANConfig name", regex=r"^name: wan\.\d+$"),
+    Allow("talos/cluster.yaml.j2", ("VLAN ID",), "VLANConfig vlanID", regex=r"^vlanID: \d+$"),
+    Allow("talos/controlplane.yaml.j2", ("LAN IP",), "Layer2 VIP address", regex=r"^name: [\d.]+$"),
+    Allow(
+        "talos/nodes/controlplane/*.yaml",
         ("node name",),
-        "gitignored per-node kubeconfig names",
-        regex=r"^kubernetes-\S+\.yaml$",
-    ),
-    Allow("talos/patches/controller/cluster.yaml", ("LAN IP",), "etcd advertisedSubnets", regex=r"^\s+- [\d.]+/24$"),
-    Allow(
-        "talos/patches/controller/cluster.yaml", ("LAN IP",), "API server certExtraSANs (VIP)", regex=r'^\s+- "[\d.]+"$'
+        "per-node file names",
+        regex=r"^talos/nodes/controlplane/[^/]+\.yaml$",
+        where="path",
     ),
     Allow(
-        "talos/patches/controller/cluster.yaml",
-        ("internal domain",),
-        "API server certExtraSANs",
-        regex=r'^\s+- "talos-cluster\.[^"]+"$',
-    ),
-    Allow("talos/patches/controller/machine-vip.yaml", ("LAN IP",), "Layer2 VIP address", regex=r"^name: [\d.]+$"),
-    Allow(
-        "talos/patches/global/machine-kubelet.yaml",
-        ("LAN IP",),
-        "kubelet nodeIP validSubnets",
-        regex=r"^\s+- [\d.]+/24$",
-    ),
-    Allow(
-        "talos/patches/global/machine-network.yaml", ("LAN IP",), "resolver nameserver", regex=r"^\s+- address: [\d.]+$"
-    ),
-    Allow(
-        "talos/patches/global/machine-vlans.yaml",
-        ("VLAN ID",),
-        "VLANConfig header comment",
-        regex=r"^# VLAN \d+, IoT-Trusted: ",
-    ),
-    Allow("talos/patches/global/machine-vlans.yaml", ("VLAN interface",), "VLANConfig name", regex=r"^name: wan\.\d+$"),
-    Allow("talos/patches/global/machine-vlans.yaml", ("VLAN ID",), "VLANConfig vlanID", regex=r"^vlanID: \d+$"),
-    Allow("talos/talconfig.yaml", ("LAN IP",), "cluster API endpoint (VIP)", regex=r"^endpoint: https://[\d.]+:6443$"),
-    Allow("talos/talconfig.yaml", ("LAN IP",), "API/machine cert SANs (VIP)", regex=r'^\s+- "[\d.]+"$'),
-    Allow(
-        "talos/talconfig.yaml", ("internal domain",), "API/machine cert SANs", regex=r'^\s+- "talos-cluster\.[^"]+"$'
-    ),
-    Allow("talos/talconfig.yaml", ("node name",), "node hostnames", regex=r'^\s+- hostname: "[^"]+"$'),
-    Allow("talos/talconfig.yaml", ("LAN IP",), "node addresses", regex=r'^\s+ipAddress: "[\d.]+"$'),
-    Allow(
-        "talos/talconfig.yaml",
+        "talos/nodes/controlplane/*.yaml",
         ("MAC address",),
         "uplink LinkAliasConfig selector",
         contains='match: mac(link.permanent_addr) == "',
     ),
-    Allow("talos/talconfig.yaml", ("LAN IP",), "uplink LinkConfig address", regex=r"^\s+- address: [\d.]+/24$"),
-    Allow("talos/talconfig.yaml", ("LAN IP",), "uplink LinkConfig default gateway", regex=r"^\s+- gateway: [\d.]+$"),
+    Allow(
+        "talos/nodes/controlplane/*.yaml", ("LAN IP",), "uplink LinkConfig address", regex=r"^\s+- address: [\d.]+/24$"
+    ),
+    Allow("talos/nodes/controlplane/*.yaml", ("LAN IP",), "uplink default gateway", regex=r"^\s+- gateway: [\d.]+$"),
     # --- device cert deployment (certwarden) ---
     Allow(
         "kubernetes/apps/infrastructure/certwarden/cert-deployment/*/externalsecret*.yaml",

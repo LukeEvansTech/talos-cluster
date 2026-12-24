@@ -21,12 +21,16 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/examprep
-              tag: 0.17.0@sha256:ab3f12f2e7dcdc053717fb5d76a6a0fdaae716957ca64180650cf905b906737e
+              tag: 0.18.0@sha256:1b62694b6e9fadee8b7e576a3315b13bab000c5041ccd7cbddd673f1826ddc01
             env:
               TZ: ${TIMEZONE}
               # The pages answer only under this host.
               EXAMPREP_PUBLIC_URL: https://examprep.${SECRET_DOMAIN}
               EXAMPREP_SIGN_OUT_URL: /oauth2/logout
+              # When to check for questions due for review; the alert goes to the phone app.
+              EXAMPREP_REMINDER: 0 8 * * *
+              EXAMPREP_TZ: Europe/London
+              APNS_TOPIC: com.codelooks.examprep
             envFrom:
               - secretRef:
                   name: examprep-secret

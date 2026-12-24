@@ -35,6 +35,10 @@ spec:
                 value: postgres18-rw.database.svc.cluster.local
               - name: POSTGRES_PORT
                 value: "5432"
+              - name: PGSSLMODE
+                value: verify-full
+              - name: PGSSLROOTCERT
+                value: /etc/postgres-ca/ca.crt
               - name: POSTGRES_USER
                 valueFrom:
                   secretKeyRef:
@@ -61,6 +65,10 @@ spec:
                 value: postgres18-rw.database.svc.cluster.local
               - name: POSTGRES_PORT
                 value: "5432"
+              - name: PGSSLMODE
+                value: verify-full
+              - name: PGSSLROOTCERT
+                value: /etc/postgres-ca/ca.crt
               - name: POSTGRES_USER
                 valueFrom:
                   secretKeyRef:
@@ -105,6 +113,12 @@ spec:
         type: emptyDir
         globalMounts:
           - path: /config
+      postgres-ca:
+        type: configMap
+        name: postgres-ca
+        globalMounts:
+          - path: /etc/postgres-ca
+            readOnly: true
       script:
         type: configMap
         name: postgres18-backup-scripts

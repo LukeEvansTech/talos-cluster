@@ -1,0 +1,42 @@
+---
+# promtool unit tests for CertManagerDns01AuthenticationFailed. The reasons follow cert-manager's
+# Cloudflare solver format; a network failure must stay quiet and each token fault must fire.
+rule_files:
+  - kubernetes/apps/cert-manager/cert-manager/app/prometheusrule.yaml
+evaluation_interval: 1m
+tests:
+  # A well-formed but revoked token.
+  - interval: 1m
+    input_series:
+      - series: >-
+          certmanager_certificate_challenge_status{type="DNS-01",reason="while querying the Cloudflare API for GET \"/zones\"\n\t Error: 9109: Invalid access token"}
+        values: "1x20"
+    alert_rule_test: &fires
+      - eval_time: 10m
+        alertname: CertManagerDns01AuthenticationFailed
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+            exp_annotations:
+              summary: DNS provider authentication is blocking cert-manager DNS-01 validation
+              description: >-
+                Check the cert-manager API token in the password vault and the
+                cert-manager-secret ExternalSecret. Repeated authentication failures
+                can also get the retries throttled by the provider.
+  # A malformed or blank token gets a different code.
+  - interval: 1m
+    input_series:
+      - series: >-
+          certmanager_certificate_challenge_status{type="DNS-01",reason="while querying the Cloudflare API for GET \"/zones\"\n\t Error: 6003: Invalid request headers<- 6111: Invalid format for Authorization header"}
+        values: "1x20"
+    alert_rule_test: *fires
+  # A network failure is not an authentication failure.
+  - interval: 1m
+    input_series:
+      - series: >-
+          certmanager_certificate_challenge_status{type="DNS-01",reason="while querying the Cloudflare API for GET \"/zones\": dial tcp: connect: network is unreachable"}
+        values: "1x20"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: CertManagerDns01AuthenticationFailed
+        exp_alerts: []

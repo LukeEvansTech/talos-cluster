@@ -29,14 +29,14 @@ The chain is:
 ## Gotchas
 
 - **`HPAScaleToZero` feature gate is required on BOTH the apiserver and the controller-manager.**
-  Set `feature-gates: HPAScaleToZero=true` under **both** `cluster.apiServer.extraArgs` and
-  `cluster.controllerManager.extraArgs` in `talos/patches/controller/cluster.yaml`. The apiserver
+  Set `feature-gates: HPAScaleToZero=true` under **both** the `KubeAPIServerConfig` and
+  the `KubeControllerManagerConfig` in `talos/controlplane.yaml.j2`. The apiserver
   **validates** `minReplicas`. Without the gate there it **rejects** the HPA at apply
   (`spec.minReplicas: Invalid value: 0: must be greater than or equal to 1`), leaving the app's
   Flux Kustomization `Ready=False`; the controller-manager does the actual scale-to-0. flate/CI
   pass either way. It only surfaces when Flux applies the HPA. Changing either arg is a
-  control-plane change (rolling restart); regenerate with `just talos gen-config` and
-  `just talos apply-node` on each control-plane node.
+  control-plane change (rolling restart); run `just talos apply-node`
+  for each control-plane node.
 - **`external.metrics.k8s.io` is a cluster singleton.** Only one APIService can back it. KEDA's
   metrics server and `prometheus-adapter` both claim it, so they **cannot coexist**. This is why
   the migration removed KEDA before adding the adapter.

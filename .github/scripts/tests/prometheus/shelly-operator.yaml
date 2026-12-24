@@ -1,0 +1,84 @@
+---
+# Every online device that is not in sync must trip one of the two alerts, however drift and failed
+# reads alternate. A device that converged or was paused must trip neither.
+# stale is what a real scrape records when a reason ends; without it the old one lingers for 5m.
+rule_files:
+  - kubernetes/apps/home/shelly-operator/app/prometheusrule.yaml
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'shelly_device_online{mac="steady", name="steady", room="r"}'
+        values: "1x239"
+      - series: 'shelly_device_in_sync{mac="steady", name="steady", room="r"}'
+        values: "0x239"
+      - series: 'shelly_device_in_sync_reason{mac="steady", name="steady", room="r", status="False", reason="NotConverging"}'
+        values: "1x239"
+      - series: 'shelly_device_online{mac="short-gaps", name="short-gaps", room="r"}'
+        values: "1x239"
+      - series: 'shelly_device_in_sync{mac="short-gaps", name="short-gaps", room="r"}'
+        values: "0x239"
+      - series: 'shelly_device_in_sync_reason{mac="short-gaps", name="short-gaps", room="r", status="False", reason="NotConverging"}'
+        values: "1x9 stale _x39 1x9 stale _x39 1x9 stale _x39 1x9 stale _x39 1x9 stale _x29"
+      - series: 'shelly_device_in_sync_reason{mac="short-gaps", name="short-gaps", room="r", status="Unknown", reason="ConfigFetchFailed"}'
+        values: "_x10 1x39 stale _x9 1x39 stale _x9 1x39 stale _x9 1x39 stale _x9 1x29"
+      - series: 'shelly_device_online{mac="edge-gaps", name="edge-gaps", room="r"}'
+        values: "1x239"
+      - series: 'shelly_device_in_sync{mac="edge-gaps", name="edge-gaps", room="r"}'
+        values: "0x239"
+      - series: 'shelly_device_in_sync_reason{mac="edge-gaps", name="edge-gaps", room="r", status="False", reason="NotConverging"}'
+        values: "1x9 stale _x58 1x9 stale _x58 1x9 stale _x58 1x9 stale _x22"
+      - series: 'shelly_device_in_sync_reason{mac="edge-gaps", name="edge-gaps", room="r", status="Unknown", reason="ConfigFetchFailed"}'
+        values: "_x10 1x58 stale _x9 1x58 stale _x9 1x58 stale _x9 1x22"
+      - series: 'shelly_device_online{mac="long-gaps", name="long-gaps", room="r"}'
+        values: "1x239"
+      - series: 'shelly_device_in_sync{mac="long-gaps", name="long-gaps", room="r"}'
+        values: "0x239"
+      - series: 'shelly_device_in_sync_reason{mac="long-gaps", name="long-gaps", room="r", status="False", reason="NotConverging"}'
+        values: "1x9 stale _x89 1x9 stale _x89 1x9 stale _x29"
+      - series: 'shelly_device_in_sync_reason{mac="long-gaps", name="long-gaps", room="r", status="Unknown", reason="ConfigFetchFailed"}'
+        values: "_x10 1x89 stale _x9 1x89 stale _x9 1x29"
+      - series: 'shelly_device_online{mac="unreadable", name="unreadable", room="r"}'
+        values: "1x239"
+      - series: 'shelly_device_in_sync{mac="unreadable", name="unreadable", room="r"}'
+        values: "0x239"
+      - series: 'shelly_device_in_sync_reason{mac="unreadable", name="unreadable", room="r", status="Unknown", reason="ConfigFetchFailed"}'
+        values: "1x239"
+      - series: 'shelly_device_online{mac="then-paused", name="then-paused", room="r"}'
+        values: "1x239"
+      - series: 'shelly_device_in_sync{mac="then-paused", name="then-paused", room="r"}'
+        values: "0x239"
+      - series: 'shelly_device_in_sync_reason{mac="then-paused", name="then-paused", room="r", status="False", reason="NotConverging"}'
+        values: "1x49 stale _x189"
+      - series: 'shelly_device_in_sync_reason{mac="then-paused", name="then-paused", room="r", status="Unknown", reason="Paused"}'
+        values: "_x50 1x189"
+      - series: 'shelly_device_online{mac="healed", name="healed", room="r"}'
+        values: "1x239"
+      - series: 'shelly_device_in_sync{mac="healed", name="healed", room="r"}'
+        values: "0x49 1x189"
+      - series: 'shelly_device_in_sync_reason{mac="healed", name="healed", room="r", status="False", reason="NotConverging"}'
+        values: "1x49 stale _x189"
+      - series: 'shelly_device_in_sync_reason{mac="healed", name="healed", room="r", status="True", reason="InSync"}'
+        values: "_x50 1x189"
+      - series: 'shelly_device_online{mac="healthy", name="healthy", room="r"}'
+        values: "1x239"
+      - series: 'shelly_device_in_sync{mac="healthy", name="healthy", room="r"}'
+        values: "1x239"
+      - series: 'shelly_device_in_sync_reason{mac="healthy", name="healthy", room="r", status="True", reason="InSync"}'
+        values: "1x239"
+    promql_expr_test:
+      - expr: max by (alertname, name) (max_over_time(ALERTS{alertstate="firing", alertname=~"ShellyDevice(OutOfSync|SyncUnknown)"}[4h]))
+        eval_time: 239m
+        exp_samples:
+          - labels: '{alertname="ShellyDeviceOutOfSync", name="steady"}'
+            value: 1
+          - labels: '{alertname="ShellyDeviceOutOfSync", name="short-gaps"}'
+            value: 1
+          - labels: '{alertname="ShellyDeviceOutOfSync", name="edge-gaps"}'
+            value: 1
+          - labels: '{alertname="ShellyDeviceOutOfSync", name="long-gaps"}'
+            value: 1
+          - labels: '{alertname="ShellyDeviceSyncUnknown", name="long-gaps"}'
+            value: 1
+          - labels: '{alertname="ShellyDeviceSyncUnknown", name="unreadable"}'
+            value: 1

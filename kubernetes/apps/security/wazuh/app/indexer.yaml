@@ -48,7 +48,7 @@ spec:
                 path: internal_users.yml
       initContainers:
         # No privileged sysctl init container (PSA baseline); vm.max_map_count=262144
-        # comes from talos/patches/global/machine-sysctls.yaml, applied to every node first.
+        # comes from talos/cluster.yaml.j2, applied to every node first.
         - name: chown-data
           image: docker.io/library/busybox:1.38.0@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5
           command:

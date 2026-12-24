@@ -1,0 +1,94 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+# The strict render gate: Konflate posts success when a single resource fails to render, and never
+# checks a manifest against its schema. See docs/docs/contributing.md ("Validate before pushing").
+name: "Render"
+
+on:
+  pull_request:
+    paths:
+      - "kubernetes/**"
+      - "talos/talenv.yaml"
+      - ".github/workflows/render.yaml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  # renovate: datasource=github-releases depName=home-operations/flate
+  FLATE_VERSION: "v0.8.2"
+  # renovate: datasource=github-releases depName=yannh/kubeconform
+  KUBECONFORM_VERSION: "v0.8.0"
+
+jobs:
+  render:
+    name: Strict render
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install flate and kubeconform
+        run: |
+          mkdir "${RUNNER_TEMP}/bin" && cd "${RUNNER_TEMP}"
+          flate="flate_${FLATE_VERSION#v}_linux_amd64.tar.gz"
+          base="https://github.com/home-operations/flate/releases/download/${FLATE_VERSION}"
+          curl -fsSLO "${base}/${flate}"
+          echo "$(curl -fsSL "${base}/${flate}.sha256")  ${flate}" | sha256sum -c -
+          kubeconform="kubeconform-linux-amd64.tar.gz"
+          base="https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}"
+          curl -fsSLO "${base}/${kubeconform}"
+          curl -fsSL "${base}/CHECKSUMS" | grep " ${kubeconform}\$" | sha256sum -c -
+          tar -xzf "${flate}" -C bin flate
+          tar -xzf "${kubeconform}" -C bin kubeconform
+          echo "${RUNNER_TEMP}/bin" >> "${GITHUB_PATH}"
+
+      - name: Authenticate to GHCR
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: echo "${GITHUB_TOKEN}" | docker login ghcr.io -u "${ACTOR}" --password-stdin
+
+      - name: Read the cluster's Kubernetes version
+        run: |
+          version=$(yq -e '.kubernetesVersion | sub("^v", "")' talos/talenv.yaml)
+          echo "KUBERNETES_VERSION=${version}" >> "${GITHUB_ENV}"
+
+      - name: Render every Kustomization and HelmRelease
+        run: |
+          # ConfigMap is not allowed to be missing: a misspelled valuesFrom would render chart defaults.
+          # prometheus-adapter falls back to a removed API unless the renderer lists apiregistration/v1.
+          flate build all --path kubernetes/flux/cluster --allow-missing-kinds Secret \
+            --kube-version "${KUBERNETES_VERSION}" --api-versions apiregistration.k8s.io/v1 \
+            > "${RUNNER_TEMP}/rendered.yaml"
+
+      - name: Validate built-in kinds against the Kubernetes schemas
+        run: |-
+          # Custom resources are skipped: the placeholder secrets render as nulls their schemas reject.
+          status=0
+          kubeconform -strict -ignore-missing-schemas -kubernetes-version "${KUBERNETES_VERSION}" \
+            -verbose -summary -output json "${RUNNER_TEMP}/rendered.yaml" > "${RUNNER_TEMP}/result.json" || status=$?
+          jq -c .summary "${RUNNER_TEMP}/result.json"
+          jq -e '.summary.valid > 0' "${RUNNER_TEMP}/result.json" > /dev/null || {
+            echo "::error::nothing was checked against the ${KUBERNETES_VERSION} schemas; a new release gets them about a day later, so rerun then"
+            exit 1
+          }
+          # A built-in kind with no schema is a removed or misspelled API version, which is skipped too.
+          core='^(v[0-9][a-z0-9]*|(apps|autoscaling|batch|policy|extensions)/.*|(admissionregistration|apiregistration|authentication|authorization|certificates|coordination|discovery|events|flowcontrol[.]apiserver|networking|node|rbac[.]authorization|resource|scheduling|storage)[.]k8s[.]io/.*)$'
+          jq -r --arg core "${core}" '.resources[]
+            | select(.status == "statusInvalid" or .status == "statusError"
+                or (.status == "statusSkipped" and (.version | test($core))))
+            | "::error::\(.version) \(.kind)/\(.name): \(if .msg == "" then "no such API version in this Kubernetes release" else .msg end)"' \
+            "${RUNNER_TEMP}/result.json" > "${RUNNER_TEMP}/problems.txt"
+          cat "${RUNNER_TEMP}/problems.txt"
+          if [ "${status}" -ne 0 ] || [ -s "${RUNNER_TEMP}/problems.txt" ]; then exit 1; fi

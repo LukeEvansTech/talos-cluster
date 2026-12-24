@@ -5,7 +5,6 @@ kind: Kustomization
 resources:
   - ./externalsecret.yaml
   - ./cronjob.yaml
-  - ./prometheusrule.yaml
 configMapGenerator:
   - name: exclusion-sync-configmap
     files:
