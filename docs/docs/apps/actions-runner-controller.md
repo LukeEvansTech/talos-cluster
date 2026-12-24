@@ -8,32 +8,33 @@ points at. Two Flux Kustomizations apply it. `actions-runner-controller` renders
 `actions-runner-controller-runners`, which `dependsOn` the first, renders `runners/`: one directory
 per GitHub org or repository scale set.
 
-Twenty scale sets exist, each a self-hosted runner pool for one GitHub target. The scale set name
+Twenty-one scale sets exist, each a self-hosted runner pool for one GitHub target. The scale set name
 matches its `runners/` directory name except for `packer`, whose `runnerScaleSetName` is
 `packer-vsphere`:
 
-| Scale set           | Target                           | Mode       | `maxRunners` | Work storage |
-| ------------------- | -------------------------------- | ---------- | ------------ | ------------ |
-| `codelooks-org`     | codelooks-com (org, shared pool) | dind       | 3            | 40Gi         |
-| `domainpulse`       | LukeEvansTech/domainpulse        | dind       | 2            | 40Gi         |
-| `fieldkit-ios`      | LukeEvansTech/fieldkit-ios       | dind       | 2            | 40Gi         |
-| `lgwebos`           | LukeEvansTech/lgwebos            | dind       | 2            | 40Gi         |
-| `loops`             | LukeEvansTech/loops              | dind       | 2            | 40Gi         |
-| `loupe`             | LukeEvansTech/loupe              | dind       | 2            | 40Gi         |
-| `lurcher`           | LukeEvansTech/lurcher            | dind       | 3            | 40Gi         |
-| `networkops`        | LukeEvansTech/network-ops        | dind       | 3            | 40Gi         |
-| `nixconfig`         | LukeEvansTech/nix-config         | dind       | 2            | 40Gi         |
-| `nut`               | LukeEvansTech/nut-apps           | dind       | 3            | 40Gi         |
-| `packer-vsphere`    | codelooks-com/packer-vsphere     | kubernetes | 3            | 40Gi         |
-| `reconcilable`      | LukeEvansTech/reconcilable       | dind       | 2            | 40Gi         |
-| `seedbox`           | LukeEvansTech/seedbox-apps       | dind       | 3            | 40Gi         |
-| `subspy`            | LukeEvansTech/subspy             | dind       | 3            | 40Gi         |
-| `tailscale-relay`   | LukeEvansTech/tailscale-relay    | dind       | 2            | 40Gi         |
-| `talos-cluster`     | LukeEvansTech/talos-cluster      | dind       | 3            | 25Gi         |
-| `terraform-vsphere` | codelooks-com/terraform-vsphere  | kubernetes | 2            | 5Gi          |
-| `truenas`           | LukeEvansTech/truenas-apps-cr    | dind       | 3            | 40Gi         |
-| `truenas-br`        | LukeEvansTech/truenas-apps-br    | dind       | 1            | 40Gi         |
-| `understudy`        | LukeEvansTech/understudy         | dind       | 2            | 40Gi         |
+| Scale set             | Target                              | Mode       | `maxRunners` | Work storage |
+| --------------------- | ----------------------------------- | ---------- | ------------ | ------------ |
+| `codelooks-org`       | codelooks-com (org, shared pool)    | dind       | 3            | 40Gi         |
+| `codelooks-terraform` | codelooks-com (org, plan and apply) | kubernetes | 4            | 10Gi         |
+| `domainpulse`         | LukeEvansTech/domainpulse           | dind       | 2            | 40Gi         |
+| `fieldkit-ios`        | LukeEvansTech/fieldkit-ios          | dind       | 2            | 40Gi         |
+| `lgwebos`             | LukeEvansTech/lgwebos               | dind       | 2            | 40Gi         |
+| `loops`               | LukeEvansTech/loops                 | dind       | 2            | 40Gi         |
+| `loupe`               | LukeEvansTech/loupe                 | dind       | 2            | 40Gi         |
+| `lurcher`             | LukeEvansTech/lurcher               | dind       | 3            | 40Gi         |
+| `networkops`          | LukeEvansTech/network-ops           | dind       | 3            | 40Gi         |
+| `nixconfig`           | LukeEvansTech/nix-config            | dind       | 2            | 40Gi         |
+| `nut`                 | LukeEvansTech/nut-apps              | dind       | 3            | 40Gi         |
+| `packer-vsphere`      | codelooks-com/packer-vsphere        | kubernetes | 3            | 40Gi         |
+| `reconcilable`        | LukeEvansTech/reconcilable          | dind       | 2            | 40Gi         |
+| `seedbox`             | LukeEvansTech/seedbox-apps          | dind       | 3            | 40Gi         |
+| `subspy`              | LukeEvansTech/subspy                | dind       | 3            | 40Gi         |
+| `tailscale-relay`     | LukeEvansTech/tailscale-relay       | dind       | 2            | 40Gi         |
+| `talos-cluster`       | LukeEvansTech/talos-cluster         | dind       | 3            | 25Gi         |
+| `terraform-vsphere`   | codelooks-com/terraform-vsphere     | kubernetes | 2            | 5Gi          |
+| `truenas`             | LukeEvansTech/truenas-apps-cr       | dind       | 3            | 40Gi         |
+| `truenas-br`          | LukeEvansTech/truenas-apps-br       | dind       | 1            | 40Gi         |
+| `understudy`          | LukeEvansTech/understudy            | dind       | 2            | 40Gi         |
 
 The repository pools (`lurcher`, `networkops`, `nut`, `seedbox`, `subspy`, `truenas`) started at
 `maxRunners: 1` and have since grown to 3; `lgwebos`, `loupe` and `nixconfig` start at 2 because
@@ -46,10 +47,10 @@ scheduled job began holding one runner for hours. `talos-cluster`, `packer-vsphe
 ## GitHub App authentication
 
 Each scale set's `ExternalSecret` extracts a GitHub App's credentials from one of two 1Password
-items: `github` for the eleven LukeEvansTech-scoped runners, `github-codelooks` for the three
-codelooks-com-scoped ones (`codelooks-org`, `packer`, `terraform-vsphere`).
+items: `github` for the eleven LukeEvansTech-scoped runners, `github-codelooks` for the four
+codelooks-com-scoped ones (`codelooks-org`, `codelooks-terraform`, `packer`, `terraform-vsphere`).
 
-`codelooks-org` is org-scoped rather than repository-scoped, and that changes what permission the
+`codelooks-org` and `codelooks-terraform` are org-scoped rather than repository-scoped, and that changes what permission the
 GitHub App needs. An org-scoped scale set needs the app to hold the organisation permission
 "Self-hosted runners: Read and write" (#4410); repository-scoped registration, which is all the
 other scale sets have needed, only needs the repository-level one. If the organisation permission
@@ -91,12 +92,12 @@ chart's default dind wiring the way the newer scale sets do.
 
 ## Kubernetes-mode runners: no pod-management RBAC
 
-`packer-vsphere` and `terraform-vsphere` run in `containerMode: kubernetes`, whose chart normally
+`packer-vsphere`, `terraform-vsphere` and `codelooks-terraform` run in `containerMode: kubernetes`, whose chart normally
 auto-creates a permissive ServiceAccount that lets `container:` jobs, service containers and
-`docker://` actions run. Both scale sets instead point `serviceAccountName` at a ServiceAccount
+`docker://` actions run. These scale sets instead point `serviceAccountName` at a ServiceAccount
 with no pod-management Role, which suppresses that auto-created one, so those three step types
 fail; plain `run:` steps and non-container actions such as JavaScript or composite actions still
-execute normally, since they run in the runner's own process rather than a separate pod. Both also
+execute normally, since they run in the runner's own process rather than a separate pod. All three also
 override `ACTIONS_RUNNER_REQUIRE_JOB_CONTAINER` from kubernetes mode's default of `true` to
 `false`, because their steps run directly on the runner. `terraform-vsphere` needs no Kubernetes
 permissions at all: its steps only talk to vCenter and Cloudflare R2.
@@ -140,3 +141,9 @@ templates carry one literal, non-1Password field, `TF_VAR_vsphere_unverified_ssl
 `PKR_VAR_vsphere_insecure_connection` respectively, both `"true"`, because vCenter presents a VMCA
 certificate neither pod trusts. `terraform-vsphere-creds` also carries the Cloudflare R2 access
 keys the OpenTofu S3 backend uses for remote state.
+
+`codelooks-terraform-creds` carries only those R2 state keys. The codelooks-com pipelines that plan
+and apply on `codelooks-terraform` read them from the pod environment, so they no longer fetch them
+from 1Password on every run. Provider tokens stay out of it, because the pool is org-scoped: any
+job in the organisation that targets it can read its environment. `codelooks-org` keeps running
+lint, security scans and state backups, and holds no credentials.

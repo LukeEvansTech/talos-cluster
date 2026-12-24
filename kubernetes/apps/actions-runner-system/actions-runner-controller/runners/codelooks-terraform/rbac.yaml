@@ -1,0 +1,8 @@
+---
+# No pod-management Role, so `container:` jobs, service containers and docker actions fail.
+# Plan and apply jobs only talk to their provider APIs and Cloudflare R2, never the Kubernetes API.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: codelooks-terraform-runner
+  namespace: actions-runner-system
