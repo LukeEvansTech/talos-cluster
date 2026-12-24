@@ -40,36 +40,6 @@ Clearing the dismissal on the verified row restored visibility. Keep this open u
 regression test or a live rediscovery shows that a direct observation restores the host
 in both views while a repeat inference leaves it dismissed.
 
-### H-25: Nothing detects a stalled par2 repair in SABnzbd
-
-**Found:** 2026-12-15, while reviewing the SABnzbd 5.2.0 update.
-
-SABnzbd 5.2.0 runs par2 inside its own process. The post-processing watchdog
-([KB-059](../troubleshooting/kb/059-sabnzbd-post-processing-helper-hang.md)) finds stalled helpers by
-process name, so it now covers only `unrar` and `7z`. Every kill it had logged was `par2`. SABnzbd
-post-processes one job at a time, so a stalled repair would hold up the whole queue, and exportarr has
-no post-processing metric to alert on.
-
-**Closes it:** an alert on a post-processing job whose status line has not changed for 30 minutes, or
-evidence that the in-process repair does not stall.
-
-### H-24: Eight CronJobs have no alert on the age of their last success
-
-**Found:** 2026-11-20, after `etcd-defrag` ran green for five days without defragmenting.
-
-A CronJob that is suspended, never schedules, or never succeeds after a rebuild raises nothing:
-`KubeJobFailed` needs a failed Job. 13 of 30 CronJobs in git had no last-success alert. Five now
-have one (`etcd-defrag`, both Postgres backups, the Garage copy to the NAS, the Wazuh retention
-job), and `.github/scripts/check_cronjob_stale_alert.py` fails a new CronJob that lacks one.
-
-**Still open:** the eight entries in that script's `ALLOWLIST` marked as predating the check
-(`repowiki-gen`, both `sabnzbd` cleanups, `nextdns-linkip`, `fstrim`, `imagemaid`,
-the `glasshouse` wallpapers job) and the disabled `recyclarr`. Each needs an alert sized to its
-schedule, or a stated reason it needs none.
-
-The check cannot see a job that exits 0 without doing its work, which is what `etcd-defrag` did.
-Only the job's own exit codes cover that.
-
 ### H-23: Flux commit statuses are missing for about 40% of Kustomizations on most commits
 
 **Found:** 2026-10-18, while deciding whether `NotificationDispatchFailed` warnings were noise.
@@ -116,93 +86,6 @@ does.
 shared page) naming every gluetun sidecar that bypasses estate DNS and by what mechanism, so the
 next person doesn't have to re-derive the exception list from source.
 
-### H-3: The Renovate review gate fails open on error, and its token expires
-
-**Found:** 2026-06-03 while building `.github/workflows/renovate-review.yaml`; accepted by design.
-
-`APPROVED` posts success and `CHANGES_REQUESTED` posts failure, but if the Claude step itself
-errors (API blip, rate limit, timeout) the `claude/renovate-review` status **passes through** so
-a transient blip does not wedge auto-merge. The OAuth token behind it has a one-year,
-non-refreshable lifetime, generated 2026-06-02 and expiring **2027-06-02**. A lapsed token is an
-error, so a lapsed token lets every in-policy Renovate PR auto-merge unreviewed.
-
-**Mitigation in place:** a preflight step validates the token with a live call and turns a 401
-into a red run. 1Password Watchtower on the token's item is the proactive alarm.
-
-**What would close it:** a scheduled check that fails loudly (not the PR workflow) when the token
-is within 30 days of expiry, or a policy that treats "errored" as "not approved" for the
-high-blast-radius set only. See [Renovate auto-merge](renovate-automerge.md#ai-review-of-renovate-prs).
-
-### H-5: A probe-killed graceful app is invisible to the alert named after the problem
-
-**Found:** 2026-09-10, litellm restarted 62 times in two hours with no crashloop alert.
-
-LiteLLM handles SIGTERM gracefully, so a liveness kill mid-boot exits `0` / `Completed`.
-`CrashLoopBackOff` never triggers, so `KubePodCrashLooping` never fires, and a container that lives
-about 100 s resets the backoff. Only a vague `KubePodNotReady` fired. Fixed for litellm in #5058
-by raising the probe's initial delay to cover the measured 94 s cold boot.
-
-**Still open, the class:** nothing alerts on a restart **rate** independent of the termination
-reason. Any app that exits cleanly on SIGTERM can loop this way unseen. A rule on
-`increase(kube_pod_container_status_restarts_total[1h]) > 3` regardless of reason would close it.
-
-### H-6: Backup-metric absence is checked per box, not per tier
-
-**Found:** 2026-08-03, verifying the docker-backup textfile hooks (#4087).
-
-`DockerBackupMetricsMissing` asks `absent(...{box="seedbox"})`. The hourly NFS tier satisfies it,
-so a permanently broken offsite (`r2`) tier on the same box alerts nothing, which is exactly the
-silent death the rule exists to catch. `DockerBackupStale` cannot cover it either: a series that
-never appears is not stale. Backrest also **silently discards unknown config fields**, so a config
-that parses proves nothing about hooks being wired; verify by triggering a backup and reading the
-side effect.
-
-**What would close it:** per-box-and-tier `absent()` selectors, plus a check after each box's
-first scheduled offsite run that the `tier="r2"` series exists.
-
-### H-8: The CI render gate is lenient by construction
-
-**Found:** 2026-06-13, testing whether Konflate could replace the flate workflow.
-
-The `Konflate` commit status fails only on a total render `error`. Per-resource render `failures`
-post success, and it does not schema-validate: a nonexistent chart tag and `replicas:
-"two-not-an-int"` both passed. It was kept advisory and flate v0.3.x stayed the strict gate. The
-flate GitHub Actions workflow was later removed (#3375), so Konflate is now the only render check
-on a PR, with the local `just kube flate-test` as the strict check nobody is forced to run.
-
-**What would close it:** either a strict render job back in CI, or confirmation that the current
-Konflate version rejects an invalid manifest, tested with a deliberately broken PR (a known-bad
-control). Until one of those is done, "Konflate is green" means "it rendered", not "it is valid".
-
-### H-9: An operator-rendered rollout can be skipped with nothing reporting it
-
-**Found:** 2026-09-03, after the Rook v1.20.6 to v1.20.7 bump (#4870).
-
-Rook updated the CSI operator's image-set ConfigMap, but the `Driver` CRs reference that
-ConfigMap by name and the ceph-csi-operator does not watch it, so all eight CSI plugin pods stayed
-on the old cephcsi. The previous bump had been missed the same way; the CephFS nodeplugins were
-55 days old. Nothing compares the declared image set to the running pods.
-
-**Remedy per bump:** `kubectl -n rook-ceph rollout restart deploy/ceph-csi-controller-manager`
-(see [upgrade playbooks](upgrade-playbooks.md#rook-ceph)).
-
-**What would close the class:** a rule comparing `kube_pod_container_info` image tags in
-`rook-ceph` against the image-set ConfigMap, or a post-merge health check that does the same. The
-same shape exists anywhere a controller only re-renders on CR events.
-
-### H-10: A completed Talos upgrade can revert and the CLI still exits 0
-
-**Found:** 2026-09-03, five times, upgrading to 1.14.0.
-
-If the reboot sequence's volume teardown fails (a loop device holding the encrypted `EPHEMERAL`
-volume open), machined's fatal-error handler reverts the bootloader to the old UKI and the node
-boots the **old** version. `talosctl upgrade --wait` returns 0 because it only waits for Ready.
-tuppr does catch it (`version mismatch`), so the gap is only in the manual path.
-
-**What would close it:** the manual upgrade recipe in `talos/mod.just` reading back
-`osImage` after the reboot and failing on a mismatch. The loop-device detach that prevents the
-revert is in [Talos upgrades](talos-upgrades.md#upgrade-didnt-take-node-reboots-into-the-old-version).
-
 ### H-11: The Renovate gate can re-post a verdict it did not compute
 
 **Found:** 2026-09-14, on external-dns #5123.
@@ -231,6 +114,117 @@ included.
 ## Resolved
 
 Mark, do not delete. Each one is a pattern that will recur in a different place.
+
+### H-25: Nothing detected a stalled par2 repair in SABnzbd (resolved 2026-12-24, #9880)
+
+**Found:** 2026-12-15, while reviewing the SABnzbd 5.2.0 update.
+
+SABnzbd 5.2.0 runs par2 inside its own process. The post-processing watchdog
+([KB-059](../troubleshooting/kb/059-sabnzbd-post-processing-helper-hang.md)) finds stalled helpers by
+process name, so it now covers only `unrar` and `7z`. Every kill it had logged was `par2`. SABnzbd
+post-processes one job at a time, so a stalled repair would hold up the whole queue, and exportarr has
+no post-processing metric to alert on.
+
+**Resolution.** `housekeeping.py` logs a repair whose status line has not changed for 30 minutes, and the
+`SabnzbdRepairStalled` vmalert rule fires on that line. It cannot tell a stalled verify from a slow read of
+one very large file, so KB-059 has a check to make before restarting SABnzbd.
+
+### H-24: Nine CronJobs had no alert on the age of their last success (resolved 2026-12-24, #9877)
+
+**Found:** 2026-11-20, after `etcd-defrag` ran green for five days without defragmenting.
+
+A CronJob that is suspended, never schedules, or never succeeds after a rebuild raises nothing:
+`KubeJobFailed` needs a failed Job. 13 of 30 CronJobs in git had no last-success alert. Five now
+have one (`etcd-defrag`, both Postgres backups, the Garage copy to the NAS, the Wazuh retention
+job), and `.github/scripts/check_cronjob_stale_alert.py` fails a new CronJob that lacks one.
+
+**Resolution.** Seven have an alert sized to their schedule, tested with promtool. `exclusion-sync` was
+archived (#9905), and `recyclarr` stays in the allowlist because it is disabled.
+
+### H-10: A completed Talos upgrade could revert and the CLI still exit 0 (resolved 2026-12-24, #9857)
+
+**Found:** 2026-09-03, five times, upgrading to 1.14.0.
+
+If the reboot sequence's volume teardown fails (a loop device holding the encrypted `EPHEMERAL`
+volume open), machined's fatal-error handler reverts the bootloader to the old UKI and the node
+boots the **old** version. `talosctl upgrade --wait` returns 0 because it only waits for Ready.
+tuppr does catch it (`version mismatch`), so the gap is only in the manual path.
+
+**Resolution.** `upgrade-node` reads the node's `osImage` back and fails when it is not the requested
+version, as tuppr and `roll-node.sh` already did.
+
+### H-9: An operator-rendered rollout could be skipped with nothing reporting it (resolved 2026-12-24, #9859)
+
+**Found:** 2026-09-03, after the Rook v1.20.6 to v1.20.7 bump (#4870).
+
+Rook updated the CSI operator's image-set ConfigMap, but the `Driver` CRs reference that
+ConfigMap by name and the ceph-csi-operator does not watch it, so all eight CSI plugin pods stayed
+on the old cephcsi. The previous bump had been missed the same way; the CephFS nodeplugins were
+55 days old. Nothing compared the declared image set to the running pods.
+
+**Remedy per bump:** `kubectl -n rook-ceph rollout restart deploy/ceph-csi-controller-manager`
+(see [upgrade playbooks](upgrade-playbooks.md#rook-ceph)).
+
+**Resolution.** The health snapshot's `csi_images` compares the images in the CSI plugin pods with the ones
+the running operator declares. That covers Rook's CSI pods, not every controller that re-renders only on CR
+events.
+
+### H-8: The CI render gate was lenient by construction (resolved 2026-12-24, #9881)
+
+**Found:** 2026-06-13, testing whether Konflate could replace the flate workflow.
+
+The `Konflate` commit status fails only on a total render `error`. Per-resource render `failures`
+post success, and it does not schema-validate: a nonexistent chart tag and `replicas:
+"two-not-an-int"` both passed. It was kept advisory and flate v0.3.x stayed the strict gate. The
+flate GitHub Actions workflow was later removed (#3375), so Konflate is now the only render check
+on a PR, with the local `just kube flate-test` as the strict check nobody is forced to run.
+
+**Resolution.** The `Strict render` job runs flate and kubeconform on every manifest change. It rejects a
+missing chart tag, a string `replicas`, a missing values ConfigMap, a malformed built-in object and a removed
+API version, each tried as a known-bad control. Konflate stays advisory.
+
+### H-6: Backup-metric absence was checked per box, not per tier (resolved 2026-12-24, #9868)
+
+**Found:** 2026-08-03, verifying the docker-backup textfile hooks (#4087).
+
+`DockerBackupMetricsMissing` asks `absent(...{box="seedbox"})`. The hourly NFS tier satisfies it,
+so a permanently broken offsite (`r2`) tier on the same box alerts nothing, which is exactly the
+silent death the rule exists to catch. `DockerBackupStale` cannot cover it either: a series that
+never appears is not stale. Backrest also **silently discards unknown config fields**, so a config
+that parses proves nothing about hooks being wired; verify by triggering a backup and reading the
+side effect.
+
+**Resolution.** `DockerBackupMetricsMissing` has one `absent()` per box and tier. Tests stop each tier in
+turn while the others keep reporting.
+
+### H-5: A probe-killed graceful app was invisible to the alert named after the problem (resolved 2026-12-24, #9876)
+
+**Found:** 2026-09-10, litellm restarted 62 times in two hours with no crashloop alert.
+
+LiteLLM handles SIGTERM gracefully, so a liveness kill mid-boot exits `0` / `Completed`.
+`CrashLoopBackOff` never triggers, so `KubePodCrashLooping` never fires, and a container that lives
+about 100 s resets the backoff. Only a vague `KubePodNotReady` fired. Fixed for litellm in #5058
+by raising the probe's initial delay to cover the measured 94 s cold boot.
+
+**Resolution.** `ContainerRestartingOften` counts restarts per container over an hour, whatever the exit
+reason, and includes native sidecars.
+
+### H-3: The Renovate review token expires with no warning (resolved 2026-12-24, #9858)
+
+**Found:** 2026-06-03 while building `.github/workflows/renovate-review.yaml`; accepted by design.
+
+`APPROVED` posts success and `CHANGES_REQUESTED` posts failure, but if the Claude step itself
+errors (API blip, rate limit, timeout) the `claude/renovate-review` status **passes through** so
+a transient blip does not wedge auto-merge. The OAuth token behind it has a one-year,
+non-refreshable lifetime, generated 2026-06-02 and expiring **2027-06-02**. A lapsed token is an
+error, so a lapsed token lets every in-policy Renovate PR auto-merge unreviewed.
+
+**Mitigation in place:** a preflight step validates the token with a live call and turns a 401
+into a red run. 1Password Watchtower on the token's item is the proactive alarm.
+
+**Resolution.** `review-token-expiry.yaml` runs weekly and fails from 30 days before the date it holds. The
+last sentence of the finding no longer applies: the preflight step fails the review job on a lapsed token,
+which stops auto-merge. Passing on a transient error is still accepted by design.
 
 ### H-12: `ShellyDeviceOutOfSync` cannot distinguish drift from unreachable
 
