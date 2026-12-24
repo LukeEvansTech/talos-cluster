@@ -75,24 +75,26 @@ jobs:
 
       - name: Validate built-in kinds against the Kubernetes schemas
         run: |-
-          # Custom resources are skipped: the placeholder secrets render as nulls their schemas reject.
-          status=0
-          kubeconform -strict -ignore-missing-schemas -kubernetes-version "${KUBERNETES_VERSION}" \
-            -verbose -summary -output json "${RUNNER_TEMP}/rendered.yaml" > "${RUNNER_TEMP}/result.json" || status=$?
+          # Custom resources are left out: the placeholder secrets render as nulls their schemas reject,
+          # and asking the schema server for each of them gets the job rate-limited.
+          export CORE='^(v[0-9][a-z0-9]*|(apps|autoscaling|batch|policy|extensions)/.*|(admissionregistration|apiregistration|authentication|authorization|certificates|coordination|discovery|events|flowcontrol[.]apiserver|lifecycle|networking|node|rbac[.]authorization|resource|scheduling|storage|storagemigration)[.]k8s[.]io/.*)$'
+          # An object with no kind or apiVersion stays in, so that it fails.
+          yq 'select(. != null and (.kind == null or ((.apiVersion // "v1") | test(strenv(CORE)))))' "${RUNNER_TEMP}/rendered.yaml" > "${RUNNER_TEMP}/core.yaml"
+          mkdir -p "${RUNNER_TEMP}/schemas"
+          for wait in 15 30 60 0; do
+            kubeconform -strict -kubernetes-version "${KUBERNETES_VERSION}" -cache "${RUNNER_TEMP}/schemas" \
+              -summary -output json "${RUNNER_TEMP}/core.yaml" > "${RUNNER_TEMP}/result.json" && break
+            grep -qE 'failed downloading schema|error while downloading schema|failed parsing schema' "${RUNNER_TEMP}/result.json" || break
+            sleep "${wait}"
+          done
+          # A removed or misspelled API version has no schema, which is an error here.
+          jq -r '.resources[]? | "::error::\(.version) \(.kind)/\(.name): \(.msg)"' "${RUNNER_TEMP}/result.json"
           jq -c .summary "${RUNNER_TEMP}/result.json"
           jq -e '.summary.valid > 0' "${RUNNER_TEMP}/result.json" > /dev/null || {
             echo "::error::nothing was checked against the ${KUBERNETES_VERSION} schemas; a new release gets them about a day later, so rerun then"
             exit 1
           }
-          # A built-in kind with no schema is a removed or misspelled API version, which is skipped too.
-          core='^(v[0-9][a-z0-9]*|(apps|autoscaling|batch|policy|extensions)/.*|(admissionregistration|apiregistration|authentication|authorization|certificates|coordination|discovery|events|flowcontrol[.]apiserver|networking|node|rbac[.]authorization|resource|scheduling|storage)[.]k8s[.]io/.*)$'
-          jq -r --arg core "${core}" '.resources[]
-            | select(.status == "statusInvalid" or .status == "statusError"
-                or (.status == "statusSkipped" and (.version | test($core))))
-            | "::error::\(.version) \(.kind)/\(.name): \(if .msg == "" then "no such API version in this Kubernetes release" else .msg end)"' \
-            "${RUNNER_TEMP}/result.json" > "${RUNNER_TEMP}/problems.txt"
-          cat "${RUNNER_TEMP}/problems.txt"
-          if [ "${status}" -ne 0 ] || [ -s "${RUNNER_TEMP}/problems.txt" ]; then exit 1; fi
+          jq -e '.summary | .invalid + .errors == 0' "${RUNNER_TEMP}/result.json" > /dev/null
 
       - name: Check that no rollout waits on a volume the old pod holds
         run: python3 .github/scripts/check_rwo_rollout.py "${RUNNER_TEMP}/rendered.yaml"

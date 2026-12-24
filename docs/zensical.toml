@@ -136,6 +136,7 @@ nav = [
     { "Unimus" = "apps/unimus.md" },
     { "Veeam backup monitoring" = "apps/veeam-backup.md" },
     { "VictoriaLogs" = "apps/victoria-logs.md" },
+    { "VictoriaMetrics" = "apps/victoriametrics.md" },
     { "vmalert" = "apps/vmalert.md" },
     { "VMware exporter" = "apps/vmware-exporter.md" },
     { "Wazuh XDR/SIEM" = "apps/wazuh.md" },

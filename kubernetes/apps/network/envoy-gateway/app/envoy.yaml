@@ -124,6 +124,41 @@ spec:
         namespaces:
           from: Same
 ---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.networking.k8s.io/gateway_v1.json
+# The few apps shared with the household, on an address of their own. A tailnet rule can only name an
+# address and port, so an invited user is given this one and cannot reach the rest of envoy-internal.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: envoy-household
+  labels:
+    # Neither DNS controller reads this gateway's routes. The names are listed below instead, because
+    # its routes are also on envoy-internal and would publish both addresses.
+    type: household
+spec:
+  gatewayClassName: envoy
+  infrastructure:
+    annotations:
+      external-dns.alpha.kubernetes.io/hostname: acreage.${SECRET_DOMAIN},id.${SECRET_DOMAIN},maps.${SECRET_DOMAIN}
+      lbipam.cilium.io/ips: 10.32.8.97
+  listeners:
+    - name: https
+      protocol: HTTPS
+      port: 443
+      allowedRoutes:
+        namespaces:
+          from: All
+      tls:
+        certificateRefs:
+          - kind: Secret
+            name: "${SECRET_DOMAIN/./-}-production-tls"
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces:
+          from: Same
+---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.envoyproxy.io/backendtrafficpolicy_v1alpha1.json
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: BackendTrafficPolicy
@@ -210,6 +245,9 @@ spec:
       namespace: network
       sectionName: http
     - name: envoy-internal
+      namespace: network
+      sectionName: http
+    - name: envoy-household
       namespace: network
       sectionName: http
   rules:
