@@ -1,0 +1,27 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: container-restarts
+spec:
+  groups:
+    - name: container-restarts
+      rules:
+        # KubePodCrashLooping needs CrashLoopBackOff, which an app that exits 0 on a probe kill never
+        # enters. Three restarts in an hour extrapolate to just over 3, so the floor is 4. Sidecars
+        # such as gluetun are init containers, which count in a metric of their own.
+        - alert: ContainerRestartingOften
+          annotations:
+            summary: >-
+              Container {{ $labels.container }} in {{ $labels.namespace }}/{{ $labels.pod }} restarted
+              about {{ $value | printf "%.0f" }} times in the last hour.
+            description: >-
+              Read lastState.terminated on the pod: exit 0 or 143 with probe failures in the pod's events
+              means the liveness or startup probe is killing it, not a crash.
+          expr: |-
+            sum by (namespace, pod, container) (
+              increase({__name__=~"kube_pod_(init_)?container_status_restarts_total"}[1h])
+            ) >= 4
+          labels:
+            severity: warning

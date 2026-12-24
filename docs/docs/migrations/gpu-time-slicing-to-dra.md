@@ -36,9 +36,9 @@ changes how a device is requested and accounted, not how it is partitioned.
 Everything stays in the `gpu-operator` namespace. The upstream migration this follows moved
 to a new privileged namespace to satisfy Pod Security Admission, which forced a manual Helm
 uninstall to escape the `meta.helm.sh/release-namespace` annotation on cluster-scoped
-objects. This cluster removes the PodSecurity admission plugin in
-`talos/patches/controller/cluster.yaml` and the namespace carries no PSA labels, so that
-work buys nothing here and is deliberately skipped.
+objects. The Talos config here never enables the PodSecurity admission plugin
+and the namespace carries no PSA labels, so that work buys nothing here and is
+deliberately skipped.
 
 ## Invariants
 
@@ -122,9 +122,9 @@ controllers:
             - name: gpu
 ```
 
-Each pod gets its own generated `ResourceClaim`. `runtimeClassName: nvidia` and the
-`nvidia.com/gpu.present` node affinity stay as they are — GFD still publishes those labels,
-and the runtime class is how CDI injection reaches the container.
+Each pod gets its own generated `ResourceClaim`. The `nvidia.com/gpu.present` node affinity stays,
+because GFD still publishes that label. Pods set no `runtimeClassName`: containerd injects the card
+from the CDI spec that the DRA driver writes for each claim, and Talos 1.15 has no `nvidia` runtime.
 
 `ResourceClaimTemplate.spec` is immutable. Changing the request later needs `force: true` on
 the Kustomization or a one-time manual delete.

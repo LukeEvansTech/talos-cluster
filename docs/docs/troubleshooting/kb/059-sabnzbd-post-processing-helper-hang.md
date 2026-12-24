@@ -1,6 +1,7 @@
 # KB-059: A hung par2/unrar/7z helper stalls the entire SABnzbd queue
 
-**Status:** Resolved for unrar and 7z (#5466). Since SABnzbd 5.2.0 a stalled par2 repair is not covered.
+**Status:** Resolved for unrar and 7z (#5466). Since SABnzbd 5.2.0 a stalled par2 repair raises an alert
+and needs a manual restart.
 
 ## Symptom
 
@@ -13,11 +14,17 @@ about 30 hours without reading a byte, while roughly 3,800 downloaded jobs waite
 SABnzbd 5.2.0 runs par2 inside its own Python process instead of starting a `par2` helper, so there
 is no process for the watchdog to measure or kill, and its `par2` match was removed. All ten kills
 logged between 2026-09-29 and 2026-10-08 were `par2`. Whether the in-process repair can stall the same
-way is not known. If a job sits in `Repairing` or `Verifying` with the same progress for 30 minutes,
+way is not known. `resources/housekeeping.py` reads the job's status line once a minute and logs
+`repair stalled` once a job has sat in `Repairing` or `Verifying` with the same line for 30 minutes;
+the `SabnzbdRepairStalled` vmalert rule fires on that log line. When it fires,
 check for a helper first, because `Verifying` also covers RAR checks:
 `kubectl -n downloads exec deploy/sabnzbd -c app -- sh -c 'cat /proc/[0-9]*/comm' | grep -E '^(unrar|7z)'`.
-If that prints a name, leave it to the watchdog. If it prints nothing, restart the pod:
-`kubectl -n downloads rollout restart deploy/sabnzbd`. The gap is H-25 in the
+If that prints a name, leave it to the watchdog. If it prints nothing, check that SABnzbd is not still
+reading: `Verifying` moves only once per file, so one very large file on slow storage looks the same.
+Run `kubectl -n downloads exec deploy/sabnzbd -c app -- sh -c 'cat /proc/[0-9]*/io' | grep rchar` twice
+a minute apart. If no counter grows by more than a few MB, restart the pod:
+`kubectl -n downloads rollout restart deploy/sabnzbd`. Nothing restarts it automatically: an
+in-process repair cannot be stopped without stopping SABnzbd. The history is H-25 in the
 [hardening backlog](../../operations/hardening-backlog.md).
 
 The sections below describe 5.1.3, where par2 was still a separate process.

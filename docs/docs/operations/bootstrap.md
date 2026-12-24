@@ -59,8 +59,7 @@ mise install
 
 ### Required files
 
-- `talos/clusterconfig/talosconfig` - Talos configuration
-- `talos/clusterconfig/talos-cluster-*.yaml` - Per-node Talos configs
+- `talos/clusterconfig/talosconfig` - Talos client configuration (`just talos gen-talosconfig` writes it)
 
 ### 1Password Authentication
 

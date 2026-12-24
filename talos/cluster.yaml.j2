@@ -1,0 +1,194 @@
+---
+# Documents for every node. The v1alpha1 sections move to their own documents with Talos 1.15.
+version: v1alpha1
+debug: false
+persist: true
+machine:
+  token: {{ trustdinfo.token }}
+  ca:
+    crt: {{ certs.os.crt }}
+  certSANs:
+    - "127.0.0.1"
+    - "10.32.8.85"
+    - "talos-cluster.codelooks.com"
+    - "talos-cluster.core.codelooks.com"
+  features:
+    diskQuotaSupport: true
+    kubePrism:
+      enabled: true
+      port: 7445
+  files:
+    - op: create
+      path: /etc/cri/conf.d/20-customization.part
+      permissions: 0o644
+      content: |-
+        [plugins."io.containerd.cri.v1.images"]
+          discard_unpacked_layers = false
+    # EtcFileConfig only manages files under /etc; this path is on the extra volume, so v1alpha1.
+    - op: create
+      path: /var/mnt/extra/miroir/.keep
+      permissions: 0o644
+      content: |-
+        # Guarantees the miroir loopfile pool baseDir exists on first boot.
+        # The miroir agent does not create it (crash-loops on a missing dir).
+    # `op: overwrite` replaces the whole file, so Talos's own nolock=true is restated.
+    # Why these options and no others: talos/README.md ("NFS client options").
+    - op: overwrite
+      path: /etc/nfsmount.conf
+      permissions: 0o644
+      content: |-
+        [ NFSMount_Global_Options ]
+        nolock=true
+        nconnect=8
+        noatime=True
+        noresvport=True
+        # options above this line; nfs-utils drops an unterminated final line
+  install:
+    image: {{ installer_image }}:{{ talos_version }}
+    wipe: false
+    grubUseUKICmdline: true
+  kernel:
+    modules:
+      - name: nvidia
+      - name: nvidia_uvm
+      - name: nvidia_drm
+      - name: nvidia_modeset
+  kubelet:
+    image: ghcr.io/siderolabs/kubelet:{{ kubernetes_version }}
+    defaultRuntimeSeccompProfileEnabled: true
+    disableManifestsDirectory: true
+    extraConfig:
+      maxPods: 250
+      serializeImagePulls: false
+      maxParallelImagePulls: 3
+      crashLoopBackOff:
+        maxContainerRestartPeriod: 60s
+      imageGCHighThresholdPercent: 55
+      imageGCLowThresholdPercent: 50
+      imageMaximumGCAge: 72h
+    nodeIP:
+      validSubnets:
+        - 10.32.8.0/24
+cluster:
+  id: {{ cluster.id }}
+  secret: {{ cluster.secret }}
+  token: {{ secrets.bootstraptoken }}
+  clusterName: kubernetes
+  controlPlane:
+    endpoint: https://10.32.8.85:6443
+  ca:
+    crt: {{ certs.k8s.crt }}
+---
+apiVersion: v1alpha1
+kind: HostnameConfig
+auto: "off"
+hostname: {{ node }}
+---
+apiVersion: v1alpha1
+kind: DiscoveryServiceConfig
+name: default
+endpoint: https://discovery.talos.dev/
+---
+apiVersion: v1alpha1
+kind: ResolverConfig
+nameservers:
+  - address: 10.32.8.10
+searchDomains:
+  domains: []
+hostDNS:
+  enabled: true
+  resolveMemberNames: true
+  forwardKubeDNSToHost: true # Requires Cilium socketLB features
+---
+apiVersion: v1alpha1
+kind: TimeSyncConfig
+ntp:
+  # Talos syncs from one server at a time, so these are for redundancy. The last entry is an
+  # address because time sync gates boot and must not depend on DNS.
+  servers:
+    - 0.uk.pool.ntp.org
+    - 1.uk.pool.ntp.org
+    - 2.uk.pool.ntp.org
+    - 3.uk.pool.ntp.org
+    - 162.159.200.1
+---
+apiVersion: v1alpha1
+kind: KubeNetworkConfig
+dnsDomain: cluster.local
+podSubnets:
+  - 10.42.0.0/16
+serviceSubnets:
+  - 10.43.0.0/16
+---
+# Carries no host IP: it is the macvlan master for the Multus networks in
+# kubernetes/apps/kube-system/multus/networks/. Add a VLAN as another block like this one.
+apiVersion: v1alpha1
+kind: VLANConfig
+name: wan.68
+vlanID: 68
+parent: wan
+mtu: 1500
+---
+# NEVER remove slot 1 without a replacement: Talos deletes a slot the config omits. Why slot 1
+# exists, and recovery: docs/docs/troubleshooting/kb/207-tpm-luks-slot-survives-bios-secure-boot-wipe.md.
+{% for volume in ["STATE", "EPHEMERAL"] %}
+apiVersion: v1alpha1
+kind: VolumeConfig
+name: {{ volume }}
+encryption:
+  provider: luks2
+  allowDiscards: true
+  keys:
+    - slot: 0
+      tpm: {}
+    - slot: 1
+      static:
+        passphrase: "{{ ENV.TALOS_LUKS_FALLBACK }}"
+---
+{% endfor %}
+# Trims only the volumes Talos mounts itself, so the kube-system/fstrim CronJob is still needed
+# for the Ceph RBD and miroir loop devices.
+apiVersion: v1alpha1
+kind: FilesystemTrimConfig
+interval: 168h0m0s
+---
+apiVersion: v1alpha1
+kind: WatchdogTimerConfig
+device: /dev/watchdog0
+timeout: 5m
+---
+# Sidero images only; anything that matches no rule still pulls unverified. Scope and signing
+# identities: docs/docs/architecture/image-verification.md.
+apiVersion: v1alpha1
+kind: ImageVerificationConfig
+rules:
+  - image: "ghcr.io/siderolabs/*"
+    keyless:
+      issuer: "https://accounts.google.com"
+      subjectRegex: '(@siderolabs\.com$|^releasemgr-svc@talos-production\.iam\.gserviceaccount\.com$)'
+  - image: "factory.talos.dev/*"
+    keyless:
+      issuer: "https://accounts.google.com"
+      subject: "image-factory-signing@talos-production.iam.gserviceaccount.com"
+---
+apiVersion: v1alpha1
+kind: SysctlConfig
+params:
+  fs.inotify.max_user_watches: "1048576" # Watchdog
+  fs.inotify.max_user_instances: "8192" # Watchdog
+  net.core.bpf_jit_harden: "1"
+  net.core.rmem_max: "7500000" # Cloudflared | QUIC
+  net.core.wmem_max: "7500000" # Cloudflared | QUIC
+  net.ipv4.ping_group_range: "0 2147483647" # Allow unprivileged ICMP
+  net.ipv4.tcp_notsent_lowat: "131072" # TCP performance tuning
+  net.ipv4.tcp_slow_start_after_idle: "0" # Disable TCP slow start after idle
+  user.max_user_namespaces: "11255" # Required for hostUsers: false
+  vm.max_map_count: "262144" # Wazuh indexer | OpenSearch mmap limit
+---
+# Talos 1.15 dropped these rules from its NVIDIA extension. Without them the DRA plugin can start before
+# nvidia-uvm exists, and GPU pods then lose CUDA without an error (docs/docs/apps/gpu-operator.md).
+apiVersion: v1alpha1
+kind: UdevRulesConfig
+rules:
+  - ACTION=="add", DEVPATH=="/bus/pci/drivers/nvidia", RUN+="/usr/local/bin/nvidia-modprobe -c 0"
+  - ACTION=="add", DEVPATH=="/module/nvidia_uvm", SUBSYSTEM=="module", RUN+="/usr/local/bin/nvidia-modprobe -c 0 -u"

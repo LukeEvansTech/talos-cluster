@@ -6,7 +6,6 @@ replicaCount: 2
 k8sAppLabelOverride: kube-dns
 priorityClassName: system-cluster-critical
 podDisruptionBudget:
-  enabled: true
   minAvailable: 1
 serviceAccount:
   create: true

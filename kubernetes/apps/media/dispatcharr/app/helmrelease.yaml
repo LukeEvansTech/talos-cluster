@@ -217,7 +217,6 @@ spec:
       labels:
         gpu-workload: "true"
         gluetun: "true"
-      runtimeClassName: nvidia
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:

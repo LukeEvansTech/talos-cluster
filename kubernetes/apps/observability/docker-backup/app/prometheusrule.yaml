@@ -27,20 +27,24 @@ spec:
           for: 30m
           labels:
             severity: critical
-        # Per-box absent() selectors: a single bare absent() would only fire once every box stopped.
+        # One absent() per box and tier: a box whose NFS tier still reports would hide a dead R2 tier.
         # Also selects the NAS source-freshness metric, which the rules below can't catch missing.
         # 2h/warning: a real outage already pages via SeedboxDown; this just covers metric-gone.
         - alert: DockerBackupMetricsMissing
           annotations:
             summary: >-
-              Backup metrics absent for {{ $labels.box }} for 2h, cannot tell whether
-              its offsite backup is running.
+              Backup metrics absent for {{ $labels.box }}{{ with $labels.tier }} (tier {{ . }}){{ end }}
+              for 2h, cannot tell whether its backup is running.
           expr: |-
-            absent(restic_backup_last_success_timestamp_seconds{box="seedbox"})
+            absent(restic_backup_last_success_timestamp_seconds{box="seedbox", tier="nfs"})
             or
-            absent(restic_backup_last_success_timestamp_seconds{box="truenas"})
+            absent(restic_backup_last_success_timestamp_seconds{box="seedbox", tier="r2"})
             or
-            absent(restic_backup_last_success_timestamp_seconds{box="nut"})
+            absent(restic_backup_last_success_timestamp_seconds{box="nut", tier="nfs"})
+            or
+            absent(restic_backup_last_success_timestamp_seconds{box="nut", tier="r2"})
+            or
+            absent(restic_backup_last_success_timestamp_seconds{box="truenas", tier="r2"})
             or
             absent(restic_snapshot_source_last_success_timestamp_seconds{box="truenas"})
           for: 2h

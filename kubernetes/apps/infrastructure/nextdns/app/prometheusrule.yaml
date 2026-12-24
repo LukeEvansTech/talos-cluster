@@ -1,0 +1,28 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: nextdns
+spec:
+  groups:
+    - name: nextdns
+      rules:
+        # Hourly: 4h rides out a short upstream outage.
+        - alert: NextdnsLinkipStale
+          annotations:
+            summary: >-
+              The nextdns-linkip CronJob (infrastructure/nextdns-linkip) has not succeeded in over
+              4h, so NextDNS may no longer recognise the WAN address after it changes.
+            description: >-
+              Check the latest nextdns-linkip Job's logs. Then trigger a run with kubectl -n
+              infrastructure create job --from=cronjob/nextdns-linkip nextdns-linkip-manual.
+          expr: |-
+            time() - (
+              kube_cronjob_status_last_successful_time{namespace="infrastructure", cronjob="nextdns-linkip"}
+              or
+              kube_cronjob_created{namespace="infrastructure", cronjob="nextdns-linkip"}
+            ) > 14400
+          for: 1h
+          labels:
+            severity: warning

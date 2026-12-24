@@ -14,7 +14,7 @@ matches its `runners/` directory name except for `packer`, whose `runnerScaleSet
 
 | Scale set           | Target                           | Mode       | `maxRunners` | Work storage |
 | ------------------- | -------------------------------- | ---------- | ------------ | ------------ |
-| `codelooks-org`     | codelooks-com (org, shared pool) | dind       | 2            | 40Gi         |
+| `codelooks-org`     | codelooks-com (org, shared pool) | dind       | 3            | 40Gi         |
 | `domainpulse`       | LukeEvansTech/domainpulse        | dind       | 2            | 40Gi         |
 | `fieldkit-ios`      | LukeEvansTech/fieldkit-ios       | dind       | 2            | 40Gi         |
 | `lgwebos`           | LukeEvansTech/lgwebos            | dind       | 2            | 40Gi         |
@@ -39,7 +39,8 @@ The repository pools (`lurcher`, `networkops`, `nut`, `seedbox`, `subspy`, `true
 `maxRunners: 1` and have since grown to 3; `lgwebos`, `loupe` and `nixconfig` start at 2 because
 each change runs two jobs at once. `truenas-br` (2026-10-22) starts at 1: its target repository runs only lint. `domainpulse`, `fieldkit-ios`, `loops`, `reconcilable`, `tailscale-relay` and `understudy` (2026-12-08) start at 2 and copy `lgwebos`. `nixconfig` also raises its runner memory limit to 8Gi for
 evaluating both darwin systems. `codelooks-org`, the
-shared pool, starts at 2 for the same reason. `talos-cluster`, `packer-vsphere` and
+shared pool, started at 2 for the same reason and runs 3 since 2026-12-24, when a
+scheduled job began holding one runner for hours. `talos-cluster`, `packer-vsphere` and
 `terraform-vsphere` predate that pilot convention and already run at higher ceilings.
 
 ## GitHub App authentication

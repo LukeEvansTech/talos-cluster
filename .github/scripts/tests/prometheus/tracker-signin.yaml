@@ -1,0 +1,37 @@
+---
+# promtool unit tests for TrackerSignInDue; run by .github/scripts/check_prometheus_rules.py.
+# The clock starts at the epoch, so day 10 of the first cycle is 240h: it fires from 10:00 to 20:00
+# that day, not the day after, and again 28 days later.
+rule_files:
+  - kubernetes/apps/downloads/autobrr/app/prometheusrule.yaml
+evaluation_interval: 1h
+tests:
+  - interval: 1h
+    alert_rule_test:
+      - eval_time: 249h
+        alertname: TrackerSignInDue
+        exp_alerts: []
+      - eval_time: 250h
+        alertname: TrackerSignInDue
+        exp_alerts: &due
+          - exp_labels:
+              pushover_event: "true"
+              severity: warning
+            exp_annotations:
+              summary: Time to sign in to the trackers.
+              description: "Sign in to each site in a browser: FLUX_SUBSTITUTED."
+      - eval_time: 259h
+        alertname: TrackerSignInDue
+        exp_alerts: *due
+      - eval_time: 260h
+        alertname: TrackerSignInDue
+        exp_alerts: []
+      - eval_time: 274h
+        alertname: TrackerSignInDue
+        exp_alerts: []
+      - eval_time: 586h
+        alertname: TrackerSignInDue
+        exp_alerts: []
+      - eval_time: 922h
+        alertname: TrackerSignInDue
+        exp_alerts: *due

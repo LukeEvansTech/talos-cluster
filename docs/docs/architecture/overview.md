@@ -23,7 +23,7 @@ kubernetes/
   components/                  # reusable Kustomize components (global-vars, alerts, volsync, homepage, …)
   flux/cluster/                # core Flux bootstrap (root Kustomization with global patches)
 bootstrap/                     # cluster bootstrap (just tasks + helmfile)
-talos/                         # Talos machine config (talconfig.yaml + patches)
+talos/                         # Talos machine config (templates + one file per node)
 ```
 
 ## App anatomy
@@ -46,6 +46,6 @@ Every app follows the same shape:
   applies `targetNamespace`).
 - Flux `postBuild` replaces `${VAR}` against `cluster-secrets`/`cluster-settings`; undefined vars
   become empty strings, so any literal `${VAR}` you want preserved must be escaped as `$${VAR}`.
-- GPU workloads set `runtimeClassName: nvidia`.
+- GPU workloads claim a card with `resourceClaimTemplateName: any-nvidia-gpu` and set no `runtimeClassName`.
 - This repository is public: internal addresses, node and device hostnames, and MACs are kept out of
   Git (a CI guard enforces this; see [Secrets](secrets.md)).

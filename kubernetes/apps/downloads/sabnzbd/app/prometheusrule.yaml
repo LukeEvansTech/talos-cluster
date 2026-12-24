@@ -1,0 +1,48 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: sabnzbd
+spec:
+  groups:
+    - name: sabnzbd
+      rules:
+        # Weekly: 8 days fires a day after the first missed run.
+        - alert: SabnzbdIncompleteCleanupStale
+          annotations:
+            summary: >-
+              The sabnzbd-incomplete-cleanup CronJob (downloads/sabnzbd-incomplete-cleanup) has not
+              succeeded in over 8 days, so abandoned downloads are filling the incomplete folder.
+            description: >-
+              Check the latest sabnzbd-incomplete-cleanup Job's logs. Then trigger a run with
+              kubectl -n downloads create job --from=cronjob/sabnzbd-incomplete-cleanup
+              sabnzbd-incomplete-cleanup-manual.
+          expr: |-
+            time() - (
+              kube_cronjob_status_last_successful_time{namespace="downloads", cronjob="sabnzbd-incomplete-cleanup"}
+              or
+              kube_cronjob_created{namespace="downloads", cronjob="sabnzbd-incomplete-cleanup"}
+            ) > 691200
+          for: 1h
+          labels:
+            severity: warning
+        - alert: SabnzbdCompleteCleanupStale
+          annotations:
+            summary: >-
+              The sabnzbd-complete-cleanup CronJob (downloads/sabnzbd-complete-cleanup) has not
+              succeeded in over 8 days, so downloads that were never imported are filling the
+              complete folder.
+            description: >-
+              Check the latest sabnzbd-complete-cleanup Job's logs. Then trigger a run with kubectl
+              -n downloads create job --from=cronjob/sabnzbd-complete-cleanup
+              sabnzbd-complete-cleanup-manual.
+          expr: |-
+            time() - (
+              kube_cronjob_status_last_successful_time{namespace="downloads", cronjob="sabnzbd-complete-cleanup"}
+              or
+              kube_cronjob_created{namespace="downloads", cronjob="sabnzbd-complete-cleanup"}
+            ) > 691200
+          for: 1h
+          labels:
+            severity: warning
