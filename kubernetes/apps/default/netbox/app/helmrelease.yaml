@@ -42,6 +42,14 @@ spec:
     persistence:
       enabled: true
       existingClaim: netbox
+    extraVolumes: &postgresCaVolume
+      - name: postgres-ca
+        configMap:
+          name: postgres-ca
+    extraVolumeMounts: &postgresCaMount
+      - name: postgres-ca
+        mountPath: /etc/postgres-ca
+        readOnly: true
     # Stops the old pod without waiting for the new one, which may need the RWO media PVC it holds. Not
     # Recreate: server-side apply rejects that while the live object has a defaulted rollingUpdate.
     updateStrategy: &updateStrategy
@@ -93,7 +101,8 @@ spec:
       existingSecretName: netbox-secret
       existingSecretKey: db_password
       options:
-        sslmode: require
+        sslmode: verify-full
+        sslrootcert: /etc/postgres-ca/ca.crt
         target_session_attrs: read-write
     valkey:
       enabled: false
@@ -113,6 +122,8 @@ spec:
       existingSecretKey: cache_password
     worker:
       enabled: true
+      extraVolumes: *postgresCaVolume
+      extraVolumeMounts: *postgresCaMount
       updateStrategy: *updateStrategy
       # Follows the web pod when only the worker rolls. It matches its own labels too, so the first
       # pod can still schedule when neither is running.
@@ -126,6 +137,8 @@ spec:
     housekeeping:
       # Disabled: v4.7.0 removed the command this CronJob runs; the worker covers it now (kb/032).
       enabled: false
+      extraVolumes: *postgresCaVolume
+      extraVolumeMounts: *postgresCaMount
       # Kept for a future re-enable: pins the job to the media PVC's node to avoid multi-attach.
       affinity:
         podAffinity:

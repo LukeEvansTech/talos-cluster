@@ -1,0 +1,81 @@
+---
+# promtool unit tests for the taloslogsrelay alerts; run by .github/scripts/check_prometheus_rules.py.
+rule_files:
+  - kubernetes/apps/observability/taloslogsrelay/app/prometheusrule.yaml
+evaluation_interval: 1m
+tests:
+  # A healthy relay on one node, and one whose node went quiet at 60m.
+  - interval: 1m
+    input_series:
+      - series: 'fluentbit_input_records_total{job="taloslogsrelay",name="talos",pod="a"}'
+        values: "0+10x240"
+      - series: 'fluentbit_input_records_total{job="taloslogsrelay",name="talos",pod="b"}'
+        values: "0+10x60 600x180"
+      - series: 'fluentbit_storage_fs_chunks{job="taloslogsrelay",pod="a"}'
+        values: "1x240"
+      - series: 'fluentbit_output_errors_total{job="taloslogsrelay",name="victorialogs",pod="a"}'
+        values: "0x240"
+    alert_rule_test:
+      - eval_time: 100m
+        alertname: TalosLogsSilent
+        exp_alerts: []
+      - eval_time: 150m
+        alertname: TalosLogsSilent
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              pod: b
+            exp_annotations:
+              summary: b has sent no Talos logs for an hour.
+              description: >-
+                No service or kernel lines arrived. Check that the relay pod runs, then the node's log
+                destinations in talos/cluster.yaml.j2.
+      - eval_time: 200m
+        alertname: TalosLogsNotShipping
+        exp_alerts: []
+  # One failed batch at 30m fires; a growing backlog with no counted error fires too.
+  - interval: 1m
+    input_series:
+      - series: 'fluentbit_output_errors_total{job="taloslogsrelay",name="victorialogs",pod="a"}'
+        values: "0x30 1x60"
+      - series: 'fluentbit_storage_fs_chunks{job="taloslogsrelay",pod="b"}'
+        values: "0x30 12x60"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: TalosLogsNotShipping
+        exp_alerts: []
+      - eval_time: 50m
+        alertname: TalosLogsNotShipping
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              pod: a
+            exp_annotations:
+              summary: a cannot deliver its node's Talos logs to VictoriaLogs.
+              description: >-
+                Its buffer holds 256MiB; older node logs are lost after that. Check that victoria-logs is up,
+                then the relay pod's own log.
+          - exp_labels:
+              severity: warning
+              pod: b
+            exp_annotations:
+              summary: b cannot deliver its node's Talos logs to VictoriaLogs.
+              description: >-
+                Its buffer holds 256MiB; older node logs are lost after that. Check that victoria-logs is up,
+                then the relay pod's own log.
+  # No relay reports at all.
+  - interval: 1m
+    input_series: []
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: TalosLogsSilent
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: taloslogsrelay
+              name: talos
+            exp_annotations:
+              summary: Every node has sent no Talos logs for an hour.
+              description: >-
+                No service or kernel lines arrived. Check that the relay pod runs, then the node's log
+                destinations in talos/cluster.yaml.j2.

@@ -15,7 +15,8 @@ official **`netbox-chart`** (`oci://ghcr.io/netbox-community/netbox-chart/netbox
 `existingSecret` contract are already modelled by the upstream chart.
 
 - **Namespace** `default`, modelled on the in-repo `paperless` app (its closest twin).
-- **PostgreSQL**: shared CNPG cluster (`postgres18-rw.database.svc.cluster.local`, `sslmode=require`);
+- **PostgreSQL**: shared CNPG cluster (`postgres18-rw.database.svc.cluster.local`,
+  `sslmode=verify-full` against the `postgres-ca` ConfigMap, which the web and worker pods each mount);
   bundled Postgres disabled. The `netbox` role and database are declared as CNPG `DatabaseRole` and
   `Database` resources in `kubernetes/apps/database/cloudnative-pg/tenants/netbox.yaml`; no init
   container and no superuser credential in the app Secret.
