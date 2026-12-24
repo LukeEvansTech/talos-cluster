@@ -23,7 +23,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/firmwatch
-              tag: 0.28.3@sha256:6ad505e0adaf42d5321a888a35c666ed0b6b5d846676186232997b14231259a4
+              tag: 0.28.4@sha256:f04a0802f157bf34807a7266dc20281a6990380d26f9f12cda97b1d13ceae21b
             env:
               TZ: ${TIMEZONE}
               # The phone app's bundle; with the key in the secret, alerts also go to phones.
