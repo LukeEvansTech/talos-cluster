@@ -35,7 +35,7 @@ spec:
             image:
               # Temporary until upstream bounds response bodies during discovery (docs/docs/apps/scanopy.md).
               repository: ghcr.io/lukeevanstech/scanopy-daemon
-              tag: v0.20.5-limit-638bf98699077915189b39f7fc52b49f784241b0@sha256:2bfa577518964bb8271ae0acbff6905b18c86de1e0bfb3bbd266530830d8f441
+              tag: v0.20.7-limit-0a5fd01b5e66b29b603109b5ea2c062e363b7085@sha256:9b84e4f83789ca36ace022f22242f43b94b77c1d8ec635150ae41cf43d4a6168
             # v0.20.5 sizes the worker pool from the open-file limit. Cap both limits so startup
             # cannot raise the soft limit again (docs/docs/apps/scanopy.md).
             command:
