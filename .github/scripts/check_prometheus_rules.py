@@ -40,7 +40,6 @@ Run locally (the command the pre-commit hook runs; PyYAML is not in mise):
 
 from __future__ import annotations
 
-import os
 import re
 import shutil
 import subprocess
@@ -148,7 +147,8 @@ def main() -> int:
                 failed = True
 
         tests = sorted(TESTS.glob("*.yaml"))
-        with ThreadPoolExecutor(os.cpu_count()) as pool:
+        # Four, not cpu_count(): a container limited to four CPUs still sees every core of its node.
+        with ThreadPoolExecutor(4) as pool:
             results = list(pool.map(lambda test: run_test(test, extracted, dest), tests))
     failed |= not all(ok for ok, _ in results)
     if shutil.which("vmalert-tool"):
