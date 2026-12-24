@@ -1,0 +1,37 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+# A lapsed token fails every Renovate review, which stops auto-merge until someone rotates it. This
+# gives 30 days' notice. See docs/docs/operations/renovate-automerge.md.
+name: "Review Token Expiry"
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 7 * * 1"
+
+permissions: {}
+
+concurrency:
+  group: review-token-expiry
+  cancel-in-progress: false
+
+env:
+  # The token does not expose its own expiry, so this date is kept by hand: change it on rotation.
+  TOKEN_EXPIRES: "2027-06-02"
+  WARN_DAYS: "30"
+
+jobs:
+  check:
+    name: Review token expiry
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail when the token is close to expiry
+        run: |-
+          expires=$(date -u -d "${TOKEN_EXPIRES}" +%s)
+          days=$(((expires - $(date -u +%s)) / 86400))
+          echo "CLAUDE_CODE_OAUTH_TOKEN expires ${TOKEN_EXPIRES}, in ${days} days"
+          if [ "${days}" -le "${WARN_DAYS}" ]; then
+            echo "::error::rotate CLAUDE_CODE_OAUTH_TOKEN: it expires ${TOKEN_EXPIRES}"
+            exit 1
+          fi

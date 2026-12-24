@@ -167,10 +167,11 @@ so a transient blip doesn't wedge auto-merge.
 
 > **Rotate the OAuth token before it lapses.** The `CLAUDE_CODE_OAUTH_TOKEN` secret has a **1-year,
 > non-refreshable** lifetime (generated 2026-06-02 → **expires 2027-06-02**, tracked on the
-> `Talos` 1Password item). Because errored reviews pass through, a **lapsed token lets PRs
-> auto-merge unreviewed**. Rotate with `claude setup-token`, then
-> `gh secret set CLAUDE_CODE_OAUTH_TOKEN -R LukeEvansTech/talos-cluster`, and bump the 1Password
-> item's expiry.
+> `Talos` 1Password item). The review job checks the token first and **fails on a lapsed one,
+> which stops auto-merge** until it is replaced. Rotate with `claude setup-token`, then
+> `gh secret set CLAUDE_CODE_OAUTH_TOKEN -R LukeEvansTech/talos-cluster`, bump the 1Password
+> item's expiry, and set the new date in `TOKEN_EXPIRES` in `.github/workflows/review-token-expiry.yaml`.
+> That workflow runs weekly and fails from 30 days before the date.
 
 ## Why not adoption-based confidence?
 
