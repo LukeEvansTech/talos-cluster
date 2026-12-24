@@ -22,7 +22,7 @@ spec:
           app:
             image:
               repository: ghcr.io/sassanix/warracker/main
-              tag: 1.0.9@sha256:dede1346b4e69c955dca99c9cecc7139e28b15ec2e72d6aa7d07a9e24e9fe23b
+              tag: 1.1.0@sha256:66051d0db16ee8f6c2f50755d34ea1136231be4188fb21ca8f21afe70685ee41
             env:
               TZ: ${TIMEZONE}
               PYTHONUNBUFFERED: "1"
