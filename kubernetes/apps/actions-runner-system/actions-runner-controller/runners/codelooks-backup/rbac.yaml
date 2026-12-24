@@ -1,0 +1,8 @@
+---
+# No pod-management Role, so `container:` jobs, service containers and docker actions fail.
+# State backup jobs only talk to the two object stores, never the Kubernetes API.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: codelooks-backup-runner
+  namespace: actions-runner-system

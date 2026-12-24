@@ -1,0 +1,54 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &name codelooks-backup-runner
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/actions/actions-runner-controller-charts/gha-runner-scale-set
+      ref:
+        tag: 0.15.1
+  interval: 1h
+  values:
+    fullnameOverride: *name
+    githubConfigUrl: https://github.com/codelooks-com
+    githubConfigSecret: codelooks-backup-runner-secret
+    runnerGroup: Default
+    runnerScaleSetName: codelooks-backup
+    maxRunners: 3
+    minRunners: 0
+    containerMode:
+      type: kubernetes
+      kubernetesModeWorkVolumeClaim:
+        accessModes:
+          - "ReadWriteOnce"
+        storageClassName: miroir-local
+        resources:
+          requests:
+            # One sparse checkout and one state file.
+            storage: 5Gi
+    template:
+      spec:
+        # uid 1001 needs fsGroup to write miroir-local's root:root ext4 volume (#3739).
+        securityContext:
+          fsGroup: 1001
+        serviceAccountName: codelooks-backup-runner
+        containers:
+          - name: runner
+            # Same digest as talos-cluster-runner; Renovate manages it.
+            image: ghcr.io/home-operations/actions-runner:2.339.1@sha256:134b7ee276b3f4aa1dc2b5284355605110fea03d3517a21d9b14838b1e52a1dc
+            command:
+              - "/home/runner/run.sh"
+            env:
+              # kubernetes mode defaults this true, refusing plain `run:` jobs; ours needs false.
+              - name: ACTIONS_RUNNER_REQUIRE_JOB_CONTAINER
+                value: "false"
+            envFrom:
+              - secretRef:
+                  name: codelooks-backup-creds
+    controllerServiceAccount:
+      name: actions-runner-controller
+      namespace: actions-runner-system
