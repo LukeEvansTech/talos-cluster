@@ -32,16 +32,8 @@ import sys
 
 import yaml  # pylint: disable=import-error  # on the runner image; not in the linter's env
 
-NO_ALERT_YET = "predates this check; no last-success alert yet (hardening backlog H-24)"
 # "path::controller-or-name": reason
 ALLOWLIST: dict[str, str] = {
-    "kubernetes/apps/ai/repowiki/app/helmrelease.yaml::repowiki-gen": NO_ALERT_YET,
-    "kubernetes/apps/downloads/sabnzbd/app/cleanup-cronjob.yaml::sabnzbd-incomplete-cleanup": NO_ALERT_YET,
-    "kubernetes/apps/downloads/sabnzbd/app/complete-cleanup-cronjob.yaml::sabnzbd-complete-cleanup": NO_ALERT_YET,
-    "kubernetes/apps/infrastructure/nextdns/app/cronjob.yaml::nextdns-linkip": NO_ALERT_YET,
-    "kubernetes/apps/kube-system/fstrim/app/helmrelease.yaml::fstrim": NO_ALERT_YET,
-    "kubernetes/apps/media/imagemaid/app/helmrelease.yaml::imagemaid": NO_ALERT_YET,
-    "kubernetes/apps/observability/glasshouse/app/helmrelease.yaml::wallpapers": NO_ALERT_YET,
     "kubernetes/apps/media/recyclarr/app/helmrelease.yaml::recyclarr": "disabled in the namespace kustomization",
 }
 LAST_SUCCESS = re.compile(r"kube_cronjob_status_last_successful_time\s*\{([^}]*)\}")
