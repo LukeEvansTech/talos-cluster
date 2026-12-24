@@ -8,6 +8,23 @@ dcgm-exporter metrics, CDI) alongside the standalone `dra-driver-nvidia-gpu` cha
 device-plugin-vs-DRA split this operator is configured for, and why its Kustomization health check
 matters to that migration.
 
+## No NVIDIA runtime class
+
+The Talos GPU extension had an `nvidia` containerd runtime until 1.14. From 1.15 it holds only the
+driver files, so nothing here may set `runtimeClassName: nvidia`.
+
+- **Apps** get the card from the CDI spec that the DRA driver writes for each claim.
+- **The operator's own pods** (dcgm-exporter, feature discovery, the validator) hold no claim. The
+  container toolkit DaemonSet runs an NRI plugin that adds the card to them, with
+  `cdi.nriPluginEnabled`. The plugin acts only on pods in the `gpu-operator` namespace.
+
+The toolkit also creates the `/dev/nvidia-uvm` control device, which a udev rule in the extension did
+until 1.14. It installs under `/var/lib/nvidia` because the rest of a Talos host is read-only, and
+`hostPaths.driverInstallDir` is `/usr/local` because the extension puts the driver there.
+
+With the NRI plugin on, the operator deletes the `nvidia`, `nvidia-cdi` and `nvidia-legacy`
+RuntimeClasses.
+
 ## DRA metrics need extra plumbing
 
 Setting `dcgmExporter.env.KUBERNETES_ENABLE_DRA=true` is not enough on its own to get pod labels

@@ -384,7 +384,7 @@ with `runtimeClassName: nvidia` starts and sees the card (`nvidia-smi` in an Oll
 Plex can load CUDA: `kubectl -n media exec deploy/plex -c app -- "/usr/lib/plexmediaserver/Plex Transcoder" -init_hw_device cuda=cu:0 -i /nonexistent`
 must fail on the missing input, not on `Cannot load libcuda.so.1`.
 
-**Rollback caveats:** none beyond the tag. The RuntimeClass is repo-owned, not chart-owned.
+**Rollback caveats:** none beyond the tag.
 
 ## Envoy Gateway
 
