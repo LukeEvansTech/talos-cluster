@@ -198,7 +198,7 @@ The model column shows where to change the setting.
 | `subspy`           | `default` | `OPENAI_API_KEY`       | `OPENAI_MODEL` (HelmRelease)                              |
 | `jobops`           | `default` | `LLM_API_KEY`          | `MODEL` (HelmRelease), overridable in its UI              |
 | `lurcher`          | `default` | `LLM_API_KEY`          | `LLM_MODEL` (HelmRelease)                                 |
-| `okimono`          | `custom`  | `OKIMONO_LLM_KEY`      | `OKIMONO_LLM_MODEL` (HelmRelease); vision, 10 USD cap     |
+| `okimono`          | `custom`  | `OKIMONO_LLM_KEY`      | `OKIMONO_LLM_MODEL` (HelmRelease); vision, 25 USD per 30d |
 | `endgame`          | `custom`  | `ENDGAME_LLM_KEY`      | `ENDGAME_LLM_MODEL` (HelmRelease); vision, 10 USD cap     |
 | `paperless-ai`     | `default` | `CUSTOM_API_KEY`       | `CUSTOM_MODEL` (HelmRelease); `self-hosted`               |
 | `sakuga`           | `custom`  | `SAKUGA_LLM_KEY`       | `SAKUGA_LLM_MODEL` (HelmRelease); vision                  |
