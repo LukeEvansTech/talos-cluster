@@ -127,7 +127,6 @@ spec:
                   failureThreshold: 30
                   periodSeconds: 5
     defaultPodOptions:
-      runtimeClassName: nvidia
       # Yields its GPU seat to default-priority transcodes, as the text model does.
       priorityClassName: gpu-preemptible
       affinity:

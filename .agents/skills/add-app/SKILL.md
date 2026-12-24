@@ -209,7 +209,8 @@ If the app needs a route, add (internal-only default, so both hostnames resolve 
 ```
 
 For **external** exposure, use `name: envoy-external` instead (and confirm the intent, since this repository is
-public). For GPU workloads, set `runtimeClassName: nvidia` under the controller's `pod`.
+public). For GPU workloads, claim a card with `resourceClaimTemplateName: any-nvidia-gpu`; copy the `resourceClaims`
+and `claims` blocks from `kubernetes/apps/media/jellyfin/app/helmrelease.yaml`. Set no `runtimeClassName`.
 
 The route is auto-monitored by the gatus-sidecar (no component needed). To opt out, annotate the
 route: `route.app.annotations` → `gatus.home-operations.com/enabled: "false"`.

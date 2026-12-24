@@ -116,7 +116,6 @@ spec:
         gpu-workload: "true"
       # Lets Plex checkpoint its SQLite DB on shutdown instead of a 30s-default SIGKILL mid-write.
       terminationGracePeriodSeconds: 300
-      runtimeClassName: nvidia
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:

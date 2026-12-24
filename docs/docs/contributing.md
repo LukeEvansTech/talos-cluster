@@ -54,7 +54,7 @@ Use the `add-app` skill to scaffold, or follow the shape by hand. Every app live
   before Flux applies `targetNamespace` and flags `default`.
 - Escape any literal `${VAR}` you want preserved as `$${VAR}`; Flux substitutes unescaped `${VAR}`
   against `cluster-secrets`/`cluster-settings`, and undefined vars become empty strings.
-- GPU workloads set `runtimeClassName: nvidia`.
+- GPU workloads claim a card with `resourceClaimTemplateName: any-nvidia-gpu` and set no `runtimeClassName`.
 - Keep the repository public-safe: no LAN IPs, node or device hostnames, MACs, or internal hostnames
   in Git. The security-scans CI guard enforces this. See [Secrets](architecture/secrets.md).
 
