@@ -1,0 +1,34 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: bellhop-require-gateway
+spec:
+  enableDefaultDeny:
+    ingress: false
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: bellhop
+  # Bellhop has no sign-in of its own, and the shared policies admit peers and whole namespaces.
+  # Only the sign-in gateway, the metrics collectors and Gatus need the pod; node probes are unaffected.
+  ingressDeny:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: custom
+        - matchLabels:
+            io.kubernetes.pod.namespace: network
+          matchExpressions:
+            - key: gateway.envoyproxy.io/owning-gateway-name
+              operator: NotIn
+              values:
+                - envoy-internal
+        - matchLabels:
+            io.kubernetes.pod.namespace: observability
+          matchExpressions:
+            - key: app.kubernetes.io/name
+              operator: NotIn
+              values:
+                - gatus-sidecar
+                - prometheus
+                - vmagent
