@@ -40,7 +40,6 @@ ALLOWLIST: dict[str, str] = {
     "kubernetes/apps/downloads/sabnzbd/app/complete-cleanup-cronjob.yaml::sabnzbd-complete-cleanup": NO_ALERT_YET,
     "kubernetes/apps/infrastructure/nextdns/app/cronjob.yaml::nextdns-linkip": NO_ALERT_YET,
     "kubernetes/apps/kube-system/fstrim/app/helmrelease.yaml::fstrim": NO_ALERT_YET,
-    "kubernetes/apps/media/exclusion-sync/app/cronjob.yaml::exclusion-sync": NO_ALERT_YET,
     "kubernetes/apps/media/imagemaid/app/helmrelease.yaml::imagemaid": NO_ALERT_YET,
     "kubernetes/apps/observability/glasshouse/app/helmrelease.yaml::wallpapers": NO_ALERT_YET,
     "kubernetes/apps/media/recyclarr/app/helmrelease.yaml::recyclarr": "disabled in the namespace kustomization",

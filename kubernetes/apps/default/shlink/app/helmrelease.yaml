@@ -20,7 +20,7 @@ spec:
         containers:
           app:
             image:
-              repository: docker.io/shlinkio/shlink
+              repository: ghcr.io/getshlink/shlink
               tag: 5.2.1@sha256:541d6ac3d3465e82588b716a48b3aa0d43ae5fec7c8b01ec78e8b185bef651f1
             env:
               TZ: ${TIMEZONE}

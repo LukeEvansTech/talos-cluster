@@ -138,8 +138,8 @@ A CronJob that is suspended, never schedules, or never succeeds after a rebuild 
 have one (`etcd-defrag`, both Postgres backups, the Garage copy to the NAS, the Wazuh retention
 job), and `.github/scripts/check_cronjob_stale_alert.py` fails a new CronJob that lacks one.
 
-**Resolution.** Each has an alert sized to its schedule, tested with promtool. Only `recyclarr` stays in the
-allowlist, because it is disabled.
+**Resolution.** Seven have an alert sized to their schedule, tested with promtool. `exclusion-sync` was
+archived (#9905), and `recyclarr` stays in the allowlist because it is disabled.
 
 ### H-10: A completed Talos upgrade could revert and the CLI still exit 0 (resolved 2026-12-24, #9857)
 

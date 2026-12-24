@@ -47,8 +47,8 @@ Application container images and Helm charts auto-merge under **two** rules, spl
 
 - `automergeType: "pr"` opens a normal PR so CI runs against the change.
 - `ignoreTests: false` together with `platformAutomerge: false` mean **Renovate self-gates on CI**:
-  it holds the merge until the PR's checks are green (the `Lint` and `security-scans` GitHub Actions
-  workflows, the Konflate commit status, and the `claude/renovate-review` commit status; see
+  it holds the merge until the PR's checks are green (the `Lint`, `security-scans` and `Render` GitHub
+  Actions workflows, the Konflate commit status, and the `claude/renovate-review` commit status; see
   [AI review of Renovate PRs](#ai-review-of-renovate-prs) below), rather than relying on GitHub-native
   auto-merge (the repository has no required-status-check rulesets).
 - `minimumReleaseAge: "2 days"` on the **minor/patch** rule is a cooldown: a release must be two days
@@ -97,8 +97,8 @@ independent.
 - **Cooldown**: `minimumReleaseAge: "2 days"` on the minor/patch app rule only; the digest/pin/
   pinDigest rule has no cooldown at all (removed by #3608, see [What
   auto-merges](#what-auto-merges) above).
-- **CI gate**: each app merge waits for the `Lint` and `security-scans` GitHub Actions workflows,
-  the Konflate commit status, and the `claude/renovate-review` commit status to pass before Renovate
+- **CI gate**: each app merge waits for the `Lint`, `security-scans` and `Render` GitHub Actions
+  workflows, the Konflate commit status, and the `claude/renovate-review` commit status to pass before Renovate
   merges it.
 - **Kill switch**: set **both** app catch-all rules' `automerge: false` (the minor/patch rule and the
   digest/pin/pinDigest rule) to pause *all* app auto-merge and fall back to hand-merging, without
@@ -129,9 +129,8 @@ The goal is for Renovate to email **only** the PRs that need a human. The mechan
   default, pinned). Manual PRs (the protected-infra guard + any `major`) get assigned at creation,
   which reaches the *Participating* notification stream; clean auto-merge PRs stay unassigned and
   silent.
-- `.github/workflows/renovate-assign-on-failure.yaml` runs on the `security-scans` / `Lint`
-  `workflow_run` (there is no Flate GitHub Actions check anymore: it was deleted in #3375; render
-  validation moved to the in-cluster Konflate, which posts its own commit status). When a check
+- `.github/workflows/renovate-assign-on-failure.yaml` runs on the `security-scans` / `Lint` /
+  `Render` `workflow_run` (Konflate posts its own commit status instead). When a check
   **fails** on a Renovate PR, it assigns the PR: a failed check means Renovate won't merge it (it
   self-gates on CI), so the PR needs a human.
 
