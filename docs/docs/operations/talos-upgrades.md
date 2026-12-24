@@ -264,6 +264,10 @@ detach. To carry a Talos upgrade through this procedure instead (1.14.0 to 1.14.
 3. `flux resume kustomization tuppr-upgrades -n system-upgrade`. Every node already matches, so
    tuppr reports `Completed` without acting.
 
+Draining any node can stop `ai/llama-nvidia`, whichever node it runs on. It has the `gpu-preemptible`
+priority and requests 6 CPU cores, so a pod evicted from the drained node can preempt it, and it may
+stay `Pending` until that node is back.
+
 The first drain of each node spends four to five minutes retrying the `rook-ceph-osd` eviction
 until Rook's own PDB lets it through; that is normal, not a stuck drain.
 
@@ -283,6 +287,15 @@ Apply a change of this size staged, so nothing restarts until the node is draine
 just talos apply-node <node> --dry-run
 just talos apply-node <node> --mode=staged
 just talos roll-node <node>
+```
+
+Between the staged apply and the reboot, do not run `talosctl upgrade-k8s`, not even with `--dry-run`.
+In 1.15.0 its kube-proxy step applies the running config to every control-plane node for real, which
+replaces the staged one. The node then reboots into its old config without an error. After the reboot,
+check that the new documents are live:
+
+```bash
+talosctl -n <node> get mc v1alpha1 -o jsonpath='{.spec}' | grep -c '^kind:'
 ```
 
 `KubeServiceAccountConfig` sets `issuerURL` to the cluster endpoint on purpose, although
