@@ -1,0 +1,41 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: taloslogsrelay
+spec:
+  groups:
+    - name: taloslogsrelay
+      rules:
+        # Fluent Bit does not count connection errors and 5xx responses as errors, so only the chunk
+        # backlog catches an unreachable VictoriaLogs. The windows outlast `for`, or one lost batch
+        # never fires.
+        - alert: TalosLogsNotShipping
+          annotations:
+            description: >-
+              Its buffer holds 256MiB; older node logs are lost after that. Check that victoria-logs is up,
+              then the relay pod's own log.
+            summary: "{{ $labels.pod }} cannot deliver its node's Talos logs to VictoriaLogs."
+          expr: >-
+            max by (pod) (
+              (increase(fluentbit_output_errors_total{job="taloslogsrelay", name="victorialogs"}[30m]) > 0)
+              or (increase(fluentbit_output_dropped_records_total{job="taloslogsrelay", name="victorialogs"}[30m]) > 0)
+              or (last_over_time(fluentbit_storage_fs_chunks{job="taloslogsrelay"}[5m]) > 10)
+            )
+          for: 15m
+          labels:
+            severity: warning
+        # The kubelet and etcd log all the time, so an hour without a record means Talos stopped sending.
+        - alert: TalosLogsSilent
+          annotations:
+            description: >-
+              No service or kernel lines arrived. Check that the relay pod runs, then the node's log
+              destinations in talos/cluster.yaml.j2.
+            summary: '{{ or $labels.pod "Every node" }} has sent no Talos logs for an hour.'
+          expr: >-
+            sum by (pod) (increase(fluentbit_input_records_total{job="taloslogsrelay", name="talos"}[1h])) == 0
+            or absent(fluentbit_input_records_total{job="taloslogsrelay", name="talos"})
+          for: 15m
+          labels:
+            severity: warning
