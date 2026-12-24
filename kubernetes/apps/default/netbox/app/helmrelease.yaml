@@ -42,6 +42,13 @@ spec:
     persistence:
       enabled: true
       existingClaim: netbox
+    # Stops the old pod without waiting for the new one, which may need the RWO media PVC it holds. Not
+    # Recreate: server-side apply rejects that while the live object has a defaulted rollingUpdate.
+    updateStrategy: &updateStrategy
+      type: RollingUpdate
+      rollingUpdate:
+        maxSurge: 0
+        maxUnavailable: 1
     # Web and worker share the RWO media PVC, so pin web to the worker to avoid multi-attach.
     affinity:
       podAffinity:
@@ -106,6 +113,16 @@ spec:
       existingSecretKey: cache_password
     worker:
       enabled: true
+      updateStrategy: *updateStrategy
+      # Follows the web pod when only the worker rolls. It matches its own labels too, so the first
+      # pod can still schedule when neither is running.
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app.kubernetes.io/instance: netbox
+              topologyKey: kubernetes.io/hostname
     housekeeping:
       # Disabled: v4.7.0 removed the command this CronJob runs; the worker covers it now (kb/032).
       enabled: false
