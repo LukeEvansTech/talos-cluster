@@ -129,7 +129,7 @@ spec:
           app:
             image:
               repository: ghcr.io/dispatcharr/dispatcharr
-              tag: 0.34.1@sha256:11d341c8b01e54ef3f90b29be199b32845e3d6e3f595d5f81fbe6f19b51fa0d0
+              tag: 0.35.1@sha256:8aea37f24c813e74c4f9f1b6ac90d17658c465011e5ed9f906f266e5650e0c2d
             env:
               TZ: ${TIMEZONE}
               DISPATCHARR_ENV: aio
