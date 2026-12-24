@@ -60,9 +60,28 @@ spec:
         ports:
           http:
             port: *port
+    configMaps:
+      policies:
+        data:
+          # 153 opens OAuth sign-in in the system browser, and this image has none.
+          policies.json: |-
+            {
+              "policies": {
+                "Preferences": {
+                  "mailnews.oauth.useExternalBrowser": { "Value": false, "Status": "default" }
+                }
+              }
+            }
     persistence:
       config:
         existingClaim: "{{ .Release.Name }}"
+      policies:
+        type: configMap
+        identifier: policies
+        globalMounts:
+          - path: /usr/lib/thunderbird/distribution/policies.json
+            subPath: policies.json
+            readOnly: true
       dshm:
         type: emptyDir
         medium: Memory
