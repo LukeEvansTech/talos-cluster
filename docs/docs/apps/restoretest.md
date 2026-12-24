@@ -91,8 +91,9 @@ path every week, with a check that can fail, is how a recurrence gets caught.
 `database/postgres18-restoretest` covers the Postgres dumps, which VolSync does not hold. Every
 Sunday at 04:30 it starts a throwaway server in the pod, lists the live databases, and loads each
 one's newest hourly dump. A database fails if it has no dump from the last six hours, the dump is
-cut short, any statement in it errors, or it restores no tables while the live database has some.
-Nothing is written to the live cluster or the dump share.
+cut short, any statement in it errors, or it restores fewer than half the live database's tables.
+Nothing is written to the live cluster or the dump share. An init container reads the live server;
+the container that loads the dumps never holds the database password.
 
 It does not test the Barman base backups and WAL that point-in-time recovery needs, or the copy
 in R2.

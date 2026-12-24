@@ -33,14 +33,15 @@ spec:
             fsGroup: 26
             seccompProfile:
               type: RuntimeDefault
-          containers:
-            - name: app
-              # The cluster's own image, so the extensions the dumps create are present.
+          initContainers:
+            # The only step with the live password: a dump can run code as it loads.
+            - name: list
               image: ghcr.io/cloudnative-pg/postgresql:18.6@sha256:899d3ed526b659d77935dde0e6bf2d69dbbf17d3d8c6486ca8cfd04bd3c18533
               imagePullPolicy: IfNotPresent
               command:
                 - /bin/bash
                 - /scripts/restore_dumps.sh
+                - list
               env:
                 - name: POSTGRES_HOST
                   value: postgres18-rw.database.svc.cluster.local
@@ -56,6 +57,32 @@ spec:
                       key: password
               resources:
                 requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi
+              volumeMounts:
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+                - name: live
+                  mountPath: /live
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+          containers:
+            - name: app
+              # The cluster's own image, so the extensions the dumps create are present.
+              image: ghcr.io/cloudnative-pg/postgresql:18.6@sha256:899d3ed526b659d77935dde0e6bf2d69dbbf17d3d8c6486ca8cfd04bd3c18533
+              imagePullPolicy: IfNotPresent
+              command:
+                - /bin/bash
+                - /scripts/restore_dumps.sh
+              resources:
+                requests:
                   cpu: 100m
                   memory: 256Mi
                 limits:
@@ -67,6 +94,9 @@ spec:
                 - name: backups
                   mountPath: /backups
                   subPath: postgres
+                  readOnly: true
+                - name: live
+                  mountPath: /live
                   readOnly: true
                 - name: restore
                   mountPath: /restore
@@ -85,6 +115,9 @@ spec:
                 server: ${SECRET_STORAGE_SERVER:-localhost}
                 path: /mnt/pool/backups
                 readOnly: true
+            - name: live
+              emptyDir:
+                sizeLimit: 10Mi
             - name: restore
               emptyDir:
                 # One database at a time; the largest is under 1GB.
