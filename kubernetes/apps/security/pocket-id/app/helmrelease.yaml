@@ -112,6 +112,8 @@ spec:
         parentRefs:
           - name: envoy-internal
             namespace: network
+          - name: envoy-household
+            namespace: network
 
     persistence:
       data:
