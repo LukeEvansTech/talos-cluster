@@ -36,9 +36,9 @@ changes how a device is requested and accounted, not how it is partitioned.
 Everything stays in the `gpu-operator` namespace. The upstream migration this follows moved
 to a new privileged namespace to satisfy Pod Security Admission, which forced a manual Helm
 uninstall to escape the `meta.helm.sh/release-namespace` annotation on cluster-scoped
-objects. This cluster removes the PodSecurity admission plugin in
-`talos/patches/controller/cluster.yaml` and the namespace carries no PSA labels, so that
-work buys nothing here and is deliberately skipped.
+objects. The Talos config here never enables the PodSecurity admission plugin
+and the namespace carries no PSA labels, so that work buys nothing here and is
+deliberately skipped.
 
 ## Invariants
 

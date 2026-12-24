@@ -58,8 +58,8 @@ Optional per-app overrides via `postBuild.substitute`:
 
 ## Prerequisites
 
-The `HPAScaleToZero` feature gate must be enabled on **both** `cluster.apiServer.extraArgs` **and**
-`cluster.controllerManager.extraArgs` in `talos/patches/controller/cluster.yaml`. The apiserver
+The `HPAScaleToZero` feature gate must be enabled on **both** the `KubeAPIServerConfig` **and**
+the `KubeControllerManagerConfig` in `talos/controlplane.yaml.j2`. The apiserver
 validates `minReplicas` (and rejects `0` without the gate); the controller-manager does the actual
 scale-to-0. Missing it on the apiserver is the classic failure: see
 [KB-024](../troubleshooting/kb/024-zeroscaler-nfs-hpa.md).

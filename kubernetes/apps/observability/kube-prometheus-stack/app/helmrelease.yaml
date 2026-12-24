@@ -90,6 +90,49 @@ spec:
           component: kube-apiserver # etcd runs on control plane nodes
     kubeProxy:
       enabled: false
+    kubelet:
+      serviceMonitor:
+        # Replaces the chart's own drop rules: all but the last two restate them, and those two
+        # drop families no dashboard, alert or scaler here reads.
+        cAdvisorMetricRelabelings:
+          - action: drop
+            regex: container_cpu_(cfs_throttled_seconds_total|load_average_10s|system_seconds_total|user_seconds_total)
+            sourceLabels:
+              - "__name__"
+          - action: drop
+            regex: container_fs_(io_current|io_time_seconds_total|io_time_weighted_seconds_total|reads_merged_total|sector_reads_total|sector_writes_total|writes_merged_total)
+            sourceLabels:
+              - "__name__"
+          - action: drop
+            regex: container_memory_mapped_file
+            sourceLabels:
+              - "__name__"
+          - action: drop
+            regex: container_(file_descriptors|tasks_state|threads_max)
+            sourceLabels:
+              - "__name__"
+          - action: drop
+            regex: container_network_.*;(cali|cilium|cni|lxc|nodelocaldns|tunl).*
+            sourceLabels:
+              - "__name__"
+              - "interface"
+          - action: drop
+            regex: container_spec.*
+            sourceLabels:
+              - "__name__"
+          - action: drop
+            regex: .+;
+            sourceLabels:
+              - "id"
+              - "pod"
+          - action: drop
+            regex: container_(blkio_device_usage_total|cpu_cfs_burst_(periods|seconds)_total|creation_time_seconds|health_state|processes|sockets|threads|ulimits_soft)
+            sourceLabels:
+              - "__name__"
+          - action: drop
+            regex: container_memory_(events_(high|max)_total|failcnt|failures_total|file_(dirty|writeback)_bytes|kernel_usage|max_usage_bytes|pgscan_total|pgsteal_total|total_(in)?active_file_bytes|workingset_refault_(anon|file)_total)
+            sourceLabels:
+              - "__name__"
     prometheus:
       ingress:
         enabled: false
