@@ -38,7 +38,7 @@ jobs:
       contents: read
       packages: write
     env:
-      IMAGE: ghcr.io/lukeevanstech/scanopy-daemon:v0.20.5-limit-${{ github.sha }}
+      IMAGE: ghcr.io/lukeevanstech/scanopy-daemon:v0.20.7-limit-${{ github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -52,7 +52,7 @@ jobs:
             getcap /usr/local/bin/scanopy-daemon | grep -Fx "/usr/local/bin/scanopy-daemon cap_net_raw=ep"
             ulimit -n 1536
             exec scanopy-daemon --version
-          ' | grep -Fx 'scanopy-daemon 0.20.5'
+          ' | grep -Fx 'scanopy-daemon 0.20.7'
       - name: Push to GitHub Container Registry
         env:
           GITHUB_TOKEN: ${{ github.token }}
