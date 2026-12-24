@@ -35,9 +35,6 @@ spec:
               # Envoy forwards every request, so without this all visitors share one auth rate-limit bucket.
               TRUSTED_PROXIES: ${CLUSTER_PODS_CIDR}
               STRICT_SCHEMA_CHECK: "true"
-              # RR's Postgres driver ignores TLS params; the in-cluster CA isn't reachable
-              # from here (docs/docs/apps/reactiveresume.md).
-              NODE_TLS_REJECT_UNAUTHORIZED: "0"
               S3_ENDPOINT: http://garage.storage.svc.cluster.local:3900
               S3_REGION: us-east-1
               S3_BUCKET: reactive-resume
@@ -106,6 +103,12 @@ spec:
           - name: envoy-internal
             namespace: network
     persistence:
+      postgres-ca:
+        type: configMap
+        name: postgres-ca
+        globalMounts:
+          - path: /etc/postgres-ca
+            readOnly: true
       data:
         existingClaim: "{{ .Release.Name }}"
         globalMounts:

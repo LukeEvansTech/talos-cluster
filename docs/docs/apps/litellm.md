@@ -19,6 +19,9 @@ See the [AI / LLM stack](../architecture/ai-llm-stack.md) page for how it fits t
 - State lives in the shared CloudNativePG `postgres18` cluster (its own `litellm` database + role).
   The database/role are provisioned once, out of band, with no init container recreating them on
   every reconcile, so the app is PVC-less and needs no VolSync.
+- DB TLS: `DATABASE_URL` sets `sslmode=verify-full` and `sslrootcert`, with the `postgres-ca` ConfigMap
+  mounted through `spec.volumes`. LiteLLM rewrites these libpq parameters for Prisma at startup;
+  Prisma itself discards `sslrootcert` and does not check the certificate with `verify-full`.
 - Response cache in the shared Dragonfly over `*.svc.cluster.local`, with a deliberately short TTL so
   usage tracking stays accurate.
 - `generalSettings.store_model_in_db: false`: the `LiteLLMModel` CRs are the model source of truth,
