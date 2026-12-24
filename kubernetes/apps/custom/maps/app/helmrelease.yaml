@@ -157,6 +157,8 @@ spec:
         parentRefs:
           - name: envoy-internal
             namespace: network
+          - name: envoy-household
+            namespace: network
     persistence:
       # Not backed up: everything here is a download. Room for the old map beside the new one.
       data:

@@ -130,6 +130,8 @@ spec:
         parentRefs:
           - name: envoy-internal
             namespace: network
+          - name: envoy-household
+            namespace: network
         # Keep /health and /metrics on the cluster Service only.
         rules:
           - matches:
