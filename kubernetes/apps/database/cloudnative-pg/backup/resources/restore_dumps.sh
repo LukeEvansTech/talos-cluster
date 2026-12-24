@@ -8,10 +8,11 @@ set -o errexit -o nounset -o pipefail
 DUMPS=${DUMPS:-/backups/last}
 WORK=${WORK:-/restore}
 LIVE=${LIVE:-/live}
+LOGIN=${LOGIN:-/login}
 MAX_AGE_MINUTES=${MAX_AGE_MINUTES:-360}
 
 # Terse errors: psql's CONTEXT lines quote the row being loaded, and this log is shipped off the pod.
-live() { PGPASSWORD=$POSTGRES_PASSWORD psql -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -AtqX -v ON_ERROR_STOP=1 -v VERBOSITY=terse "$@"; }
+live() { PGPASSWORD=$(<"$LOGIN/password") psql -h "$POSTGRES_HOST" -U "$(<"$LOGIN/username")" -AtqX -v ON_ERROR_STOP=1 -v VERBOSITY=terse "$@"; }
 scratch() { psql -h "$WORK" -U postgres -AtqX -v ON_ERROR_STOP=1 -v VERBOSITY=terse "$@"; }
 
 COUNT_TABLES="SELECT count(*) FROM pg_tables WHERE schemaname NOT IN ('pg_catalog', 'information_schema')"
