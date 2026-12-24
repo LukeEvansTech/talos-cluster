@@ -22,7 +22,7 @@ spec:
       strategy: rollback
   values:
     # Publishes OIDC discovery and JWKS so Entra can federate SA tokens without apiserver exposure.
-    # The apiserver's `service-account-issuer` (talos/patches/controller/cluster.yaml) must equal
+    # The apiserver's `service-account-issuer` (talos/controlplane.yaml.j2) must equal
     # https://oidc-talos.${SECRET_DOMAIN}.
     # Only public keys are served; the private SA signing key never leaves the apiserver.
     # Fetched live at pod start and refreshed hourly, so no key material is committed (#3263).

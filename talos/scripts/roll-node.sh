@@ -7,7 +7,7 @@
 #   skip    resume a node that is already cordoned, drained and pinned
 #   finish  resume a node that has already rebooted: wait Ready, unpin, uncordon, re-gate
 #   check   non-disruptive: Ceph and etcd gates plus the node's miroir loop count (one short-lived pod)
-#   upgrade installs talconfig's image at talenv's talosVersion instead of a plain reboot
+#   upgrade installs talenv.yaml's installerImage at its talosVersion instead of a plain reboot
 # Last line: ROLL-DONE <node> or ROLL-FAIL <node> <reason>. Takes 8-13 min: run it backgrounded.
 set -Eeuo pipefail
 
@@ -127,7 +127,7 @@ esac
 
 if [ "$mode" = upgrade ]; then
     version=$(yq -r -e '.talosVersion' "$repo/talos/talenv.yaml")
-    image_url=$(yq -r -e ".nodes[] | select(.ipAddress == \"$ip\") | .talosImageURL" "$repo/talos/talconfig.yaml")
+    image_url=$(yq -r -e '.installerImage' "$repo/talos/talenv.yaml")
     image="$image_url:$version"
 fi
 

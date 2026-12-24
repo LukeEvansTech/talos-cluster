@@ -94,37 +94,6 @@ kubectl describe replicationsource <name> -n <namespace>
 kubectl get pods -n <namespace> | grep <replicationsource-name>
 ```
 
-### `just talos gen-config` fails: "is not a supported Talos version"
-
-Right after a Talos minor bump (v1.12.x to v1.13.x, say), `just talos gen-config` fails with:
-
-```text
-field: "talosVersion"
-  * "vX.Y.Z" is not a supported Talos version
-```
-
-talhelper carries a hardcoded list of supported Talos versions through its
-`github.com/siderolabs/talos/pkg/machinery` dependency. A new Talos minor needs a talhelper release
-that bumps that dependency, and that release is usually a day or two behind Talos GA. Patch bumps
-within a minor (v1.13.0 to v1.13.1) do not need a talhelper update.
-
-What to do about it:
-
-- A version-bump-only upgrade still works. tuppr drives `TalosUpgrade` and `KubernetesUpgrade`
-  without talhelper, so you do not need `gen-config` to roll the fleet to the new version.
-- If you need a machine-config regen before talhelper catches up (an apiserver flag or a
-  feature-gate change, for instance), edit each control plane out of band with a scripted `EDITOR`:
-
-  ```bash
-  talosctl edit machineconfig --nodes <node-ip>
-  ```
-
-- Watch for a matching release at <https://github.com/budimanjojo/talhelper/releases>, then return
-  to the normal `just talos gen-config` flow.
-- A minor bump can also change the config contract, which is a different failure: with Talos 1.14
-  talhelper accepted the version but rejected the old v1alpha1 patches. See
-  [Talos 1.14 notes](#talos-114-notes).
-
 ### Image verification failures
 
 An upgrade (or any pull of a Sidero image) fails with:
@@ -151,18 +120,17 @@ Work through it in this order:
 
 2. If cosign fails too, Sidero has probably rotated its signing identity or changed the signature
    format. Check recent `siderolabs/talos` and `siderolabs/image-factory` releases, update the
-   identities in `talos/patches/global/machine-image-verification.yaml`, regenerate and re-apply.
+   identities in the `ImageVerificationConfig` of `talos/cluster.yaml.j2` and re-apply.
 3. If cosign succeeds but the node still rejects the image, suspect the Talos-side verifier. The
    OCI-referrers format bug (siderolabs/talos#13639) is the known class of failure.
 
-To bypass the check in an emergency, drop the `machine-image-verification.yaml` line from the
-`patches` list in `talos/talconfig.yaml`, run `just talos gen-config`, apply to the affected node
-(no reboot), and restore it after the upgrade.
+To bypass the check in an emergency, remove the `ImageVerificationConfig` document from
+`talos/cluster.yaml.j2`, apply to the affected node (no reboot), and restore it after the upgrade.
 
 ## Kubernetes patch versions
 
-A Kubernetes **patch** bump (a Renovate `ghcr.io/siderolabs/kubelet` PR moving `talenv.yaml`,
-`talconfig.yaml` and the tuppr `KubernetesUpgrade` together) is supported on the current Talos
+A Kubernetes **patch** bump (a Renovate `ghcr.io/siderolabs/kubelet` PR moving `talenv.yaml`
+and the tuppr `KubernetesUpgrade` together) is supported on the current Talos
 release. The `Images` list in Talos release notes is only the default it installs, not a ceiling:
 Talos supports Kubernetes per **minor** (Talos 1.14: 1.33 to 1.37). v1.37.1 ran on Talos v1.14.1
 from 2026-09-29, through tuppr in about 7 minutes with no drain or reboot. Only a **minor** bump
@@ -190,17 +158,16 @@ tuppr's `TalosUpgrade` spec has no `force` field. Either clear the blocking cond
 Ceph crash reports, wait for VolSync to finish, fix whatever the health check is reporting) or
 upgrade the node out of band with `talosctl`, which skips tuppr entirely.
 
-For the manual route, prefer the existing `just talos upgrade-node <node-ip>` recipe in
-`talos/mod.just`. It derives the installer image and version from `talconfig.yaml` and
-`talenv.yaml` through talhelper, so you do not have to assemble the flags yourself. The command it
-wraps is:
+For the manual route, prefer the existing `just talos upgrade-node <node>` recipe in
+`talos/mod.just`. It reads the installer image and version from `talenv.yaml`, so you do not have to
+assemble the flags yourself. The command it wraps is:
 
 ```bash
 talosctl upgrade --nodes <node-ip> --image <talos-installer-image>:<version> --timeout=10m
 ```
 
 Replace `<node-ip>` and `<version>` with the target node address and the Talos version from
-`talos/talconfig.yaml`.
+`talos/talenv.yaml`.
 
 Only do this when you know why the check is failing. The check exists to stop a reboot from making
 that problem worse.
@@ -287,8 +254,8 @@ detach. To carry a Talos upgrade through this procedure instead (1.14.0 to 1.14.
 
 1. `flux suspend kustomization tuppr-upgrades -n system-upgrade` **before** merging the Renovate
    PR, so the `TalosUpgrade` CR keeps the old version and tuppr stays idle.
-2. Merge, then `just talos roll-node <node> full upgrade` per node. It installs the node's
-   `talosImageURL` from `talconfig.yaml` at `talenv.yaml`'s `talosVersion`, and fails if the node
+2. Merge, then `just talos roll-node <node> full upgrade` per node. It installs
+   `talenv.yaml`'s `installerImage` at its `talosVersion`, and fails if the node
    comes back on another version (`talosctl upgrade` exits 0 even then).
 3. `flux resume kustomization tuppr-upgrades -n system-upgrade`. Every node already matches, so
    tuppr reports `Completed` without acting.
@@ -304,39 +271,32 @@ is still pending.
 The installer image now comes from the Image Factory. Sidero does not publish
 `ghcr.io/siderolabs/installer` for 1.14 or later, so tuppr must be 0.5.3 or newer (it builds the
 `installer-secureboot` image from each node's own schematic), and the Renovate pins in
-`talconfig.yaml`, `talenv.yaml` and the `TalosUpgrade` use
+`talenv.yaml` and the `TalosUpgrade` use
 `datasource=custom.talos-factory depName=siderolabs/talos` (the home-operations `talosFactory`
 preset) instead of the Docker installer tag.
 
 The upgrade is one way. 1.14 ships etcd 3.7 and 1.13 only supports etcd 3.6, so `talosctl rollback`
 to 1.13 stops being an option once a node has booted 1.14.
 
-The machine config is a hybrid until talhelper catches up. With `talosVersion: v1.14.0` talhelper
-renders the 1.14 contract: kube-apiserver, controller-manager, scheduler, kube-proxy, admission
-control, cluster network, etcd encryption and discovery become multi-document kinds, and it rejects
-the old v1alpha1 patches for them (`cluster proxy config in v1alpha1 config ... can't be used with
-KubeProxyConfig document`). talhelper 3.1.17 (machinery `v1.14.0-alpha.2`) does not know
-`KubeNodeConfig`, `KubeCoreDNSConfig`, `KubeTalosAPIAccessConfig`, `KernelModuleConfig`,
-`CRICustomizationConfig` or `encryption.allowDiscards`, and still writes the kubelet into v1alpha1,
-so those settings stay v1alpha1 (deprecated, still supported) with a note in each patch. Finish the
-migration when talhelper ships GA 1.14 machinery. The generator also drops
-`additionalApiServerCertSans` in the 1.14 contract, so the apiserver SANs are restated as
-`certExtraSANs` in `talos/patches/controller/cluster.yaml`. Keep both lists in sync.
+The machine config is a hybrid. kube-apiserver, controller-manager, scheduler, kube-proxy, cluster
+network, etcd encryption and discovery are separate documents. The kubelet, etcd, CoreDNS, kernel
+modules, Talos API access and the certificates are still in the `v1alpha1` document (deprecated,
+still supported), and move out with Talos 1.15. Keep each setting in one form only: for most
+of them Talos rejects a config that has both the document and the old field.
 
-The rendered config only applies to a 1.14 node, because a 1.13 node rejects the new document
-kinds. Roll the fleet with tuppr first, then run `just talos gen-config` and apply per node, dry
-run first:
+A config that uses new document kinds only applies to a node that already runs that Talos minor.
+Upgrade the nodes first, then dry-run and apply on each node:
 
 ```bash
-talosctl apply-config --dry-run --nodes <node-ip> --file talos/clusterconfig/<node>.yaml
+just talos apply-node <node> --dry-run
 ```
 
 `--mode=reboot` was removed from `apply-config` in 1.14; reboot explicitly if the diff needs it.
 
-1.14 adds `FilesystemTrimConfig` (`talos/patches/global/machine-fstrim.yaml`), which trims only
+1.14 adds `FilesystemTrimConfig` (in `talos/cluster.yaml.j2`), which trims only
 the volumes Talos mounts itself. The `kube-system/fstrim` CronJob stays, because it is what trims
 the Ceph RBD PVC filesystems and the miroir loop devices. Trimming the LUKS-encrypted `EPHEMERAL`
-volume also needs `encryption.allowDiscards: true`, which waits for talhelper support.
+volume also needs `encryption.allowDiscards: true`, which both `VolumeConfig` documents set.
 
 etcd metrics stay on port 2381 because `listen-metrics-urls` is set. Stock 1.14 moves the HTTP
 endpoints to 2383.
@@ -402,17 +362,15 @@ To see what the shutdown is doing, add a `KmsgLogConfig` document (`url: udp://<
 pointing at a `hostNetwork` socat pod on another node. Delivery starts on apply and only changes
 target on delete plus re-add. Loop attach and detach show up as `loopN: detected capacity change`.
 
-### Applying a regenerated config: check the etcd encryption key name
+### Applying a config: check the etcd encryption key name
 
-talhelper 3.1.17 (machinery `v1.14.0-alpha.2`) renders `KubeEtcdEncryptionConfig` with the secretbox
-key named `key1`. Talos has always rendered the v1alpha1 `secretboxEncryptionSecret` as `key2`, and
-etcd ciphertext is prefixed with the key name, so applying that render stops every kube-apiserver
-from decrypting Secrets (`no matching key was found for the provided Secretbox transformer`) and
-every controller that reads Secrets crash-loops. `talos/patches/controller/cluster.yaml` deletes the
-generated document and `talos/patches/controller/etcd-encryption.yaml` restates it with `key2`. The
-value comes from the talsecret document through `TALOS_SECRETBOX_SECRET`, exported by
-`just talos gen-config`, which also refuses any render that does not carry exactly one `key2`.
-Before applying any regenerated config, save the live one to a file you never print, and dry-run
+The secretbox key in `KubeEtcdEncryptionConfig` must be named `key2`. That is the name Talos gave the
+v1alpha1 `secretboxEncryptionSecret`, and etcd ciphertext is prefixed with the key name. A config
+with any other name stops every kube-apiserver from decrypting Secrets (`no matching key was found
+for the provided Secretbox transformer`) and every controller that reads Secrets crash-loops. It
+happened on 2026-09-03, when the generator used at the time named the key `key1`.
+`talos/scripts/render-config.sh` refuses any render that does not carry exactly one `key2`.
+Before applying a changed config, save the live one to a file you never print, and dry-run
 first. The live config carries the etcd encryption key and every cluster credential, so redirect
 it under `umask 077` and keep the file out of Git and out of any transcript:
 

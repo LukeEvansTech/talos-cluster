@@ -241,6 +241,6 @@ address claims before restoring visibility. A refreshed forwarding table alone i
   is not limited by `SCANOPY_INTERFACES` (see Design decisions), so node conntrack usage grows as
   more subnets become routable. The validated peak was about 9% of the default `nf_conntrack_max`
   (262144) before that growth. If usage nears the limit, raise `net.netfilter.nf_conntrack_max` via
-  `talos/talconfig.yaml`'s `machine.sysctls`, or narrow the scan scope per-discovery in the Scanopy
+  the `SysctlConfig` in `talos/cluster.yaml.j2`, or narrow the scan scope per-discovery in the Scanopy
   UI.
 - Follow-ups out of scope for v1: OIDC/SSO and Prometheus metrics.
