@@ -102,6 +102,7 @@ not the pod template) carries `reloader.stakater.com/auto: "true"`; in app-templ
   Service in with `"true"` plus an optional `gatus.home-operations.com/endpoint:` YAML block for
   name and group overrides.
 - GPU workloads claim a card with `resourceClaimTemplateName: any-nvidia-gpu` and set no `runtimeClassName`.
+  The template is per namespace (`ai`, `custom` and `media` have one).
 - **Comments state a reason the code cannot, in one or two short sentences.** A comment earns its
   place with a constraint, a workaround, the evidence behind a threshold, or a rejected alternative;
   it never describes what the next lines do. Longer history goes in `docs/docs/apps/<app>.md` or a
