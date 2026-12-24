@@ -1,0 +1,28 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: exclusion-sync
+spec:
+  groups:
+    - name: exclusion-sync
+      rules:
+        # Hourly: 4h is three missed runs. An app it cannot reach does not fail the Job.
+        - alert: ExclusionSyncStale
+          annotations:
+            summary: >-
+              The exclusion-sync CronJob (media/exclusion-sync) has not succeeded in over 4h, so import
+              exclusions are not being compared.
+            description: >-
+              Check whether the latest exclusion-sync Job's pod can start. Then trigger a run with
+              kubectl -n media create job --from=cronjob/exclusion-sync exclusion-sync-manual.
+          expr: |-
+            time() - (
+              kube_cronjob_status_last_successful_time{namespace="media", cronjob="exclusion-sync"}
+              or
+              kube_cronjob_created{namespace="media", cronjob="exclusion-sync"}
+            ) > 14400
+          for: 1h
+          labels:
+            severity: warning

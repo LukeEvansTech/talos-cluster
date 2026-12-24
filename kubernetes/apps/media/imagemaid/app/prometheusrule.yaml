@@ -1,0 +1,28 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: imagemaid
+spec:
+  groups:
+    - name: imagemaid
+      rules:
+        # Daily: 48h is one missed run plus slack.
+        - alert: ImagemaidStale
+          annotations:
+            summary: >-
+              The imagemaid CronJob (media/imagemaid) has not succeeded in over 48h, so unused Plex
+              artwork is not being removed.
+            description: >-
+              Check the latest imagemaid Job's logs. Then trigger a run with kubectl -n media create
+              job --from=cronjob/imagemaid imagemaid-manual.
+          expr: |-
+            time() - (
+              kube_cronjob_status_last_successful_time{namespace="media", cronjob="imagemaid"}
+              or
+              kube_cronjob_created{namespace="media", cronjob="imagemaid"}
+            ) > 172800
+          for: 1h
+          labels:
+            severity: warning
