@@ -51,5 +51,6 @@ reference has an `apiVersion` of `monitoring.coreos.com`.
 
 - remove the `remoteWrite`, `datasource` and `remoteRead` overrides, so both use the main store
 - remove Prometheus's `remoteWrite`, or the main store gets every sample twice
-- remove the relabel templates, so the skipped jobs are scraped
+- remove the `drop` rule from the relabel templates, so the skipped jobs are scraped; keep the one that
+  puts `namespace` on the probes, which the operator does not carry over
 - replace `notifier.blackhole` with a notifier, or no alert is ever sent
