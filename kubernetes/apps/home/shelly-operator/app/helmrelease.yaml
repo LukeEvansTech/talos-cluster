@@ -11,7 +11,7 @@ spec:
     spec:
       url: oci://ghcr.io/lukeevanstech/charts/shelly-operator
       ref:
-        tag: 0.7.2
+        tag: 0.8.0
   # helm-controller skips CRD upgrades by default; CreateReplace applies new CRD fields on a bump.
   install:
     crds: CreateReplace
