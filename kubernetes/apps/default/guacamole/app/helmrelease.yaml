@@ -42,6 +42,10 @@ spec:
               - |
                 export PGPASSWORD=$(POSTGRESQL_PASSWORD)
                 psql -h $(POSTGRESQL_HOSTNAME) -d $(POSTGRESQL_DATABASE) -U $(POSTGRESQL_USER) -a -w -f /migrations/initdb.sql || true
+            env:
+              # psql reads libpq's variables, not Guacamole's POSTGRESQL_SSL_* settings.
+              PGSSLMODE: verify-full
+              PGSSLROOTCERT: /etc/postgres-ca/ca.crt
             envFrom: *envFrom
 
         containers:
@@ -98,6 +102,12 @@ spec:
             namespace: network
 
     persistence:
+      postgres-ca:
+        type: configMap
+        name: postgres-ca
+        globalMounts:
+          - path: /etc/postgres-ca
+            readOnly: true
       migrations:
         type: emptyDir
         advancedMounts:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Hourly SABnzbd housekeeping: prune old NZB backups and resume paused jobs."""
+"""SABnzbd housekeeping: report stalled repairs, prune old NZB backups, resume paused jobs."""
 
 import json
 import os
@@ -10,6 +10,8 @@ import urllib.request
 BACKUP_DIR = "/config/nzb_backup"
 KEEP_SECONDS = 180 * 86400
 INTERVAL_SECONDS = 3600
+CHECK_SECONDS = 60
+STALL_SECONDS = 1800
 
 
 def log(text):
@@ -50,10 +52,43 @@ def resume_paused():
             log(f"resumed {job['filename']}")
 
 
-while True:
-    time.sleep(INTERVAL_SECONDS)
-    for task in (prune, resume_paused):
-        try:
-            task()
-        except Exception as error:  # pylint: disable=broad-exception-caught
-            log(f"{task.__name__} failed: {type(error).__name__}")
+def stalled(slots, seen, now):
+    """Return the jobs in slots whose status line has not changed for STALL_SECONDS; seen is the memory."""
+    lines = {job["nzo_id"]: (job["status"], job["action_line"]) for job in slots}
+    for nzo_id in set(seen) - set(lines):
+        del seen[nzo_id]
+    for nzo_id, line in lines.items():
+        if nzo_id not in seen or seen[nzo_id][0] != line:
+            seen[nzo_id] = (line, now)
+    return [job for job in slots if now - seen[job["nzo_id"]][1] >= STALL_SECONDS]
+
+
+def report_stalled(seen):
+    """Log every repair that has stopped making progress; vmalert's SabnzbdRepairStalled reads the line."""
+    # par2 runs inside SABnzbd since 5.2.0, so pp-watchdog.sh has no process to measure.
+    slots = api(mode="history", status="Repairing,Verifying")["history"]["slots"]
+    for job in stalled(slots, seen, time.monotonic()):
+        log(f"repair stalled: {job['nzo_id']} unchanged for {STALL_SECONDS // 60}m at {job['action_line']!r}")
+
+
+def run(task, *args):
+    """Run one task; a failure is logged and never ends the loop."""
+    try:
+        task(*args)
+    except Exception as error:  # pylint: disable=broad-exception-caught
+        log(f"{task.__name__} failed: {type(error).__name__}")
+
+
+def main():
+    """Check for stalled repairs every minute and do the rest hourly."""
+    seen = {}
+    while True:
+        for _ in range(INTERVAL_SECONDS // CHECK_SECONDS):
+            time.sleep(CHECK_SECONDS)
+            run(report_stalled, seen)
+        run(prune)
+        run(resume_paused)
+
+
+if __name__ == "__main__":
+    main()

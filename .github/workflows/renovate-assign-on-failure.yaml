@@ -15,6 +15,7 @@ on:
     workflows:
       - "security-scans"
       - "Lint"
+      - "Render"
     types:
       - completed
 

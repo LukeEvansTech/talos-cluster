@@ -29,8 +29,8 @@ changes how a device is requested and accounted, not how it is partitioned.
 | Component | Role |
 | --- | --- |
 | `dra-driver-nvidia-gpu` | Kubelet plugin DaemonSet publishing the `gpu.nvidia.com` ResourceSlice and preparing CDI specs |
-| `gpu-operator` | GPU feature discovery, dcgm-exporter, validator, CDI. **Device plugin disabled** |
-| Talos system extensions | Driver and container toolkit; driver root `/usr/local` |
+| `gpu-operator` | GPU feature discovery, dcgm-exporter, validator, container toolkit. **Device plugin disabled** |
+| Talos system extensions | Driver; driver root `/usr/local` |
 | `any-nvidia-gpu` | Namespace-scoped `ResourceClaimTemplate` in `media`, referenced by every GPU pod there |
 
 Everything stays in the `gpu-operator` namespace. The upstream migration this follows moved
@@ -122,9 +122,9 @@ controllers:
             - name: gpu
 ```
 
-Each pod gets its own generated `ResourceClaim`. `runtimeClassName: nvidia` and the
-`nvidia.com/gpu.present` node affinity stay as they are — GFD still publishes those labels,
-and the runtime class is how CDI injection reaches the container.
+Each pod gets its own generated `ResourceClaim`. The `nvidia.com/gpu.present` node affinity stays,
+because GFD still publishes that label. Pods set no `runtimeClassName`: containerd injects the card
+from the CDI spec that the DRA driver writes for each claim, and Talos 1.15 has no `nvidia` runtime.
 
 `ResourceClaimTemplate.spec` is immutable. Changing the request later needs `force: true` on
 the Kustomization or a one-time manual delete.

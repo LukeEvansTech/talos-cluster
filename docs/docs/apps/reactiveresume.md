@@ -17,11 +17,10 @@ upstream's `rollback.sql` leaves the migration recorded as applied (see the
 
 ## Database TLS
 
-RR v5 bundles `pg-connection-string` v2, which forces `sslmode=require` to behave as
-`verify-full` and ignores the connection string's other SSL parameters. `require`, `no-verify`,
-`disable` and `uselibpqcompat=true&sslmode=require` all failed the same way, because CNPG's
-server certificate is signed by the in-cluster cert-manager CA, and Node has no way to reach that
-CA from the `default` namespace to trust it. `NODE_TLS_REJECT_UNAUTHORIZED=0` skips that
-verification. The database hop stays TLS-encrypted, just unverified, and never leaves the
-cluster's pod network. Redis and S3 traffic for this app carry no TLS at all, so the flag changes
-only the database connection.
+`DATABASE_URL` sets `sslmode=verify-full` with `sslrootcert=/etc/postgres-ca/ca.crt`, the CA mounted
+from the `postgres-ca` ConfigMap. The app and its startup migration both connect with this URL, and
+their driver (`pg` with `pg-connection-string` v2) reads both parameters.
+
+Until December 2026 the app ran with `NODE_TLS_REJECT_UNAUTHORIZED=0`, which switched off certificate
+checks for every outbound TLS connection the app made, not only the database. Do not bring it back.
+Redis and S3 traffic for this app carry no TLS.

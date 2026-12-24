@@ -162,8 +162,12 @@ ALLOWLIST: tuple[Allow, ...] = (
     Allow("talos/*.yaml.j2", ("LAN IP",), "node subnet", regex=r"^\s+- [\d.]+/24$"),
     Allow("talos/*.yaml.j2", ("LAN IP",), "API and machine cert SANs (VIP)", regex=r'^\s+- "[\d.]+"$'),
     Allow("talos/*.yaml.j2", ("internal domain",), "API and machine cert SANs", regex=r'^\s+- "talos-cluster\.[^"]+"$'),
+    Allow("talos/cluster.yaml.j2", ("LAN IP",), "cluster API endpoint (VIP)", regex=r"^endpoint: https://[\d.]+:6443$"),
     Allow(
-        "talos/cluster.yaml.j2", ("LAN IP",), "cluster API endpoint (VIP)", regex=r"^\s+endpoint: https://[\d.]+:6443$"
+        "talos/controlplane.yaml.j2",
+        ("LAN IP",),
+        "service account issuer, equal to the endpoint",
+        regex=r"^\s+issuerURL: https://[\d.]+:6443$",
     ),
     Allow("talos/cluster.yaml.j2", ("LAN IP",), "resolver nameserver", regex=r"^\s+- address: [\d.]+$"),
     Allow("talos/cluster.yaml.j2", ("VLAN interface",), "VLANConfig name", regex=r"^name: wan\.\d+$"),

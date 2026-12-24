@@ -42,8 +42,8 @@ spec:
     githubConfigSecret: codelooks-org-runner-secret
     runnerGroup: Default
     runnerScaleSetName: codelooks-org
-    # Start with two concurrent jobs; increase after measuring the pilot.
-    maxRunners: 2
+    # One runner can sit in a long wait overnight, so keep two free for other jobs.
+    maxRunners: 3
     minRunners: 0
     containerMode:
       # Docker actions used by lint and security workflows need a daemon.

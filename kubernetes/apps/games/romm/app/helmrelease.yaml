@@ -27,6 +27,7 @@ spec:
               tag: 5.5.2@sha256:2a25d29b01e74189b6d64565a9a71ca4c5bd578a2acf45abdc13477599da7076
             env:
               TZ: ${TIMEZONE}
+              DB_QUERY_JSON: '{"sslmode":"verify-full","sslrootcert":"/etc/postgres-ca/ca.crt"}'
               DISABLE_DOWNLOAD_ENDPOINT_AUTH: "true"
               # Hides the form only: the API still accepts the password.
               DISABLE_USERPASS_LOGIN: "true"
@@ -129,6 +130,12 @@ spec:
             namespace: network
 
     persistence:
+      postgres-ca:
+        type: configMap
+        name: postgres-ca
+        globalMounts:
+          - path: /etc/postgres-ca
+            readOnly: true
       config:
         existingClaim: "{{ .Release.Name }}"
         advancedMounts:

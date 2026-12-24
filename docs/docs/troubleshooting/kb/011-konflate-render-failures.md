@@ -66,8 +66,8 @@ current `main`.
 
 ## konflate status semantics
 
-konflate is a **lenient** gate, kept advisory (not required); `flate` remains the strict
-gate. Its render-status header maps to:
+konflate is a **lenient** gate, kept advisory (not required); the `Strict render` job
+(`.github/workflows/render.yaml`), which runs `flate` and `kubeconform`, is the strict gate. Its render-status header maps to:
 
 - `ok` → pass.
 - `failures` → individual resources couldn't render (e.g. a private source). Made advisory

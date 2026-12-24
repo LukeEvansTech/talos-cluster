@@ -52,6 +52,8 @@ spec:
       # after a Renovate bump of the ts version run ALTER EXTENSION (docs/docs/apps/tracearr.md).
       postInitApplicationSQL:
         - CREATE EXTENSION IF NOT EXISTS timescaledb
+  # Falls back to rolling the pods when a resize is not possible.
+  resourcesUpdateStrategy: inPlace
   resources:
     requests:
       cpu: 100m

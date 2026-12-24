@@ -21,7 +21,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/reconcilable
-              tag: 0.1.35@sha256:3e5c8ca34485db5abfc72f45deb210bc31add4381c712e07f04ac1f62c29636f
+              tag: 0.1.37@sha256:76204f85e187ae4393b5089143f18d08cee661a7c1fd62b4d45042784b28372b
             env:
               TZ: ${TIMEZONE}
               DEBUG: "false"

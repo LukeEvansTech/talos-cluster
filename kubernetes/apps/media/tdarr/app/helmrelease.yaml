@@ -76,7 +76,6 @@ spec:
     defaultPodOptions:
       labels:
         gpu-workload: "true"
-      runtimeClassName: nvidia
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:

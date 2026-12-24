@@ -1,7 +1,7 @@
 ---
 # The only place these versions are set for the machine config; scripts/render-config.sh reads them.
 # renovate: datasource=custom.talos-factory depName=siderolabs/talos
-talosVersion: v1.14.8
+talosVersion: v1.15.0
 # renovate: datasource=docker depName=ghcr.io/siderolabs/kubelet
 kubernetesVersion: v1.38.0
 # The Image Factory schematic every node runs.

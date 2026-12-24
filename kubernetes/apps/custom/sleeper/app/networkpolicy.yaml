@@ -11,7 +11,7 @@ spec:
     matchLabels:
       app.kubernetes.io/instance: sleeper
   # The shared policies admit peers and whole namespaces. Only the sign-in gateway
-  # and the metrics collector need direct pod access. Node probes are unaffected.
+  # and the metrics collectors need direct pod access. Node probes are unaffected.
   ingressDeny:
     - fromEndpoints:
         - matchLabels:
@@ -30,3 +30,4 @@ spec:
               operator: NotIn
               values:
                 - prometheus
+                - vmagent

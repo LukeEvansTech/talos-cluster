@@ -119,6 +119,24 @@ rbd_cleanup() {
         else error("unexpected CephRbdCleanupStuck state or volume labels") end'
 }
 
+# The operator re-renders the CSI pods only on a CR event, so an image bump can leave them behind.
+# Declared set: its compiled-in defaults, overridden by any value Rook's ConfigMap sets.
+csi_images() {
+    local tag defaults overrides
+    tag=$(kubectl -n rook-ceph get deployment ceph-csi-controller-manager -o json |
+        jq -er '.spec.template.spec.containers[0].image | capture(":(?<t>v[0-9.]+)(@|$)").t') || return 1
+    defaults=$(curl -fsS --max-time 20 \
+        "https://raw.githubusercontent.com/ceph/ceph-csi-operator/${tag}/internal/controller/defaults.go" |
+        sed -n '/^var imageDefaults/,/^}/s/^[^"]*"\([^"]*\)":[^"]*"\([^"]*\)".*/{"\1":"\2"}/p' | jq -es 'add') || return 1
+    overrides=$(kubectl -n rook-ceph get configmap rook-csi-operator-image-set-configmap -o json |
+        jq -e '.data // {} | with_entries(select(.value != ""))') || return 1
+    kubectl -n rook-ceph get pods -o json | jq -e --arg tag "$tag" --argjson d "$defaults" --argjson o "$overrides" '
+        ($d + $o | [.[]]) as $declared |
+        [.items[] | select(.metadata.name | test("csi[.]ceph[.]com-(ctrl|node)plugin-")) | .spec.containers[].image] as $running |
+        if ($running | length) == 0 then error("no CSI plugin pods found") else
+        {operator: $tag, stale: ($running - $declared | unique)} end'
+}
+
 volsync() {
     local all
     all=$(kubectl get replicationsource -A -o json) || return 1
@@ -160,6 +178,7 @@ run eso eso
 run alerts alerts
 run ceph ceph
 run rbd_cleanup rbd_cleanup
+run csi_images csi_images
 run volsync volsync
 run gatus gatus
 

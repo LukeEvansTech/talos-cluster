@@ -13,13 +13,20 @@ and verify with `just kube hubble-drops` and `just kube lb-probe`.
 
 ## Ingress: Envoy Gateway (Gateway API)
 
-Ingress is Envoy Gateway using the Gateway API (`HTTPRoute`), not classic Ingress. Two Gateways
+Ingress is Envoy Gateway using the Gateway API (`HTTPRoute`), not classic Ingress. Three Gateways
 exist in the `network` namespace, addressed by role rather than by IP here:
 
-- **`envoy-internal`** (LAN-only), and
-- **`envoy-external`** (reachable via the Cloudflare tunnel).
+- **`envoy-internal`** (LAN-only),
+- **`envoy-external`** (reachable via the Cloudflare tunnel), and
+- **`envoy-household`** (LAN-only, for the few apps shared with the household).
 
-Most apps declare an inline `route:` in their HelmRelease values targeting one of the two Gateways.
+A tailnet rule can only name an address and a port, so an invited user is given the address of
+`envoy-household` and cannot reach any other app. To share an app, add `envoy-household` to its
+`parentRefs` beside `envoy-internal` and its name to the hostname annotation on `envoy-household`. Once
+that is live, annotate the route `external-dns.alpha.kubernetes.io/controller: none` in a second
+merge: in one merge the record can be deleted before the new one is made.
+
+Most apps declare an inline `route:` in their HelmRelease values targeting `envoy-internal` or `envoy-external`.
 Every route uses a single hostname, `${APP}.${SECRET_DOMAIN}`, whichever Gateway it attaches to:
 internal-only vs public exposure is decided by the Gateway, not by the domain. Routes do not carry
 `${SECRET_INTERNAL_DOMAIN}` aliases: an alias resolves to the same Gateway as the primary hostname,
@@ -38,6 +45,6 @@ See [Split DNS](split-dns.md) for how the internal and external views are kept s
 ## TLS
 
 cert-manager issues a single wildcard certificate (`*.${SECRET_DOMAIN}`) via Let's Encrypt ACME,
-and both Gateways serve it. The wildcard entry is visible in certificate-transparency logs (which is
+and every Gateway serves it. The wildcard entry is visible in certificate-transparency logs (which is
 why the domain itself is not treated as secret), but individual app subdomains are not enumerated
 there, and internal hostnames are kept out of Git.

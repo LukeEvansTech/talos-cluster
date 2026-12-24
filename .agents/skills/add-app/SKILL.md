@@ -209,7 +209,9 @@ If the app needs a route, add (internal-only default, so both hostnames resolve 
 ```
 
 For **external** exposure, use `name: envoy-external` instead (and confirm the intent, since this repository is
-public). For GPU workloads, set `runtimeClassName: nvidia` under the controller's `pod`.
+public). For GPU workloads, claim a card with `resourceClaimTemplateName: any-nvidia-gpu`; copy the `resourceClaims`
+and `claims` blocks from `kubernetes/apps/media/jellyfin/app/helmrelease.yaml`. Set no `runtimeClassName`.
+The template exists only in `ai`, `custom` and `media`; another namespace needs its own copy.
 
 The route is auto-monitored by the gatus-sidecar (no component needed). To opt out, annotate the
 route: `route.app.annotations` → `gatus.home-operations.com/enabled: "false"`.
@@ -283,9 +285,10 @@ The scaffold above covers the manifests. These steps happen outside it.
 - **CNPG Postgres.** Declare the database and role as a tenant file in
   `kubernetes/apps/database/cloudnative-pg/tenants/` (copy `paperless.yaml`; role = database name;
   list it in that `kustomization.yaml`) and `dependsOn` `cloudnative-pg-tenants`. No init
-  container, no superuser in the app Secret. Connect with
-  `sslmode=require`. Node and `pg` apps also need `NODE_TLS_REJECT_UNAUTHORIZED=0`, because the
-  bundled driver verifies the cert-manager CA it cannot reach from the app namespace.
+  container, no superuser in the app Secret. Mount the `postgres-ca` ConfigMap at
+  `/etc/postgres-ca` and connect with `sslmode=verify-full&sslrootcert=/etc/postgres-ca/ca.crt`. The
+  namespace needs the label `trust-manager/postgres-ca: "true"`. Not every driver reads those two
+  parameters, so check that a wrong CA is refused.
 - **Dragonfly (Redis).** Authenticated. Template
   `redis://default:{{ .DRAGONFLY_PASSWORD }}@dragonfly.database.svc.cluster.local:6379` from the
   `dragonfly` item. A client without the password fails silently at runtime.

@@ -47,6 +47,7 @@ resources:
   - ./silence-operator/ks.yaml
   - ./smartctl-exporter/ks.yaml
   - ./snmp-exporter/ks.yaml
+  - ./taloslogsrelay/ks.yaml
   - ./tautulli-exporter/ks.yaml
   - ./truenas-exporter/ks.yaml
   - ./unimus/ks.yaml

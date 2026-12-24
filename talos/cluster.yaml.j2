@@ -1,5 +1,5 @@
 ---
-# Documents for every node. The v1alpha1 sections move to their own documents with Talos 1.15.
+# Documents for every node.
 version: v1alpha1
 debug: false
 persist: true
@@ -14,16 +14,7 @@ machine:
     - "talos-cluster.core.codelooks.com"
   features:
     diskQuotaSupport: true
-    kubePrism:
-      enabled: true
-      port: 7445
   files:
-    - op: create
-      path: /etc/cri/conf.d/20-customization.part
-      permissions: 0o644
-      content: |-
-        [plugins."io.containerd.cri.v1.images"]
-          discard_unpacked_layers = false
     # EtcFileConfig only manages files under /etc; this path is on the extra volume, so v1alpha1.
     - op: create
       path: /var/mnt/extra/miroir/.keep
@@ -31,53 +22,15 @@ machine:
       content: |-
         # Guarantees the miroir loopfile pool baseDir exists on first boot.
         # The miroir agent does not create it (crash-loops on a missing dir).
-    # `op: overwrite` replaces the whole file, so Talos's own nolock=true is restated.
-    # Why these options and no others: talos/README.md ("NFS client options").
-    - op: overwrite
-      path: /etc/nfsmount.conf
-      permissions: 0o644
-      content: |-
-        [ NFSMount_Global_Options ]
-        nolock=true
-        nconnect=8
-        noatime=True
-        noresvport=True
-        # options above this line; nfs-utils drops an unterminated final line
-  install:
-    image: {{ installer_image }}:{{ talos_version }}
-    wipe: false
-    grubUseUKICmdline: true
-  kernel:
-    modules:
-      - name: nvidia
-      - name: nvidia_uvm
-      - name: nvidia_drm
-      - name: nvidia_modeset
-  kubelet:
-    image: ghcr.io/siderolabs/kubelet:{{ kubernetes_version }}
-    defaultRuntimeSeccompProfileEnabled: true
-    disableManifestsDirectory: true
-    extraConfig:
-      maxPods: 250
-      serializeImagePulls: false
-      maxParallelImagePulls: 3
-      crashLoopBackOff:
-        maxContainerRestartPeriod: 60s
-      imageGCHighThresholdPercent: 55
-      imageGCLowThresholdPercent: 50
-      imageMaximumGCAge: 72h
-    nodeIP:
-      validSubnets:
-        - 10.32.8.0/24
+  # kubernetes/apps/observability/taloslogsrelay listens here on the host network.
+  logging:
+    destinations:
+      - endpoint: tcp://127.0.0.1:6050/
+        format: json_lines
+        extraTags:
+          node: {{ node }}
 cluster:
-  id: {{ cluster.id }}
-  secret: {{ cluster.secret }}
   token: {{ secrets.bootstraptoken }}
-  clusterName: kubernetes
-  controlPlane:
-    endpoint: https://10.32.8.85:6443
-  ca:
-    crt: {{ certs.k8s.crt }}
 ---
 apiVersion: v1alpha1
 kind: HostnameConfig
@@ -90,6 +43,19 @@ name: default
 endpoint: https://discovery.talos.dev/
 ---
 apiVersion: v1alpha1
+kind: DiscoveryIdentityConfig
+clusterID: {{ cluster.id }}
+clusterSecret: {{ cluster.secret }}
+---
+# Each node file adds the disk to install to.
+apiVersion: v1alpha1
+kind: UnattendedInstallConfig
+installer:
+  image: {{ installer_image }}:{{ talos_version }}
+provisioning:
+  wipe: false
+---
+apiVersion: v1alpha1
 kind: ResolverConfig
 nameservers:
   - address: 10.32.8.10
@@ -99,6 +65,7 @@ hostDNS:
   enabled: true
   resolveMemberNames: true
   forwardKubeDNSToHost: true # Requires Cilium socketLB features
+  logLevel: info # the default, debug, logs every query
 ---
 apiVersion: v1alpha1
 kind: TimeSyncConfig
@@ -111,6 +78,36 @@ ntp:
     - 2.uk.pool.ntp.org
     - 3.uk.pool.ntp.org
     - 162.159.200.1
+---
+apiVersion: v1alpha1
+kind: KubeClusterConfig
+clusterName: kubernetes
+endpoint: https://10.32.8.85:6443
+---
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+nodeIP:
+  validSubnets:
+    - 10.32.8.0/24
+---
+apiVersion: v1alpha1
+kind: KubeletConfig
+image: ghcr.io/siderolabs/kubelet:{{ kubernetes_version }}
+defaultRuntimeSeccompProfileEnabled: true
+config:
+  maxPods: 250
+  serializeImagePulls: false
+  maxParallelImagePulls: 3
+  crashLoopBackOff:
+    maxContainerRestartPeriod: 60s
+  imageGCHighThresholdPercent: 55
+  imageGCLowThresholdPercent: 50
+  imageMaximumGCAge: 72h
+---
+apiVersion: v1alpha1
+kind: KubePrismConfig
+port: 7445
+readinessCheck: true
 ---
 apiVersion: v1alpha1
 kind: KubeNetworkConfig
@@ -184,3 +181,45 @@ params:
   net.ipv4.tcp_slow_start_after_idle: "0" # Disable TCP slow start after idle
   user.max_user_namespaces: "11255" # Required for hostUsers: false
   vm.max_map_count: "262144" # Wazuh indexer | OpenSearch mmap limit
+---
+apiVersion: v1alpha1
+kind: KmsgLogConfig
+name: taloslogsrelay
+url: tcp://127.0.0.1:6050/
+extraTags:
+  node: {{ node }}
+{% for module in ["nvidia", "nvidia_uvm", "nvidia_drm", "nvidia_modeset"] %}
+---
+apiVersion: v1alpha1
+kind: KernelModuleConfig
+name: {{ module }}
+{% endfor %}
+---
+apiVersion: v1alpha1
+kind: CRICustomizationConfig
+name: containerd
+content: |
+  [plugins."io.containerd.cri.v1.images"]
+    discard_unpacked_layers = false
+---
+# This replaces the whole file, so Talos's own nolock=true is restated.
+# Why these options and no others: talos/README.md ("NFS client options").
+apiVersion: v1alpha1
+kind: EtcFileConfig
+name: nfsmount.conf
+mode: 0o644
+contents: |
+  [ NFSMount_Global_Options ]
+  nolock=true
+  nconnect=8
+  noatime=True
+  noresvport=True
+  # options above this line; nfs-utils drops an unterminated final line
+---
+# Talos 1.15 dropped these rules from its NVIDIA extension. Without them the DRA plugin can start before
+# nvidia-uvm exists, and GPU pods then lose CUDA without an error (docs/docs/apps/gpu-operator.md).
+apiVersion: v1alpha1
+kind: UdevRulesConfig
+rules:
+  - ACTION=="add", DEVPATH=="/bus/pci/drivers/nvidia", RUN+="/usr/local/bin/nvidia-modprobe -c 0"
+  - ACTION=="add", DEVPATH=="/module/nvidia_uvm", SUBSYSTEM=="module", RUN+="/usr/local/bin/nvidia-modprobe -c 0 -u"

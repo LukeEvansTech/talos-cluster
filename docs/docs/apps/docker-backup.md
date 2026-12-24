@@ -25,12 +25,10 @@ writes no error event at all.
 
 - `DockerBackupStale` keeps alerting even after the backup container is gone, because it reads a
   textfile written to disk rather than a live process, and that file simply stops advancing.
-- `DockerBackupMetricsMissing` uses four per-box `absent()` selectors rather than one bare
-  `absent()`, because with three boxes reporting, a single bare `absent()` would only fire once all
-  three had stopped, a case already covered by the other rules at a higher severity. A per-box
-  selector still misses a narrower case: if a box's other tier keeps reporting while one tier goes
-  silent, the box-level `absent()` never fires. `docs/docs/operations/hardening-backlog.md` (H-6)
-  tracks closing that gap with per-box-and-tier selectors.
+- `DockerBackupMetricsMissing` uses one `absent()` selector per box and tier, plus one for the NAS
+  source snapshot. A bare `absent()` fires only once every box has stopped, and a per-box one stays
+  quiet while the box's other tier still reports. The NAS has no `nfs` tier. Adding a box or a tier
+  means adding its selector here, after its first scheduled run has produced the series.
 - No alert covers `restic_backup_duration_seconds` yet. The dataset is small enough today that a
   run takes seconds, so any duration threshold chosen now would be a guess; revisit if growth ever
   makes a slow-backup problem plausible.

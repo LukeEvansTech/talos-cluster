@@ -15,7 +15,8 @@ official **`netbox-chart`** (`oci://ghcr.io/netbox-community/netbox-chart/netbox
 `existingSecret` contract are already modelled by the upstream chart.
 
 - **Namespace** `default`, modelled on the in-repo `paperless` app (its closest twin).
-- **PostgreSQL**: shared CNPG cluster (`postgres18-rw.database.svc.cluster.local`, `sslmode=require`);
+- **PostgreSQL**: shared CNPG cluster (`postgres18-rw.database.svc.cluster.local`,
+  `sslmode=verify-full` against the `postgres-ca` ConfigMap, which the web and worker pods each mount);
   bundled Postgres disabled. The `netbox` role and database are declared as CNPG `DatabaseRole` and
   `Database` resources in `kubernetes/apps/database/cloudnative-pg/tenants/netbox.yaml`; no init
   container and no superuser credential in the app Secret.
@@ -54,7 +55,13 @@ official **`netbox-chart`** (`oci://ghcr.io/netbox-community/netbox-chart/netbox
 
 - **Web and worker share one RWO `media` PVC, so they must colocate.** With a ReadWriteOnce
   `ceph-block` claim, scheduling the pods onto different nodes deadlocks on `Multi-Attach` during a
-  rollout. Pin them together with podAffinity (anchor on the worker) or hit a stuck rollout.
+  rollout. Two settings prevent it: podAffinity in both directions, and `maxSurge: 0` so the old pod
+  stops without waiting for the new one. `Recreate` cannot replace `maxSurge: 0` on the live
+  Deployments: server-side apply rejects it while the defaulted `rollingUpdate` block is there.
+  After a node dies, both new pods stay `Pending` while the old ones are stuck `Terminating` there,
+  because the scheduler still counts those for affinity. Once the node is confirmed off, taint it
+  `node.kubernetes.io/out-of-service=nodeshutdown:NoExecute`, which releases the pods and the volume.
+  Remove the taint before the node rejoins.
 - **The chart's housekeeping CronJob is disabled, deliberately.** v4.7.0 removed
   `manage.py housekeeping`, the command that CronJob runs, and moved the work into an internal RQ
   system job that `manage.py rqworker` schedules itself, so the worker is now the only component

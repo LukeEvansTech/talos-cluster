@@ -359,13 +359,13 @@ been opened by the newer one.
 ## gpu-operator
 
 **Arrives as:** `nvidia` (the gpu-operator chart and its images) and `dcgm` (the exporter). The
-driver and toolkit are **disabled** in the chart because Talos ships them as system extensions,
-so the chart bump touches the device plugin, GFD, DCGM exporter and the operator itself.
+driver is **disabled** in the chart because Talos ships it as a system extension, and the device
+plugin because the DRA driver hands out the cards. The chart bump touches the container toolkit, GFD,
+the DCGM exporter and the operator itself.
 
 **Repository paths:** `kubernetes/apps/gpu-operator/gpu-operator/app/helmrelease.yaml`
-(`driver.enabled: false`, `toolkit.enabled: false`, `cdi.enabled: true`, time slicing via
-`devicePlugin.config`), `app/time-slicing-config.yaml` (5 replicas per card),
-`app/runtimeclass.yaml`, `app/prometheusrule.yaml`.
+(`driver.enabled: false`, `toolkit.enabled: true`, `cdi.nriPluginEnabled: true`),
+`app/prometheusrule.yaml`. Sharing a card is set in the separate `dra-driver-nvidia-gpu` app.
 
 **Read before merging:** the gpu-operator release notes for the supported Kubernetes range (it is
 the one operator here that publishes a hard ceiling; 26.7 documented 1.33 to 1.36) and the
@@ -379,12 +379,13 @@ required driver version against the Talos extension's driver.
 | The operator's Kubernetes ceiling is behind the running version | Watch its pods after any Kubernetes bump; nothing has broken yet at one minor ahead |
 | A change to how pods get the card (the DRA move, #5299) changes where the NVIDIA libraries are mounted; Plex's bundled musl loader stops finding `libcuda` and silently transcodes on the CPU (seven weeks until #7153) | Run the Plex probe below; `PlexTranscodingOnCPU` catches it once someone transcodes |
 
-**After merge:** every node reports `nvidia.com/gpu: 5`; the DCGM exporter scrapes; a workload
-with `runtimeClassName: nvidia` starts and sees the card (`nvidia-smi` in an Ollama pod).
+**After merge:** `kubectl get resourceslices` lists one `gpu.nvidia.com` slice per node; the DCGM exporter scrapes; a pod
+with a GPU claim starts and sees the card (`nvidia-smi` in the Jellyfin pod).
 Plex can load CUDA: `kubectl -n media exec deploy/plex -c app -- "/usr/lib/plexmediaserver/Plex Transcoder" -init_hw_device cuda=cu:0 -i /nonexistent`
 must fail on the missing input, not on `Cannot load libcuda.so.1`.
 
-**Rollback caveats:** none beyond the tag. The RuntimeClass is repo-owned, not chart-owned.
+**Rollback caveats:** on Talos 1.15 the toolkit and NRI values must stay, because Talos ships no NVIDIA
+runtime ([GPU operator](../apps/gpu-operator.md)).
 
 ## Envoy Gateway
 

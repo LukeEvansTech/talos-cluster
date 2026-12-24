@@ -102,6 +102,10 @@ Every run writes one JSON document so the next run has something to diff against
   "rbd_cleanup": {
     "stuck": []
   },
+  "csi_images": {
+    "operator": "v1.1.0",
+    "stale": []
+  },
   "volsync": {
     "total": 202,
     "stale": [],
@@ -183,9 +187,10 @@ native sidecars under `initContainers` (several apps here run one), which a sum 
 `containerStatuses` alone would miss. **Benign-warn:** `ContainerCreating` or `Init` pods under 90 s old;
 stale `Error` pods with an old age (GC leftovers, confirm by age and by a healthy running
 sibling). **Regression:** any `CrashLoopBackOff` or `OOMKilled` that is new, and **any pod whose
-restart count rose since the last snapshot**. The second half is the check the alerts do not
-cover: an app that exits cleanly on a liveness kill never enters `CrashLoopBackOff`
-([hardening H-5](hardening-backlog.md#h-5-a-probe-killed-graceful-app-is-invisible-to-the-alert-named-after-the-problem)).
+restart count rose since the last snapshot**. The second half catches what the
+alerts miss: an app that exits cleanly on a liveness kill never enters `CrashLoopBackOff`, and
+`ContainerRestartingOften` needs four restarts within an hour
+([hardening H-5](hardening-backlog.md)).
 
 ### 4. External Secrets
 
@@ -254,6 +259,19 @@ kubectl get pv -o json | jq -r --arg id "$VOLUME_ID" '
   .items[] | select(.spec.csi.volumeHandle == $id) |
   .spec.claimRef | [.namespace, .name] | @tsv'
 ```
+
+#### CSI plugin images
+
+The ceph-csi-operator renders the CSI pods only on a CR event, so an image bump can leave every
+plugin on the old image with nothing reporting it. `csi_images.stale` lists the images running in
+the CSI plugin pods that the operator does not declare. The declared set is the operator's
+compiled-in defaults, read from its source at the running tag, overridden by any value in Rook's
+`rook-csi-operator-image-set-configmap`. It is a check here rather than an alert because no
+metric holds the declared set, and a rule on mixed images misses the case where all pods are stale.
+
+**Healthy:** empty. **Benign-warn:** old images while the plugin pods are still rolling after a Rook
+bump. **Regression:** still listed once the rollout has settled; restart the operator (see
+[upgrade playbooks](upgrade-playbooks.md#rook-ceph)). **Blind:** GitHub or the cluster could not be read.
 
 ### 7. VolSync
 

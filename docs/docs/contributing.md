@@ -54,15 +54,18 @@ Use the `add-app` skill to scaffold, or follow the shape by hand. Every app live
   before Flux applies `targetNamespace` and flags `default`.
 - Escape any literal `${VAR}` you want preserved as `$${VAR}`; Flux substitutes unescaped `${VAR}`
   against `cluster-secrets`/`cluster-settings`, and undefined vars become empty strings.
-- GPU workloads set `runtimeClassName: nvidia`.
+- GPU workloads claim a card with `resourceClaimTemplateName: any-nvidia-gpu` and set no `runtimeClassName`.
 - Keep the repository public-safe: no LAN IPs, node or device hostnames, MACs, or internal hostnames
   in Git. The security-scans CI guard enforces this. See [Secrets](architecture/secrets.md).
 
 ## Validate before pushing
 
-PR renders and diffs are posted by the in-cluster Konflate as a native commit status plus a PR comment
-(there is no GitHub Actions render workflow). GitHub Actions still run security scans (Checkov/Trivy) and
-super-linter. Mirror the render locally first with flate, preferably via the `just` wrappers defined in
+PR renders and diffs are posted by the in-cluster Konflate as a native commit status plus a PR comment.
+That status is advisory; the strict check is the `Strict render` job (`.github/workflows/render.yaml`),
+which fails when a resource does not render or a built-in kind does not match its Kubernetes schema.
+It does not see inside the private source repositories, and it does not check custom resources, Secrets
+or CRDs against a schema.
+GitHub Actions also run security scans (Checkov/Trivy) and super-linter. Mirror the render locally first with flate, preferably via the `just` wrappers defined in
 `kubernetes/mod.just` (the raw `flate` invocations underneath are shown for reference):
 
 ```bash

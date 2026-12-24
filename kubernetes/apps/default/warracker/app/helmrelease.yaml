@@ -26,6 +26,8 @@ spec:
             env:
               TZ: ${TIMEZONE}
               PYTHONUNBUFFERED: "1"
+              PGSSLMODE: verify-full
+              PGSSLROOTCERT: /etc/postgres-ca/ca.crt
             envFrom:
               - secretRef:
                   name: warracker-secret
@@ -78,6 +80,12 @@ spec:
         seccompProfile: { type: RuntimeDefault }
 
     persistence:
+      postgres-ca:
+        type: configMap
+        name: postgres-ca
+        globalMounts:
+          - path: /etc/postgres-ca
+            readOnly: true
       uploads:
         existingClaim: "{{ .Release.Name }}"
         globalMounts:

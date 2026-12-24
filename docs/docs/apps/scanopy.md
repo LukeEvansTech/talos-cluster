@@ -27,10 +27,10 @@ L2/L3/workload/application diagrams by continuously scanning the infrastructure.
 - **Database: shared CNPG `postgres18-rw.database.svc`.** Cluster standard (metabase, netbox). A
   declarative CNPG tenant (`database/cloudnative-pg/tenants/scanopy.yaml`) provisions the DB +
   role; the Flux Kustomization `dependsOn` `cloudnative-pg-tenants` in `database`.
-- **DB TLS: `?sslmode=require`.** CNPG presents a valid cert-manager cert (`postgres18-tls`, real
-  SANs + issuer DN), so the chain verifies. Matches NetBox. The `sslmode=disable` used by Metabase
-  is a JVM-only workaround (Java's strict TLS verifier) and does not apply to Scanopy's Rust client.
-  Hardening path is `verify-full` with a mounted `ca.crt` + `sslrootcert`; never drop to `disable`.
+- **DB TLS: `sslmode=verify-full`.** `SCANOPY_DATABASE_URL` sets
+  `sslrootcert=/etc/postgres-ca/ca.crt`, mounted from the `postgres-ca` ConfigMap. The Rust client
+  (sqlx) checks neither the chain nor the hostname with `sslmode=require`, so never drop back to it.
+  Only the server connects to Postgres; the daemon uses the server's API.
 - **Auth: built-in password login.** No OIDC/SSO in v1; first run creates the admin in the UI.
 - **SMTP: smtp2graph at `smtp.${SECRET_DOMAIN}:25` with STARTTLS and a login.** Scanopy's mailer
   (lettre) uses implicit TLS on 465 and requires STARTTLS on any other port, always sends AUTH,

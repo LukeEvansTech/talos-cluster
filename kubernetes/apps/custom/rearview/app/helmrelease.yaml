@@ -23,7 +23,7 @@ spec:
           app:
             image: &image
               repository: ghcr.io/lukeevanstech/rearview
-              tag: 0.3.0@sha256:7ab1a14c353d97649b7e232356f9019bd9c169ea695962e0b5392fdb9c26b22f
+              tag: 0.3.2@sha256:dc2794e8063e9f43ff1593a4337c14dd37dca427db6aa72e8c1fed326d505b2b
             env:
               TZ: ${TIMEZONE}
               # The phone app's bundle; with the key in the secret, alerts also go to phones.
@@ -81,7 +81,6 @@ spec:
         pod:
           labels:
             gpu-workload: "true"
-          runtimeClassName: nvidia
           resourceClaims:
             - name: gpu
               resourceClaimTemplateName: any-nvidia-gpu
