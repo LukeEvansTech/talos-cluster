@@ -7,7 +7,7 @@ is never reached from outside the cluster.
 
 ## Cross-repo coupling
 
-The apiserver's `service-account-issuer` flag, set in `talos/patches/controller/cluster.yaml`,
+The apiserver's `service-account-issuer` flag, set in `talos/controlplane.yaml.j2`,
 must equal `https://oidc-talos.${SECRET_DOMAIN}`. Azure's federated credential, a `terraform-entra`
 variable named `sentinel_syslog_oidc_issuer`, must point at the same URL. The variable name is a
 holdover from PR #3239, which introduced the in-cluster syslog shipper to Microsoft Sentinel and

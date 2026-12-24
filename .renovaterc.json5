@@ -509,7 +509,7 @@
         "/kube-controller-manager/",
         "/kube-proxy/",
         "/kube-scheduler/",
-        "/kubelet/", // the cluster's Kubernetes version: talconfig, talenv and the tuppr upgrade
+        "/kubelet/", // the cluster's Kubernetes version: talenv and the tuppr upgrade
       ],
       group: {
         commitMessageTopic: "{{{groupName}}} group",
@@ -517,8 +517,8 @@
       minimumGroupSize: 2,
     },
     {
-      // The Talos version is pinned in four places across two datasources:
-      // talconfig.yaml, talenv.yaml and the tuppr TalosUpgrade all carry a
+      // The Talos version is pinned in three places across two datasources:
+      // talenv.yaml and the tuppr TalosUpgrade both carry a
       // `datasource=custom.talos-factory depName=siderolabs/talos` annotation
       // (the home-operations talosFactory preset; ghcr.io/siderolabs/installer
       // stopped publishing at Talos 1.14), and .mise.toml pins the matching
@@ -687,8 +687,8 @@
       // the tag or digest). Appending `@sha256:...` produces a pattern no
       // image context can ever match, silently disabling cosign verification
       // for factory installer images (see PR #3465).
-      description: "Don't pin digests on ImageVerificationConfig glob patterns",
-      matchFileNames: ["talos/patches/global/machine-image-verification.yaml"],
+      description: "Don't pin digests in the Talos templates (glob patterns and templated tags)",
+      matchFileNames: ["talos/cluster.yaml.j2", "talos/controlplane.yaml.j2"],
       pinDigests: false,
     },
     {
@@ -705,7 +705,7 @@
     },
     {
       // The home-operations 'annotated' custom manager (# renovate: comments
-      // in talconfig.yaml / talenv.yaml / tuppr upgrades) captures no
+      // in talenv.yaml / tuppr upgrades) captures no
       // currentDigest group, so first-time digest pins hit the same
       // renovatebot/renovate#24942 crash: the installer took down the
       // renovate/talos branch, kubelet the pin-dependencies branch.

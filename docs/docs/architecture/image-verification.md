@@ -3,8 +3,7 @@
 Every node cryptographically verifies Sidero-published container images at pull time using
 [Talos `ImageVerificationConfig`](https://www.talos.dev/latest/reference/configuration/security/imageverificationconfig/)
 with cosign keyless (sigstore) signatures. Live since 2026-07 (issue #2340, PR #3462); the config
-lives in `talos/patches/global/machine-image-verification.yaml` and is applied to all nodes as a
-global talconfig patch.
+lives in `talos/cluster.yaml.j2`, which applies to all nodes.
 
 ## What is verified
 
@@ -32,7 +31,7 @@ Rule semantics (Talos v1.13):
   upstream settles.
 - The factory boot path is what this protects. The nodes boot from
   `factory.talos.dev/installer-secureboot/<schematic>` (the schematic is pinned in
-  `talos/talconfig.yaml`). Talos v1.14 dropped `ghcr.io/siderolabs/installer` from releases
+  `talos/talenv.yaml`). Talos v1.14 dropped `ghcr.io/siderolabs/installer` from releases
   entirely, so the factory path is the only installer route, and its signing coverage is what makes
   this config worth having.
 - A first attempt (PR #2315/#2337) was rolled back (#2339) in April 2026 because Sidero then signed
@@ -73,7 +72,6 @@ legacy signature tag not found
 - If a Talos upgrade or image pull fails with `image verification failed`, see the
   [upgrade troubleshooting page](../operations/talos-upgrades.md#image-verification-failures):
   diagnose whether Sidero's signing identity changed before suspecting anything else.
-- To bypass it in an emergency, remove
-  `"@./patches/global/machine-image-verification.yaml"` from the `patches` list in
-  `talos/talconfig.yaml`, regenerate (`just talos gen-config`), and apply to the affected node.
+- To bypass it in an emergency, remove the
+  `ImageVerificationConfig` document from `talos/cluster.yaml.j2` and apply to the affected node.
   Restore it once the upstream identity question is resolved.
