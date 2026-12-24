@@ -1,0 +1,82 @@
+---
+rule_files:
+  - kubernetes/apps/observability/kube-prometheus-stack/app/prometheusrule.yaml
+evaluation_interval: 1m
+tests:
+  # Three restarts in an hour stay quiet, although increase() extrapolates them past 3.
+  - interval: 1m
+    input_series:
+      - series: 'kube_pod_container_status_restarts_total{namespace="ai",pod="litellm-0",container="app",uid="a",job="kube-state-metrics",instance="x"}'
+        values: "0x19 1x19 2x19 3x60"
+    alert_rule_test:
+      - eval_time: 62m
+        alertname: ContainerRestartingOften
+        exp_alerts: []
+      - eval_time: 75m
+        alertname: ContainerRestartingOften
+        exp_alerts: []
+
+  # Five restarts in an hour fire, and clear once they leave the window. The exit reason is no input.
+  - interval: 1m
+    input_series:
+      - series: 'kube_pod_container_status_restarts_total{namespace="ai",pod="litellm-0",container="app",uid="a",job="kube-state-metrics",instance="x"}'
+        values: "0x30 1x4 2x4 3x4 4x4 5x120"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: ContainerRestartingOften
+        exp_alerts: []
+      - eval_time: 70m
+        alertname: ContainerRestartingOften
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              namespace: ai
+              pod: litellm-0
+              container: app
+            exp_annotations:
+              summary: >-
+                Container app in ai/litellm-0 restarted about 5 times in the last hour.
+              description: >-
+                Read lastState.terminated on the pod: exit 0 or 143 with probe failures in the pod's events
+                means the liveness or startup probe is killing it, not a crash.
+      - eval_time: 150m
+        alertname: ContainerRestartingOften
+        exp_alerts: []
+
+  # A kube-state-metrics restart carries old totals to a new instance: not a burst of restarts.
+  - interval: 1m
+    input_series:
+      - series: 'kube_pod_container_status_restarts_total{namespace="ai",pod="litellm-0",container="app",uid="a",job="kube-state-metrics",instance="x"}'
+        values: "60x60 _x60"
+      - series: 'kube_pod_container_status_restarts_total{namespace="ai",pod="litellm-0",container="app",uid="a",job="kube-state-metrics",instance="y"}'
+        values: "_x62 60x60"
+    alert_rule_test:
+      - eval_time: 65m
+        alertname: ContainerRestartingOften
+        exp_alerts: []
+      - eval_time: 100m
+        alertname: ContainerRestartingOften
+        exp_alerts: []
+
+  # A looping native sidecar counts in the init container metric; its pod's app container is quiet.
+  - interval: 1m
+    input_series:
+      - series: 'kube_pod_init_container_status_restarts_total{namespace="downloads",pod="app-0",container="gluetun"}'
+        values: "0x10 1x4 2x4 3x4 4x4 5x60"
+      - series: 'kube_pod_container_status_restarts_total{namespace="downloads",pod="app-0",container="app"}'
+        values: "0x90"
+    alert_rule_test:
+      - eval_time: 50m
+        alertname: ContainerRestartingOften
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              namespace: downloads
+              pod: app-0
+              container: gluetun
+            exp_annotations:
+              summary: >-
+                Container gluetun in downloads/app-0 restarted about 5 times in the last hour.
+              description: >-
+                Read lastState.terminated on the pod: exit 0 or 143 with probe failures in the pod's events
+                means the liveness or startup probe is killing it, not a crash.

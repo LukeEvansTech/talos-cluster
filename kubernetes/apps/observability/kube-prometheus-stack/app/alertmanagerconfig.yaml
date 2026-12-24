@@ -221,12 +221,13 @@ spec:
             name: *secret
             key: PUSHOVER_USER_KEY
           urlTitle: View in Alertmanager
+    # A warning that clears is not worth a second push; Klaxon still shows it cleared.
     - name: pushover-warning
       pushoverConfigs:
         - html: true
           message: *message
           priority: "0"
-          sendResolved: true
+          sendResolved: false
           title: *title
           ttl: 86400s
           token:

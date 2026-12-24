@@ -30,3 +30,10 @@ spec:
       sourceLabels:
         - __name__
       regex: node_uname_info
+    # This unused port's error counters climb by about 10^14 an hour with no traffic, which
+    # fires CephNodeNetworkPacketErrors once VictoriaMetrics evaluates its one-minute rate.
+    - action: drop
+      sourceLabels:
+        - __name__
+        - device
+      regex: node_network_(receive|transmit)_errs_total;igb1

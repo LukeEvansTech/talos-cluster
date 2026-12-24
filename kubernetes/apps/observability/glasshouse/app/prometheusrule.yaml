@@ -21,3 +21,22 @@ spec:
           for: 1h
           labels:
             severity: warning
+        # Every 15m. A TV that is off is not a failure, so 4h without a success is the job itself.
+        - alert: GlasshouseJobStale
+          annotations:
+            summary: >-
+              The glasshouse CronJob (observability/glasshouse) has not succeeded in over 4h, so TVs
+              get no new wallpapers or app updates.
+            description: >-
+              Check the latest glasshouse Job's logs (docs/docs/apps/glasshouse.md). Then trigger a
+              run with kubectl -n observability create job --from=cronjob/glasshouse
+              glasshouse-manual.
+          expr: |-
+            time() - (
+              kube_cronjob_status_last_successful_time{namespace="observability", cronjob="glasshouse"}
+              or
+              kube_cronjob_created{namespace="observability", cronjob="glasshouse"}
+            ) > 14400
+          for: 1h
+          labels:
+            severity: warning

@@ -43,6 +43,8 @@ spec:
               DJANGO_SETTINGS_MODULE: config.django.production
               DJANGO_LOGGING_FORMATTER: ndjson
               DJANGO_LOGGING_LEVEL: INFO
+              PGSSLMODE: verify-full
+              PGSSLROOTCERT: /etc/postgres-ca/ca.crt
             envFrom:
               - secretRef:
                   name: prowler-secret
@@ -70,6 +72,12 @@ spec:
           type: RuntimeDefault
 
     persistence:
+      postgres-ca:
+        type: configMap
+        name: postgres-ca
+        globalMounts:
+          - path: /etc/postgres-ca
+            readOnly: true
       tmp:
         type: emptyDir
         globalMounts:

@@ -1,0 +1,28 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: fstrim
+spec:
+  groups:
+    - name: fstrim
+      rules:
+        # Weekly: 8 days fires a day after the first missed run.
+        - alert: FstrimStale
+          annotations:
+            summary: >-
+              The fstrim CronJob (kube-system/fstrim) has not succeeded in over 8 days, so blocks
+              freed on RBD volumes and loop devices are not returned to the pool.
+            description: >-
+              Check the latest fstrim Job's pods for one that is stuck or failed. Then trigger a run
+              with kubectl -n kube-system create job --from=cronjob/fstrim fstrim-manual.
+          expr: |-
+            time() - (
+              kube_cronjob_status_last_successful_time{namespace="kube-system", cronjob="fstrim"}
+              or
+              kube_cronjob_created{namespace="kube-system", cronjob="fstrim"}
+            ) > 691200
+          for: 1h
+          labels:
+            severity: warning

@@ -7,4 +7,3 @@ resources:
   - ./helmrelease.yaml
   - ./prometheusrule.yaml
   - ./rbac.yaml
-  - ./runtimeclass.yaml

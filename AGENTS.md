@@ -101,7 +101,8 @@ not the pod template) carries `reloader.stakater.com/auto: "true"`; in app-templ
   gone). Opt a route out with a `gatus.home-operations.com/enabled: "false"` annotation; opt a
   Service in with `"true"` plus an optional `gatus.home-operations.com/endpoint:` YAML block for
   name and group overrides.
-- GPU workloads use `runtimeClassName: nvidia`.
+- GPU workloads claim a card with `resourceClaimTemplateName: any-nvidia-gpu` and set no `runtimeClassName`.
+  The template is per namespace (`ai`, `custom` and `media` have one).
 - **Comments state a reason the code cannot, in one or two short sentences.** A comment earns its
   place with a constraint, a workaround, the evidence behind a threshold, or a rejected alternative;
   it never describes what the next lines do. Longer history goes in `docs/docs/apps/<app>.md` or a
@@ -235,7 +236,7 @@ Flag consequential, repository-specific breakage. Prefer silence over style comm
   renamed Helm value, a CRD version the manifests still pin, a required migration step. The
   "Protected infra" `packageRules` entry in `.renovaterc.json5` is the source of truth (Cilium,
   Rook-Ceph, Flux, Talos, cert-manager, external-secrets, Envoy Gateway, CloudNativePG, …).
-- A GPU workload missing `runtimeClassName: nvidia`.
+- A GPU workload that sets `runtimeClassName`. Talos 1.15 has no `nvidia` runtime, so the pod never starts.
 - An `emptyDir` mounted over an app's config or data directory that holds state the app cannot
   rebuild, such as a saved login or token. Every restart loses it. Rebuildable caches belong on
   `emptyDir`.

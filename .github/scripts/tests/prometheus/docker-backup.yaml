@@ -1,0 +1,200 @@
+---
+rule_files:
+  - kubernetes/apps/observability/docker-backup/app/prometheusrule.yaml
+evaluation_interval: 1m
+tests:
+  # Every box and tier reports: quiet.
+  - interval: 10m
+    input_series:
+      - series: 'restic_backup_last_success_timestamp_seconds{box="seedbox",tier="nfs"}'
+        values: "0x30"
+      - series: 'restic_backup_last_success_timestamp_seconds{box="seedbox",tier="r2"}'
+        values: "0x30"
+      - series: 'restic_backup_last_success_timestamp_seconds{box="nut",tier="nfs"}'
+        values: "0x30"
+      - series: 'restic_backup_last_success_timestamp_seconds{box="nut",tier="r2"}'
+        values: "0x30"
+      - series: 'restic_backup_last_success_timestamp_seconds{box="truenas",tier="r2"}'
+        values: "0x30"
+      - series: 'restic_snapshot_source_last_success_timestamp_seconds{box="truenas",dataset="pool/apps"}'
+        values: "0x30"
+    alert_rule_test:
+      - eval_time: 5h
+        alertname: DockerBackupMetricsMissing
+        exp_alerts: []
+
+  # Only the seedbox nfs tier stops reporting at 1h.
+  - interval: 10m
+    input_series:
+      - series: 'restic_backup_last_success_timestamp_seconds{box="seedbox",tier="nfs"}'
+        values: "0x6 _x24"
+      - series: 'restic_backup_last_success_timestamp_seconds{box="seedbox",tier="r2"}'
+        values: "0x30"
+      - series: 'restic_backup_last_success_timestamp_seconds{box="nut",tier="nfs"}'
+        values: "0x30"
+      - series: 'restic_backup_last_success_timestamp_seconds{box="nut",tier="r2"}'
+        values: "0x30"
+      - series: 'restic_backup_last_success_timestamp_seconds{box="truenas",tier="r2"}'
+        values: "0x30"
+      - series: 'restic_snapshot_source_last_success_timestamp_seconds{box="truenas",dataset="pool/apps"}'
+        values: "0x30"
+    alert_rule_test:
+      - eval_time: 2h
+        alertname: DockerBackupMetricsMissing
+        exp_alerts: []
+      - eval_time: 4h
+        alertname: DockerBackupMetricsMissing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              box: seedbox
+              tier: nfs
+            exp_annotations:
+              summary: >-
+                Backup metrics absent for seedbox (tier nfs) for 2h, cannot tell whether its backup is running.
+
+  # Only the seedbox r2 tier stops reporting at 1h.
+  - interval: 10m
+    input_series:
+      - series: 'restic_backup_last_success_timestamp_seconds{box="seedbox",tier="nfs"}'
+        values: "0x30"
+      - series: 'restic_backup_last_success_timestamp_seconds{box="seedbox",tier="r2"}'
+        values: "0x6 _x24"
+      - series: 'restic_backup_last_success_timestamp_seconds{box="nut",tier="nfs"}'
+        values: "0x30"
+      - series: 'restic_backup_last_success_timestamp_seconds{box="nut",tier="r2"}'
+        values: "0x30"
+      - series: 'restic_backup_last_success_timestamp_seconds{box="truenas",tier="r2"}'
+        values: "0x30"
+      - series: 'restic_snapshot_source_last_success_timestamp_seconds{box="truenas",dataset="pool/apps"}'
+        values: "0x30"
+    alert_rule_test:
+      - eval_time: 2h
+        alertname: DockerBackupMetricsMissing
+        exp_alerts: []
+      - eval_time: 4h
+        alertname: DockerBackupMetricsMissing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              box: seedbox
+              tier: r2
+            exp_annotations:
+              summary: >-
+                Backup metrics absent for seedbox (tier r2) for 2h, cannot tell whether its backup is running.
+
+  # Only the nut nfs tier stops reporting at 1h.
+  - interval: 10m
+    input_series:
+      - series: 'restic_backup_last_success_timestamp_seconds{box="seedbox",tier="nfs"}'
+        values: "0x30"
+      - series: 'restic_backup_last_success_timestamp_seconds{box="seedbox",tier="r2"}'
+        values: "0x30"
+      - series: 'restic_backup_last_success_timestamp_seconds{box="nut",tier="nfs"}'
+        values: "0x6 _x24"
+      - series: 'restic_backup_last_success_timestamp_seconds{box="nut",tier="r2"}'
+        values: "0x30"
+      - series: 'restic_backup_last_success_timestamp_seconds{box="truenas",tier="r2"}'
+        values: "0x30"
+      - series: 'restic_snapshot_source_last_success_timestamp_seconds{box="truenas",dataset="pool/apps"}'
+        values: "0x30"
+    alert_rule_test:
+      - eval_time: 2h
+        alertname: DockerBackupMetricsMissing
+        exp_alerts: []
+      - eval_time: 4h
+        alertname: DockerBackupMetricsMissing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              box: nut
+              tier: nfs
+            exp_annotations:
+              summary: >-
+                Backup metrics absent for nut (tier nfs) for 2h, cannot tell whether its backup is running.
+
+  # Only the nut r2 tier stops reporting at 1h.
+  - interval: 10m
+    input_series:
+      - series: 'restic_backup_last_success_timestamp_seconds{box="seedbox",tier="nfs"}'
+        values: "0x30"
+      - series: 'restic_backup_last_success_timestamp_seconds{box="seedbox",tier="r2"}'
+        values: "0x30"
+      - series: 'restic_backup_last_success_timestamp_seconds{box="nut",tier="nfs"}'
+        values: "0x30"
+      - series: 'restic_backup_last_success_timestamp_seconds{box="nut",tier="r2"}'
+        values: "0x6 _x24"
+      - series: 'restic_backup_last_success_timestamp_seconds{box="truenas",tier="r2"}'
+        values: "0x30"
+      - series: 'restic_snapshot_source_last_success_timestamp_seconds{box="truenas",dataset="pool/apps"}'
+        values: "0x30"
+    alert_rule_test:
+      - eval_time: 2h
+        alertname: DockerBackupMetricsMissing
+        exp_alerts: []
+      - eval_time: 4h
+        alertname: DockerBackupMetricsMissing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              box: nut
+              tier: r2
+            exp_annotations:
+              summary: >-
+                Backup metrics absent for nut (tier r2) for 2h, cannot tell whether its backup is running.
+
+  # Only the truenas r2 tier stops reporting at 1h.
+  - interval: 10m
+    input_series:
+      - series: 'restic_backup_last_success_timestamp_seconds{box="seedbox",tier="nfs"}'
+        values: "0x30"
+      - series: 'restic_backup_last_success_timestamp_seconds{box="seedbox",tier="r2"}'
+        values: "0x30"
+      - series: 'restic_backup_last_success_timestamp_seconds{box="nut",tier="nfs"}'
+        values: "0x30"
+      - series: 'restic_backup_last_success_timestamp_seconds{box="nut",tier="r2"}'
+        values: "0x30"
+      - series: 'restic_backup_last_success_timestamp_seconds{box="truenas",tier="r2"}'
+        values: "0x6 _x24"
+      - series: 'restic_snapshot_source_last_success_timestamp_seconds{box="truenas",dataset="pool/apps"}'
+        values: "0x30"
+    alert_rule_test:
+      - eval_time: 2h
+        alertname: DockerBackupMetricsMissing
+        exp_alerts: []
+      - eval_time: 4h
+        alertname: DockerBackupMetricsMissing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              box: truenas
+              tier: r2
+            exp_annotations:
+              summary: >-
+                Backup metrics absent for truenas (tier r2) for 2h, cannot tell whether its backup is running.
+
+  # Only the NAS source snapshot metric stops reporting at 1h.
+  - interval: 10m
+    input_series:
+      - series: 'restic_backup_last_success_timestamp_seconds{box="seedbox",tier="nfs"}'
+        values: "0x30"
+      - series: 'restic_backup_last_success_timestamp_seconds{box="seedbox",tier="r2"}'
+        values: "0x30"
+      - series: 'restic_backup_last_success_timestamp_seconds{box="nut",tier="nfs"}'
+        values: "0x30"
+      - series: 'restic_backup_last_success_timestamp_seconds{box="nut",tier="r2"}'
+        values: "0x30"
+      - series: 'restic_backup_last_success_timestamp_seconds{box="truenas",tier="r2"}'
+        values: "0x30"
+      - series: 'restic_snapshot_source_last_success_timestamp_seconds{box="truenas",dataset="pool/apps"}'
+        values: "0x6 _x24"
+    alert_rule_test:
+      - eval_time: 4h
+        alertname: DockerBackupMetricsMissing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              box: truenas
+            exp_annotations:
+              summary: >-
+                Backup metrics absent for truenas for 2h, cannot tell whether its backup is running.

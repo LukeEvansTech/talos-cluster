@@ -15,10 +15,16 @@ spec:
   values:
     driver:
       enabled: false
+    # Talos 1.15 ships no nvidia containerd runtime, so the operator's own pods get the card through
+    # the toolkit's NRI plugin; see docs/docs/apps/gpu-operator.md.
     toolkit:
-      enabled: false
+      enabled: true
+      installDir: /var/lib/nvidia
     cdi:
       enabled: true
+      nriPluginEnabled: true
+    hostPaths:
+      driverInstallDir: /usr/local
     # Exactly one GPU advertiser per node; see docs/docs/migrations/gpu-time-slicing-to-dra.md.
     devicePlugin:
       enabled: false
@@ -54,12 +60,6 @@ spec:
       enabled: false
     vgpuDeviceManager:
       enabled: false
-    runtimeClass:
-      install: false
-      name: nvidia
-    operator:
-      defaultRuntime: containerd
-      runtimeClass: nvidia
     validator:
       driver:
         env:

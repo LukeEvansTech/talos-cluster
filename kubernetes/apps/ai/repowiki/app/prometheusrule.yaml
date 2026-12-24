@@ -1,0 +1,29 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: repowiki
+spec:
+  groups:
+    - name: repowiki
+      rules:
+        # Every 12h, and a run can take over 3h, so 30h is one missed run plus slack.
+        - alert: RepowikiGenStale
+          annotations:
+            summary: >-
+              The repowiki-repowiki-gen CronJob (ai/repowiki-repowiki-gen) has not succeeded in over
+              30h, so the generated wiki is out of date.
+            description: >-
+              Check the latest repowiki-repowiki-gen Job's logs (docs/docs/apps/repowiki.md). Then
+              trigger a run with kubectl -n ai create job --from=cronjob/repowiki-repowiki-gen
+              repowiki-repowiki-gen-manual.
+          expr: |-
+            time() - (
+              kube_cronjob_status_last_successful_time{namespace="ai", cronjob="repowiki-repowiki-gen"}
+              or
+              kube_cronjob_created{namespace="ai", cronjob="repowiki-repowiki-gen"}
+            ) > 108000
+          for: 1h
+          labels:
+            severity: warning

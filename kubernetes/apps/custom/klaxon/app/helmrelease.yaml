@@ -23,7 +23,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/klaxon
-              tag: 0.5.0@sha256:87cb44daf2b57d7e56825ac8f20bcab8e8b2b28227613cf13613e8cd8c277ff2
+              tag: 0.5.1@sha256:4a32733dc43fc54db407b9a5bfe9b9f966644c1911c9a56888d0ac3a084dd8aa
             env:
               TZ: ${TIMEZONE}
               # The phone app's bundle; with the key in the secret, alerts go to phones.

@@ -8,6 +8,7 @@ resources:
   - ./helmrelease.yaml
   - ./grafanadashboard.yaml
   - ./grafanadashboard-node-exporter.yaml
+  - ./prometheusrule.yaml
   - ./scrapeconfig.yaml
   - ./securitypolicy.yaml
 configMapGenerator:
