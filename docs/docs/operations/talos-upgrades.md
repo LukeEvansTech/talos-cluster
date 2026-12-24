@@ -297,7 +297,8 @@ servers by their `/readyz` answer instead of an open port, so `KubeAuthenticatio
 allowing anonymous `/readyz`.
 
 Service and kernel logs go to the `taloslogsrelay` DaemonSet on each node, which forwards them to
-VictoriaLogs. `hostDNS.logLevel` is `info` because the default, `debug`, logs every DNS query.
+VictoriaLogs. It drops `auditd`, which logs every access that permissive SELinux would deny; read those
+with `talosctl logs auditd`. `hostDNS.logLevel` is `info` because the default, `debug`, logs every DNS query.
 
 ## Talos 1.14 notes
 
