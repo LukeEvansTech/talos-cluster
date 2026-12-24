@@ -76,13 +76,14 @@ jobs:
         run: |-
           # Custom resources are left out: the placeholder secrets render as nulls their schemas reject,
           # and asking the schema server for each of them gets the job rate-limited.
-          export CORE='^(v[0-9][a-z0-9]*|(apps|autoscaling|batch|policy|extensions)/.*|(admissionregistration|apiregistration|authentication|authorization|certificates|coordination|discovery|events|flowcontrol[.]apiserver|networking|node|rbac[.]authorization|resource|scheduling|storage)[.]k8s[.]io/.*)$'
-          yq 'select(.apiVersion | test(strenv(CORE)))' "${RUNNER_TEMP}/rendered.yaml" > "${RUNNER_TEMP}/core.yaml"
+          export CORE='^(v[0-9][a-z0-9]*|(apps|autoscaling|batch|policy|extensions)/.*|(admissionregistration|apiregistration|authentication|authorization|certificates|coordination|discovery|events|flowcontrol[.]apiserver|lifecycle|networking|node|rbac[.]authorization|resource|scheduling|storage|storagemigration)[.]k8s[.]io/.*)$'
+          # An object with no kind or apiVersion stays in, so that it fails.
+          yq 'select(. != null and (.kind == null or ((.apiVersion // "v1") | test(strenv(CORE)))))' "${RUNNER_TEMP}/rendered.yaml" > "${RUNNER_TEMP}/core.yaml"
           mkdir -p "${RUNNER_TEMP}/schemas"
           for wait in 15 30 60 0; do
             kubeconform -strict -kubernetes-version "${KUBERNETES_VERSION}" -cache "${RUNNER_TEMP}/schemas" \
               -summary -output json "${RUNNER_TEMP}/core.yaml" > "${RUNNER_TEMP}/result.json" && break
-            grep -q 'failed downloading schema' "${RUNNER_TEMP}/result.json" || break
+            grep -qE 'failed downloading schema|error while downloading schema|failed parsing schema' "${RUNNER_TEMP}/result.json" || break
             sleep "${wait}"
           done
           # A removed or misspelled API version has no schema, which is an error here.
