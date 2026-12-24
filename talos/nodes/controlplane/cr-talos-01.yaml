@@ -1,8 +1,9 @@
 ---
-machine:
-  install:
-    diskSelector:
-      serial: "22443D5C45C9"
+apiVersion: v1alpha1
+kind: UnattendedInstallConfig
+provisioning:
+  diskSelector:
+    match: disk.serial == "22443D5C45C9"
 ---
 apiVersion: v1alpha1
 kind: LinkAliasConfig

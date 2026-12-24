@@ -7,7 +7,7 @@ time, once any member passes the threshold in `app/configmap.yaml`.
 
 A `talos.dev/v1alpha1` `ServiceAccount` (`app/talosserviceaccount.yaml`) asks Talos to mint a
 talosconfig into the Secret `etcd-defrag-talosconfig`, which Talos keeps renewed. Talos only honours
-that request in the namespaces named by `machine.features.kubernetesTalosAPIAccess`
+that request in the namespaces named by the `KubeTalosAPIAccessConfig`
 (`talos/controlplane.yaml.j2`), which is why this app lives in `system-upgrade`
 and not `kube-system`. The role is `os:admin` because etcd defragmentation needs it and
 `os:operator` is not in `allowedRoles`.

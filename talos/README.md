@@ -42,8 +42,8 @@ so do not keep its output.
 
 ## Gotchas
 
-- `machine.ca` and `cluster.ca` merge as one unit of certificate and key. A layer that sets only
-  `key` blanks `crt`, so `controlplane.yaml.j2` repeats it.
+- `machine.ca` merges as one unit of certificate and key. A layer that sets only `key` blanks `crt`,
+  so `controlplane.yaml.j2` repeats it.
 - A `minijinja-cli` error quotes the values near the failing line. The script keeps only the first
   line of the error for that reason.
 

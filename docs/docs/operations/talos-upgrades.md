@@ -1,7 +1,7 @@
 # Talos upgrades
 
 How tuppr upgrades Talos on this cluster, what tends to block it, and what changed when the fleet
-moved to 1.14.
+moved to 1.14 and 1.15.
 
 ## Health checks
 
@@ -132,7 +132,7 @@ To bypass the check in an emergency, remove the `ImageVerificationConfig` docume
 A Kubernetes **patch** bump (a Renovate `ghcr.io/siderolabs/kubelet` PR moving `talenv.yaml`
 and the tuppr `KubernetesUpgrade` together) is supported on the current Talos
 release. The `Images` list in Talos release notes is only the default it installs, not a ceiling:
-Talos supports Kubernetes per **minor** (Talos 1.14: 1.33 to 1.37). v1.37.1 ran on Talos v1.14.1
+Talos supports Kubernetes per **minor** (Talos 1.15: 1.33 to 1.38). v1.37.1 ran on Talos v1.14.1
 from 2026-09-29, through tuppr in about 7 minutes with no drain or reboot. Only a **minor** bump
 needs a Talos release whose support matrix lists it.
 
@@ -263,6 +263,38 @@ detach. To carry a Talos upgrade through this procedure instead (1.14.0 to 1.14.
 The first drain of each node spends four to five minutes retrying the `rook-ceph-osd` eviction
 until Rook's own PDB lets it through; that is normal, not a stuck drain.
 
+## Talos 1.15 notes
+
+The kubelet, etcd, CoreDNS, kernel modules, install disk, Talos API access and the Kubernetes and etcd
+certificates are separate documents. The `v1alpha1` document keeps what has no document in 1.15: the
+machine type, token and CA, the certificate SANs, the Kubernetes bootstrap token, the disk quota
+feature, the service log destination and one file on the extra volume.
+
+Talos 1.14 rejects this config, because it lacks the etcd documents and some of the fields. To roll a
+node back to 1.14, apply the old config first, then roll back.
+
+Apply a change of this size staged, so nothing restarts until the node is drained:
+
+```bash
+just talos apply-node <node> --dry-run
+just talos apply-node <node> --mode=staged
+just talos roll-node <node>
+```
+
+`KubeServiceAccountConfig` sets `issuerURL` to the cluster endpoint on purpose, although
+`KubeAPIServerConfig` overrides the issuer. The URL is also the API audience, and changing that voids
+every service account token already mounted in a pod.
+
+`wipe: false` in `UnattendedInstallConfig` does not protect the disk: the installer always wipes it.
+Talos skips the install only when it finds an existing META partition.
+
+`KubePrismConfig` sets `readinessCheck: true`, the default in new 1.15 configs. KubePrism then picks API
+servers by their `/readyz` answer instead of an open port, so `KubeAuthenticationConfig` must keep
+allowing anonymous `/readyz`.
+
+Service and kernel logs go to the `taloslogsrelay` DaemonSet on each node, which forwards them to
+VictoriaLogs. `hostDNS.logLevel` is `info` because the default, `debug`, logs every DNS query.
+
 ## Talos 1.14 notes
 
 What changed for this cluster when the fleet moved from 1.13 to 1.14 in September 2026, and what
@@ -278,11 +310,10 @@ preset) instead of the Docker installer tag.
 The upgrade is one way. 1.14 ships etcd 3.7 and 1.13 only supports etcd 3.6, so `talosctl rollback`
 to 1.13 stops being an option once a node has booted 1.14.
 
-The machine config is a hybrid. kube-apiserver, controller-manager, scheduler, kube-proxy, cluster
-network, etcd encryption and discovery are separate documents. The kubelet, etcd, CoreDNS, kernel
-modules, Talos API access and the certificates are still in the `v1alpha1` document (deprecated,
-still supported), and move out with Talos 1.15. Keep each setting in one form only: for most
-of them Talos rejects a config that has both the document and the old field.
+kube-apiserver, controller-manager, scheduler, kube-proxy, cluster network, etcd encryption and
+discovery moved to separate documents with 1.14; [the rest followed with 1.15](#talos-115-notes). Keep
+each setting in one form only: for most of them Talos rejects a config that has both the document and
+the old field.
 
 A config that uses new document kinds only applies to a node that already runs that Talos minor.
 Upgrade the nodes first, then dry-run and apply on each node:

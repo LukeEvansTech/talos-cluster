@@ -66,7 +66,7 @@ Requires Cilium's `bandwidth-manager`, which is already enabled in this cluster 
 
 ### Permanent fix option 2: pod-level safeSysctls
 
-Set the two sysctls at pod spec level so they survive restarts. Requires adding these to the kubelet's `allowed-unsafe-sysctls` (Talos machine config `.machine.kubelet.extraArgs`), more invasive.
+Set the two sysctls at pod spec level so they survive restarts. Requires adding these to the kubelet's `allowed-unsafe-sysctls` (`extraArgs` in the Talos `KubeletConfig`), more invasive.
 
 ```yaml
 spec:
