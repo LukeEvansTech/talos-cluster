@@ -1,0 +1,91 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/batch/cronjob_v1.json
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: postgres18-restoretest
+  namespace: database
+spec:
+  # Half past, clear of the hourly dump, and after the VolSync restore test starts at 03:00.
+  schedule: "30 4 * * 0"
+  timeZone: "${TIMEZONE}"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 3600
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: postgres18-restoretest
+            app.kubernetes.io/component: backup
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            # initdb needs a user that exists in the image; 26 is its postgres user.
+            runAsUser: 26
+            runAsGroup: 26
+            fsGroup: 26
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: app
+              # The cluster's own image, so the extensions the dumps create are present.
+              image: ghcr.io/cloudnative-pg/postgresql:18.6@sha256:899d3ed526b659d77935dde0e6bf2d69dbbf17d3d8c6486ca8cfd04bd3c18533
+              imagePullPolicy: IfNotPresent
+              command:
+                - /bin/bash
+                - /scripts/restore_dumps.sh
+              env:
+                - name: POSTGRES_HOST
+                  value: postgres18-rw.database.svc.cluster.local
+                - name: POSTGRES_USER
+                  valueFrom:
+                    secretKeyRef:
+                      name: pgbackup-pg
+                      key: username
+                - name: POSTGRES_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: pgbackup-pg
+                      key: password
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 256Mi
+                limits:
+                  memory: 1Gi
+              volumeMounts:
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+                - name: backups
+                  mountPath: /backups
+                  subPath: postgres
+                  readOnly: true
+                - name: restore
+                  mountPath: /restore
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+          volumes:
+            - name: scripts
+              configMap:
+                name: postgres18-backup-scripts
+            - name: backups
+              nfs:
+                server: ${SECRET_STORAGE_SERVER:-localhost}
+                path: /mnt/pool/backups
+                readOnly: true
+            - name: restore
+              emptyDir:
+                # One database at a time; the largest is under 1GB.
+                sizeLimit: 10Gi

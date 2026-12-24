@@ -40,3 +40,32 @@ spec:
           for: 1h
           labels:
             severity: warning
+        - alert: PostgresRestoreTestFailed
+          annotations:
+            summary: >-
+              The Postgres restore test failed: at least one database's newest dump did not restore.
+            description: >-
+              The weekly test loads every database's newest hourly dump into a throwaway server.
+              The Job log's FAILED lines name each database, with the reason above.
+              See docs/docs/apps/restoretest.md.
+          expr: |-
+            max by (job_name) (kube_job_status_failed{namespace="database", job_name=~"postgres18-restoretest-.*"}) > 0
+          labels:
+            severity: warning
+        # Weekly schedule, so 8 days means a missed or failed run.
+        - alert: PostgresRestoreTestStale
+          annotations:
+            summary: >-
+              The Postgres restore test has not succeeded in over 8 days.
+            description: >-
+              No weekly test has passed, so nothing currently proves the Postgres dumps restore.
+              Check the latest postgres18-restoretest Job in the database namespace.
+          expr: |-
+            time() - (
+              kube_cronjob_status_last_successful_time{namespace="database", cronjob="postgres18-restoretest"}
+              or
+              kube_cronjob_created{namespace="database", cronjob="postgres18-restoretest"}
+            ) > 691200
+          for: 2h
+          labels:
+            severity: warning
