@@ -27,6 +27,10 @@ spec:
               # The pages answer only under this host.
               EXAMPREP_PUBLIC_URL: https://examprep.${SECRET_DOMAIN}
               EXAMPREP_SIGN_OUT_URL: /oauth2/logout
+              # When to check for questions due for review; the alert goes to the phone app.
+              EXAMPREP_REMINDER: 0 8 * * *
+              EXAMPREP_TZ: Europe/London
+              APNS_TOPIC: com.codelooks.examprep
             envFrom:
               - secretRef:
                   name: examprep-secret
