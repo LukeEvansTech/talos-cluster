@@ -121,6 +121,12 @@ spec:
             namespace: network
 
     persistence:
+      postgres-ca:
+        type: configMap
+        name: postgres-ca
+        globalMounts:
+          - path: /etc/postgres-ca
+            readOnly: true
       data:
         existingClaim: "{{ .Release.Name }}"
         advancedMounts:
