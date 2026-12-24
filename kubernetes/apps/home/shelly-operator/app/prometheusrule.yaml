@@ -31,9 +31,11 @@ spec:
               profile for over 1h (enforcement failing or damped).
           # status="False" is drift only; shelly_device_in_sync also reads 0 for Unknown.
           # Excludes offline devices; ShellyDeviceOffline covers those already.
-          # max by drops the reason label, so a changing reason does not restart the timer.
+          # max by drops the reason label, and the 15m look-back rides out a failed read, so neither
+          # restarts the timer. in_sync == 0 ends the alert as soon as the device converges.
           expr: >-
-            max by (mac, name, room) (shelly_device_in_sync_reason{status="False"})
+            max by (mac, name, room) (max_over_time(shelly_device_in_sync_reason{status="False"}[15m]))
+            and on(mac, name) (shelly_device_in_sync == 0)
             and on(mac, name) (shelly_device_online == 1)
           for: 1h
           labels:
