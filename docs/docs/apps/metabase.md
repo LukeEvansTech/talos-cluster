@@ -31,16 +31,11 @@ shared `postgres18` CloudNativePG cluster.
 
 ## Deploy gotchas
 
-- **JVM TLS rejects the CNPG server cert: use `sslmode=disable`.** Java's `X509Factory` rejects
-  CloudNativePG's empty-issuer-DN server certificate, so a JVM app cannot do `verify-full` TLS to the
-  `postgres18` cluster. Point Metabase at the in-cluster service with TLS verification off (the pod →
-  `*-rw.svc.cluster.local` network path is already trusted):
-
-  ```text
-  MB_DB_CONNECTION_URI=jdbc:postgresql://postgres18-rw.database.svc.cluster.local:5432/metabase?sslmode=disable
-  ```
-
-  This applies to **any** JVM/JDBC app talking to CNPG, not just Metabase.
+- **The app database connection verifies the server certificate.** `MB_DB_CONNECTION_URI` uses
+  `sslmode=verify-full` with `sslrootcert=/etc/postgres-ca/ca.crt`, the CA mounted from the
+  `postgres-ca` ConfigMap. It used `sslmode=disable` before, because Java rejected the empty issuer
+  name in the earlier server certificate. The current certificate names its issuer. Source databases
+  added through the UI have their own SSL settings, which this does not change.
 
 - **`--add-opens` is required for the metrics collector.** On JDK 17+ the native Prometheus collector
   needs `JAVA_OPTS: "--add-opens java.base/java.nio=ALL-UNNAMED"`, or `/metrics` fails to start.

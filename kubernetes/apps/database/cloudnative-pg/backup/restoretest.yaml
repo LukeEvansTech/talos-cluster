@@ -47,6 +47,10 @@ spec:
               env:
                 - name: POSTGRES_HOST
                   value: postgres18-rw.database.svc.cluster.local
+                - name: PGSSLMODE
+                  value: verify-full
+                - name: PGSSLROOTCERT
+                  value: /etc/postgres-ca/ca.crt
               resources:
                 requests:
                   cpu: 10m
@@ -63,6 +67,9 @@ spec:
                   readOnly: true
                 - name: live
                   mountPath: /live
+                - name: postgres-ca
+                  mountPath: /etc/postgres-ca
+                  readOnly: true
               securityContext:
                 allowPrivilegeEscalation: false
                 readOnlyRootFilesystem: true
@@ -116,6 +123,9 @@ spec:
               secret:
                 secretName: pgbackup-pg
                 defaultMode: 0440
+            - name: postgres-ca
+              configMap:
+                name: postgres-ca
             - name: live
               emptyDir:
                 sizeLimit: 10Mi

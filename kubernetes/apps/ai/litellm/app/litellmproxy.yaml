@@ -30,6 +30,14 @@ spec:
   envFrom:
     - secretRef:
         name: litellm-secret
+  volumes:
+    - name: postgres-ca
+      configMap:
+        name: postgres-ca
+  volumeMounts:
+    - name: postgres-ca
+      mountPath: /etc/postgres-ca
+      readOnly: true
   livenessProbe:
     httpGet:
       path: /health/liveliness

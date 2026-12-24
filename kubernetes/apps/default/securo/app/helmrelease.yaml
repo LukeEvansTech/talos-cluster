@@ -37,6 +37,8 @@ spec:
               AGENTS_KNOWLEDGE_STORAGE_PATH: /app/data/agent_knowledge
               AGENTS_ENABLED: "false"
               PLUGINS_ENABLED: "false"
+              # The CA path cannot go in DATABASE_URL: asyncpg refuses sslrootcert as a connection argument.
+              PGSSLROOTCERT: /etc/postgres-ca/ca.crt
               TESOURO_DIRETO_ENABLED: "false"
             envFrom: &envFrom
               - secretRef:
@@ -178,6 +180,12 @@ spec:
             namespace: network
 
     persistence:
+      postgres-ca:
+        type: configMap
+        name: postgres-ca
+        globalMounts:
+          - path: /etc/postgres-ca
+            readOnly: true
       data:
         existingClaim: "{{ .Release.Name }}"
         advancedMounts:
