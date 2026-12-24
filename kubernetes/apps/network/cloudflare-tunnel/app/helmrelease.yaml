@@ -36,19 +36,31 @@ spec:
               - tunnel
               - run
             probes:
-              liveness: &probes
+              # /healthcheck answers whenever the process is up. Liveness must not read /ready,
+              # which reports edge connections: a restart cannot bring those back any faster.
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthcheck
+                    port: &port 8080
+                  initialDelaySeconds: 0
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              readiness:
                 enabled: true
                 custom: true
                 spec:
                   httpGet:
                     path: /ready
-                    port: &port 8080
+                    port: *port
                   initialDelaySeconds: 0
                   periodSeconds: 10
-                  # /ready blips on edge reconnects; 5s/5 rides it out and catches a hung process.
+                  # /ready blips on edge reconnects; 5s/5 rides it out.
                   timeoutSeconds: 5
                   failureThreshold: 5
-              readiness: *probes
             securityContext:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
