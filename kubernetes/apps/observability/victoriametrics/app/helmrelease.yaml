@@ -43,13 +43,19 @@ spec:
     vmagent:
       spec:
         # Slow devices, APIs and remote links that a second scraper could tip into timeouts.
-        probeScrapeRelabelTemplate: &skip-fragile
-          - action: drop
+        scrapeConfigRelabelTemplate:
+          - &skip-fragile
+            action: drop
             sourceLabels:
               - job
             regex: bmc-exporter.*|glasshouse|opnsensegh.*|radarr|ruckus-exporter|seedbox-.*|snmp-exporter|sonarr
-        scrapeConfigRelabelTemplate: *skip-fragile
-        serviceScrapeRelabelTemplate: *skip-fragile
+        serviceScrapeRelabelTemplate:
+          - *skip-fragile
+        probeScrapeRelabelTemplate:
+          - *skip-fragile
+          # Prometheus adds the Probe's own namespace, which the converter leaves out. Every Probe is here.
+          - targetLabel: namespace
+            replacement: observability
         extraArgs:
           # One node's cAdvisor page is 24 MB and the API server's 19 MB, over the 16 MiB default.
           promscrape.maxScrapeSize: 64MiB
