@@ -84,7 +84,7 @@ spec:
       create: false
       name: headlamp-admin
 
-    rbac:
+    clusterRoleBinding:
       create: false
 
     config:
