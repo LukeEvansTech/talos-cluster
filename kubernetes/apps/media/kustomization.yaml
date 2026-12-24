@@ -15,7 +15,6 @@ resources:
   - ./bazarr/ks.yaml
   - ./decluttarr/ks.yaml
   - ./deduparr/ks.yaml
-  - ./exclusion-sync/ks.yaml
   - ./fetcharr/ks.yaml
   - ./fireshare/ks.yaml
   - ./dispatcharr/ks.yaml

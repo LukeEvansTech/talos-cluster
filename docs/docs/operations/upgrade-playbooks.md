@@ -33,18 +33,16 @@ Three rules apply to all of them:
 **Arrives as:** the `Talos` group, from the `custom.talos-factory` datasource (Sidero no longer
 publishes a generic installer image for 1.14+; the pins carry `depName=siderolabs/talos`).
 
-**Repository paths:** five pins move together. `talos/talconfig.yaml` (`talosVersion`),
-`talos/talenv.yaml` (`talosVersion`, read by the `just talos` recipes), the `TalosUpgrade` CR at
+**Repository paths:** four pins move together. `talos/talenv.yaml` (`talosVersion`, read by the `just talos` recipes), the `TalosUpgrade` CR at
 `kubernetes/apps/system-upgrade/tuppr/upgrades/talosupgrade.yaml` (tuppr drives the roll), the
 `talosctl` CLI in `.mise.toml` (`aqua:siderolabs/talos`, in the same group since the regular expression
 dropped its datasource restriction), and the `talosctl` image mounted into the etcd-defrag
-HelmRelease (`kubernetes/apps/system-upgrade/etcd-defrag/app/helmrelease.yaml`). A rollback that touches only the first three leaves both clients on a different version
-from the nodes. The machine-config patches under `talos/patches/` are the deviations.
+HelmRelease (`kubernetes/apps/system-upgrade/etcd-defrag/app/helmrelease.yaml`). A rollback that touches only the first two leaves both clients on a different version
+from the nodes. The templates under `talos/` are the machine config.
 
 **Read before merging:** the Talos release notes for **every** intervening patch, the tuppr
 release notes if tuppr moved too, and [Talos upgrades](talos-upgrades.md) in full. A **minor**
-bump also needs a talhelper release that knows the new version; that lags GA by a day or two, and
-tuppr does not need it, so a version-bump-only upgrade can go first.
+bump can also move settings into new config documents; that follows once every node runs it.
 
 **Known breaking patterns:**
 
@@ -52,8 +50,8 @@ tuppr does not need it, so a version-bump-only upgrade can go first.
 | --- | --- |
 | A completed install reverts to the old UKI because a loop device holds the encrypted `EPHEMERAL` volume open during shutdown teardown | Detach miroir's loop devices with the agent pinned off the node before each node's upgrade. Procedure in [Talos upgrades](talos-upgrades.md#upgrade-didnt-take-node-reboots-into-the-old-version). tuppr reports `version mismatch`; `talosctl upgrade --wait` exits 0 regardless |
 | A stale `LoaderEntryDefault` after an NVRAM wipe boots the old version | [KB-028](../troubleshooting/kb/028-talos-upgrade-boots-old-version-loaderentrydefault.md), a different recovery from the row above; tell them apart by whether the shutdown was prompt |
-| A minor bump changes the machine-config contract (1.14 moved apiserver, proxy, etcd encryption and others to multi-document kinds) | Roll the fleet with tuppr **first**, then `just talos gen-config`, then `talosctl apply-config --dry-run` per node. A 1.13 node rejects the new kinds |
-| talhelper renders `KubeEtcdEncryptionConfig` with the key named `key1`; Talos has always used `key2`, and etcd ciphertext is prefixed with the key name | Every apiserver stops decrypting Secrets. The patch that restates `key2` and the `gen-config` guard exist; **save the live config straight to a `umask 077` file and dry-run before any regenerated apply**. Never print it: the live config carries the etcd encryption key and every cluster credential |
+| A minor bump changes the machine-config contract (1.14 moved apiserver, proxy, etcd encryption and others to multi-document kinds) | Upgrade the nodes **first**, then change the templates, then `just talos apply-node <node> --dry-run` per node. A node on the older minor rejects the new kinds |
+| The `KubeEtcdEncryptionConfig` key is not named `key2`; etcd ciphertext is prefixed with the key name | Every apiserver stops decrypting Secrets. `talos/scripts/render-config.sh` refuses that render; **save the live config straight to a `umask 077` file and dry-run before applying a changed config**. Never print it: the live config carries the etcd encryption key and every cluster credential |
 | tuppr's pre-flight health checks stall on a Ceph `HEALTH_WARN` from archived-or-not crash reports, or a VolSync `ReplicationSource` stuck `Synchronizing` | Archive the crashes. For a stuck **R2** source (restic), set `spec.restic.unlock` to a new string and delete its Job; the Kopia mover the **NFS** sources use has no lock and no `unlock` field, so a stuck NFS source is a failing mover ([KB-030](../troubleshooting/kb/030-volsync-kopia-cache-pvc-too-small.md), [KB-009](../troubleshooting/kb/009-nfs-mount-failures-host-dns-readonly-export.md)). Both in [Talos upgrades](talos-upgrades.md#common-blockers) |
 | The leader tuppr pod is on the node being drained, leadership moves mid-job, and the job is marked `Failed` with the node left cordoned and often already upgraded | Check `machined` logs for `installation of <ver> complete`; reboot to finish; uncordon; delete the `TalosUpgrade` CR and let Flux recreate it |
 | Image verification rejects the factory installer | [Talos upgrades](talos-upgrades.md#image-verification-failures) |
@@ -73,7 +71,7 @@ volumes still mounted needs a BMC reset; never reboot all three at once.
 **Arrives as:** the `Kubernetes` group (`kubelet`, `kube-apiserver`, `kube-controller-manager`,
 `kube-scheduler`, `kube-proxy`).
 
-**Repository paths:** `talos/talconfig.yaml` (`kubernetesVersion`), `talos/talenv.yaml`
+**Repository paths:** `talos/talenv.yaml`
 (`kubernetesVersion`, which `just talos upgrade-k8s` reads, so a rollback that skips it leaves the
 manual command targeting the version you just backed out of), and the `KubernetesUpgrade` CR at
 `kubernetes/apps/system-upgrade/tuppr/upgrades/kubernetesupgrade.yaml`.

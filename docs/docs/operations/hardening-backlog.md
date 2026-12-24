@@ -53,7 +53,7 @@ no post-processing metric to alert on.
 **Closes it:** an alert on a post-processing job whose status line has not changed for 30 minutes, or
 evidence that the in-process repair does not stall.
 
-### H-24: Nine CronJobs have no alert on the age of their last success
+### H-24: Eight CronJobs have no alert on the age of their last success
 
 **Found:** 2026-11-20, after `etcd-defrag` ran green for five days without defragmenting.
 
@@ -62,10 +62,10 @@ A CronJob that is suspended, never schedules, or never succeeds after a rebuild 
 have one (`etcd-defrag`, both Postgres backups, the Garage copy to the NAS, the Wazuh retention
 job), and `.github/scripts/check_cronjob_stale_alert.py` fails a new CronJob that lacks one.
 
-**Still open:** the nine entries in that script's `ALLOWLIST` marked as predating the check
-(`repowiki-gen`, both `sabnzbd` cleanups, `nextdns-linkip`, `fstrim`, `exclusion-sync`,
-`imagemaid`, the `glasshouse` wallpapers job) and the disabled `recyclarr`. Each needs an alert
-sized to its schedule, or a stated reason it needs none.
+**Still open:** the eight entries in that script's `ALLOWLIST` marked as predating the check
+(`repowiki-gen`, both `sabnzbd` cleanups, `nextdns-linkip`, `fstrim`, `imagemaid`,
+the `glasshouse` wallpapers job) and the disabled `recyclarr`. Each needs an alert sized to its
+schedule, or a stated reason it needs none.
 
 The check cannot see a job that exits 0 without doing its work, which is what `etcd-defrag` did.
 Only the job's own exit codes cover that.
@@ -217,18 +217,6 @@ The status reads as a fresh review and is not.
 it:** the fingerprint including the base SHA of the files the review cited, so a fix on `main`
 invalidates it. Lives in `shared-workflows`.
 
-### H-12: `ShellyDeviceOutOfSync` cannot distinguish drift from unreachable
-
-**Found:** 2026-07-14, the Shelly firmware 2.0.0 nonce-throttle incident.
-
-The operator's `inSyncValue()` maps an `Unknown` condition (config fetch failed, HTTP 429) to `0`,
-the same as `False` (drifted). The alert then claims config drift with `driftedSections` empty.
-The churn that caused the 429s was fixed in shelly-operator v0.3.2, but the conflation remains, so
-the next unreachable device will page as drift.
-
-**What would close it:** a state or reason metric from the operator and an alert expression that
-excludes `Unknown`. Lives in the shelly-operator repository.
-
 ### H-13: The Scrypted page documented an app that was never commissioned
 
 **Found:** 2026-08-25.
@@ -243,6 +231,18 @@ included.
 ## Resolved
 
 Mark, do not delete. Each one is a pattern that will recur in a different place.
+
+### H-12: `ShellyDeviceOutOfSync` cannot distinguish drift from unreachable
+
+**Found:** 2026-07-14, the Shelly firmware 2.0.0 nonce-throttle incident.
+
+The operator's `inSyncValue()` maps an `Unknown` condition (config fetch failed, HTTP 429) to `0`,
+the same as `False` (drifted). The alert then claims config drift with `driftedSections` empty.
+The churn that caused the 429s was fixed in shelly-operator v0.3.2, but the conflation remained.
+
+**What closed it:** the operator's `shelly_device_in_sync_reason` metric. The alert now matches
+`status="False"` only, and `ShellyDeviceSyncUnknown` covers an online device whose config
+can't be checked.
 
 ### H-28: A healthy app can hide a stuck RBD unmount (resolved 2026-12-19)
 

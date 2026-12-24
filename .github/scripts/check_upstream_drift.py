@@ -42,7 +42,7 @@ WATCH = "watch: "
 
 # image (no tag): reason
 # Private packages pulled with an imagePullSecret; the check reads registries anonymously.
-PRIVATE = {"ghcr.io/lukeevanstech/acreage", "ghcr.io/lukeevanstech/subspy"}
+PRIVATE = {"ghcr.io/lukeevanstech/acreage", "ghcr.io/lukeevanstech/rearview", "ghcr.io/lukeevanstech/subspy"}
 
 IGNORE = {
     "ghcr.io/claabs/epicgames-freegames-node": "upstream publishes only `latest`",
@@ -50,6 +50,7 @@ IGNORE = {
     "ghcr.io/codelooks-com/packer-runner": "our own image, rebuilt on every push",
     "itzg/minecraft-server": "`java25` is a JRE track; Renovate follows its digest",
     "ghcr.io/ggml-org/llama.cpp": "`server` track, versioned by the llamacpp Renovate preset",
+    "ghcr.io/leejet/stable-diffusion.cpp": "`master-cuda` is a build track; Renovate follows its digest",
     "mikolatero/vlmcsd": "upstream archived in 2020; nothing newer exists",
     "ghcr.io/timothystewart6/prometheus-plex-exporter": "dormant fork, no releases to move to",
 }

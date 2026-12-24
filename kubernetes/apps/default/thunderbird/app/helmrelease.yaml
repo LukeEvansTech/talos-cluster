@@ -21,7 +21,7 @@ spec:
           app:
             image:
               repository: ghcr.io/linuxserver/thunderbird
-              tag: 1140.17.0@sha256:716f93809b2a6f6c37376c20c7adb809946cdca19718b6533f5d10cf5bb2a0da
+              tag: 1153.9.0@sha256:60c2cd8d245e53e1fa8d589a87ade86be662e1dcfa1af69f04d343e6efb7ce7d
             env:
               TZ: ${TIMEZONE}
               PUID: "1000"
@@ -60,9 +60,28 @@ spec:
         ports:
           http:
             port: *port
+    configMaps:
+      policies:
+        data:
+          # 153 opens OAuth sign-in in the system browser, and this image has none.
+          policies.json: |-
+            {
+              "policies": {
+                "Preferences": {
+                  "mailnews.oauth.useExternalBrowser": { "Value": false, "Status": "default" }
+                }
+              }
+            }
     persistence:
       config:
         existingClaim: "{{ .Release.Name }}"
+      policies:
+        type: configMap
+        identifier: policies
+        globalMounts:
+          - path: /usr/lib/thunderbird/distribution/policies.json
+            subPath: policies.json
+            readOnly: true
       dshm:
         type: emptyDir
         medium: Memory

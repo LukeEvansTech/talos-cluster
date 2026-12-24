@@ -14,7 +14,8 @@ spec:
   secretKey: api-key
   # Judges each new statue listing once, title plus its photo (vision), and screens a listing
   # page's photos on first view; tens of calls a day after the first sweep.
-  maxBudget: "10"
+  maxBudget: "25"
+  budgetDuration: 30d
   models:
     - claude
 ---
