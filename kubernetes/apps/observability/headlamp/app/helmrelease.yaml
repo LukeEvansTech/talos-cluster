@@ -11,7 +11,7 @@ spec:
     spec:
       url: oci://ghcr.io/home-operations/charts-mirror/headlamp
       ref:
-        tag: 0.46.0
+        tag: 0.47.0
   values:
     replicaCount: 1
 
@@ -84,7 +84,7 @@ spec:
       create: false
       name: headlamp-admin
 
-    rbac:
+    clusterRoleBinding:
       create: false
 
     config:
