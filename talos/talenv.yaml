@@ -3,6 +3,6 @@
 # renovate: datasource=custom.talos-factory depName=siderolabs/talos
 talosVersion: v1.15.0
 # renovate: datasource=docker depName=ghcr.io/siderolabs/kubelet
-kubernetesVersion: v1.37.4
+kubernetesVersion: v1.38.0
 # The Image Factory schematic every node runs.
 installerImage: factory.talos.dev/installer-secureboot/44186a005dfca322f81df634a457384455475fbfa518777f3ee58d35f173d73b
