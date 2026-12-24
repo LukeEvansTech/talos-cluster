@@ -183,9 +183,10 @@ native sidecars under `initContainers` (several apps here run one), which a sum 
 `containerStatuses` alone would miss. **Benign-warn:** `ContainerCreating` or `Init` pods under 90 s old;
 stale `Error` pods with an old age (GC leftovers, confirm by age and by a healthy running
 sibling). **Regression:** any `CrashLoopBackOff` or `OOMKilled` that is new, and **any pod whose
-restart count rose since the last snapshot**. The second half is the check the alerts do not
-cover: an app that exits cleanly on a liveness kill never enters `CrashLoopBackOff`
-([hardening H-5](hardening-backlog.md#h-5-a-probe-killed-graceful-app-is-invisible-to-the-alert-named-after-the-problem)).
+restart count rose since the last snapshot**. The second half catches what the
+alerts miss: an app that exits cleanly on a liveness kill never enters `CrashLoopBackOff`, and
+`ContainerRestartingOften` needs four restarts within an hour
+([hardening H-5](hardening-backlog.md)).
 
 ### 4. External Secrets
 
