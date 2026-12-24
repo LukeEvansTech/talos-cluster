@@ -152,6 +152,9 @@ spec:
             port: *port
     route:
       app:
+        annotations:
+          # envoy-household publishes this name.
+          external-dns.alpha.kubernetes.io/controller: none
         hostnames:
           - "{{ .Release.Name }}.${SECRET_DOMAIN}"
         parentRefs:
