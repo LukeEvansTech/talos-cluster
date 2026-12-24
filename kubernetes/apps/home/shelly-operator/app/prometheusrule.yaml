@@ -29,8 +29,29 @@ spec:
               {{ $labels.name }}{{ with $labels.room }} in {{ . }}{{ end }}
               ({{ $labels.mac }}) is online but its config has not matched its
               profile for over 1h (enforcement failing or damped).
+          # status="False" is drift only; shelly_device_in_sync also reads 0 for Unknown.
           # Excludes offline devices; ShellyDeviceOffline covers those already.
-          expr: (shelly_device_in_sync == 0) and on(mac, name) (shelly_device_online == 1)
+          # max by drops the reason label, and the 15m look-back rides out a failed read, so neither
+          # restarts the timer. in_sync == 0 ends the alert as soon as the device converges.
+          expr: >-
+            max by (mac, name, room) (max_over_time(shelly_device_in_sync_reason{status="False"}[15m]))
+            and on(mac, name) (shelly_device_in_sync == 0)
+            and on(mac, name) (shelly_device_online == 1)
+          for: 1h
+          labels:
+            severity: warning
+        - alert: ShellyDeviceSyncUnknown
+          annotations:
+            summary: Shelly device config cannot be checked.
+            description: >-
+              {{ $labels.name }}{{ with $labels.room }} in {{ . }}{{ end }}
+              ({{ $labels.mac }}) is online but the operator could not check its
+              config for over 1h, because it cannot read it or no profile applies,
+              so drift would go unseen. The InSync condition on its ShellyDevice
+              says why.
+          expr: >-
+            max by (mac, name, room) (shelly_device_in_sync_reason{status="Unknown", reason!="Paused"})
+            and on(mac, name) (shelly_device_online == 1)
           for: 1h
           labels:
             severity: warning
