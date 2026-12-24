@@ -57,6 +57,23 @@ spec:
                     summary: >-
                       RBD cleanup failed {{ $value }} times in ten minutes for {{ $labels.volume }}.
                       Check the CSI node plugin logs for a non-empty mount directory before moving the workload.
+            - name: sabnzbd
+              type: vlogs
+              interval: 1m
+              rules:
+                - alert: SabnzbdRepairStalled
+                  # housekeeping.py logs this once a minute while a repair makes no progress (KB-059).
+                  expr: >-
+                    _time:5m {kubernetes.pod_namespace="downloads",kubernetes.pod_name=~"sabnzbd-.+"}
+                    kubernetes.container_name:=app "housekeeping: repair stalled"
+                    | stats count() as c | filter c:>0
+                  labels:
+                    severity: warning
+                    namespace: downloads
+                  annotations:
+                    summary: >-
+                      A SABnzbd repair has shown no progress for 30 minutes, and every job behind it waits.
+                      Follow docs/docs/troubleshooting/kb/059-sabnzbd-post-processing-helper-hang.md.
             # Absence-of-success for apps that log their work but export no metrics (docs/docs/apps/yourspotify.md).
             - name: yourspotify
               type: vlogs
