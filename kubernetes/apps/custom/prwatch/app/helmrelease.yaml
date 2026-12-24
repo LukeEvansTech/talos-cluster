@@ -23,7 +23,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lukeevanstech/prwatch
-              tag: 0.26.1@sha256:718f13536037f8a6563097a656ff16cc1cd43fe92ad313d88119ab0535dbe045
+              tag: 0.26.2@sha256:28a78641fe3d52861605892052105d811263e59e502208e35e5184dec01eaa7f
             env:
               TZ: ${TIMEZONE}
               PRWATCH_DATA: /data
