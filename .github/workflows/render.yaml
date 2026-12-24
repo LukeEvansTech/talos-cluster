@@ -9,6 +9,7 @@ on:
     paths:
       - "kubernetes/**"
       - "talos/talenv.yaml"
+      - ".github/scripts/check_rwo_rollout.py"
       - ".github/workflows/render.yaml"
 
 permissions:
@@ -92,3 +93,6 @@ jobs:
             "${RUNNER_TEMP}/result.json" > "${RUNNER_TEMP}/problems.txt"
           cat "${RUNNER_TEMP}/problems.txt"
           if [ "${status}" -ne 0 ] || [ -s "${RUNNER_TEMP}/problems.txt" ]; then exit 1; fi
+
+      - name: Check that no rollout waits on a volume the old pod holds
+        run: python3 .github/scripts/check_rwo_rollout.py "${RUNNER_TEMP}/rendered.yaml"
