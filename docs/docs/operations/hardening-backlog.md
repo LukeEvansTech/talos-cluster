@@ -217,18 +217,6 @@ The status reads as a fresh review and is not.
 it:** the fingerprint including the base SHA of the files the review cited, so a fix on `main`
 invalidates it. Lives in `shared-workflows`.
 
-### H-12: `ShellyDeviceOutOfSync` cannot distinguish drift from unreachable
-
-**Found:** 2026-07-14, the Shelly firmware 2.0.0 nonce-throttle incident.
-
-The operator's `inSyncValue()` maps an `Unknown` condition (config fetch failed, HTTP 429) to `0`,
-the same as `False` (drifted). The alert then claims config drift with `driftedSections` empty.
-The churn that caused the 429s was fixed in shelly-operator v0.3.2, but the conflation remains, so
-the next unreachable device will page as drift.
-
-**What would close it:** a state or reason metric from the operator and an alert expression that
-excludes `Unknown`. Lives in the shelly-operator repository.
-
 ### H-13: The Scrypted page documented an app that was never commissioned
 
 **Found:** 2026-08-25.
@@ -243,6 +231,18 @@ included.
 ## Resolved
 
 Mark, do not delete. Each one is a pattern that will recur in a different place.
+
+### H-12: `ShellyDeviceOutOfSync` cannot distinguish drift from unreachable
+
+**Found:** 2026-07-14, the Shelly firmware 2.0.0 nonce-throttle incident.
+
+The operator's `inSyncValue()` maps an `Unknown` condition (config fetch failed, HTTP 429) to `0`,
+the same as `False` (drifted). The alert then claims config drift with `driftedSections` empty.
+The churn that caused the 429s was fixed in shelly-operator v0.3.2, but the conflation remained.
+
+**What closed it:** the operator's `shelly_device_in_sync_reason` metric. The alert now matches
+`status="False"` only, and `ShellyDeviceSyncUnknown` covers an online device whose config
+can't be checked.
 
 ### H-28: A healthy app can hide a stuck RBD unmount (resolved 2026-12-19)
 
