@@ -53,7 +53,7 @@ no post-processing metric to alert on.
 **Closes it:** an alert on a post-processing job whose status line has not changed for 30 minutes, or
 evidence that the in-process repair does not stall.
 
-### H-24: Nine CronJobs have no alert on the age of their last success
+### H-24: Eight CronJobs have no alert on the age of their last success
 
 **Found:** 2026-11-20, after `etcd-defrag` ran green for five days without defragmenting.
 
@@ -62,10 +62,10 @@ A CronJob that is suspended, never schedules, or never succeeds after a rebuild 
 have one (`etcd-defrag`, both Postgres backups, the Garage copy to the NAS, the Wazuh retention
 job), and `.github/scripts/check_cronjob_stale_alert.py` fails a new CronJob that lacks one.
 
-**Still open:** the nine entries in that script's `ALLOWLIST` marked as predating the check
-(`repowiki-gen`, both `sabnzbd` cleanups, `nextdns-linkip`, `fstrim`, `exclusion-sync`,
-`imagemaid`, the `glasshouse` wallpapers job) and the disabled `recyclarr`. Each needs an alert
-sized to its schedule, or a stated reason it needs none.
+**Still open:** the eight entries in that script's `ALLOWLIST` marked as predating the check
+(`repowiki-gen`, both `sabnzbd` cleanups, `nextdns-linkip`, `fstrim`, `imagemaid`,
+the `glasshouse` wallpapers job) and the disabled `recyclarr`. Each needs an alert sized to its
+schedule, or a stated reason it needs none.
 
 The check cannot see a job that exits 0 without doing its work, which is what `etcd-defrag` did.
 Only the job's own exit codes cover that.
