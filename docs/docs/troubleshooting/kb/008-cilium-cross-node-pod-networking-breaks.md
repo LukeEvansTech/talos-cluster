@@ -53,7 +53,7 @@ CT flush: none of them clear it.
 
 ### Variant B: roll the Talos version back
 
-Revert the version pins in `talos/talenv.yaml`, `talos/talconfig.yaml`, and
+Revert the version pins in `talos/talenv.yaml` and
 `kubernetes/apps/system-upgrade/tuppr/upgrades/talosupgrade.yaml` to the last good release,
 push, and let TUPPR downgrade the fleet. Recovery is immediate on the good version. Renovate
 won't auto-merge installer bumps, so it will re-open a PR back to the bad version: **don't
