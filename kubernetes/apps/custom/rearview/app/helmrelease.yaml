@@ -81,7 +81,6 @@ spec:
         pod:
           labels:
             gpu-workload: "true"
-          runtimeClassName: nvidia
           resourceClaims:
             - name: gpu
               resourceClaimTemplateName: any-nvidia-gpu
