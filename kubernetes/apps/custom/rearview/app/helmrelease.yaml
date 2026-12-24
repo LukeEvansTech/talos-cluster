@@ -23,7 +23,7 @@ spec:
           app:
             image: &image
               repository: ghcr.io/lukeevanstech/rearview
-              tag: 0.3.0@sha256:7ab1a14c353d97649b7e232356f9019bd9c169ea695962e0b5392fdb9c26b22f
+              tag: 0.3.1@sha256:e90aaf70b666dc0ac221c67430bd2d928589e2902df07d9a3919310fb1d28d9b
             env:
               TZ: ${TIMEZONE}
               # The phone app's bundle; with the key in the secret, alerts also go to phones.
