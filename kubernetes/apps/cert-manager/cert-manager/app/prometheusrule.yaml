@@ -28,6 +28,22 @@ spec:
               The cert {{ $labels.name }} is not ready to serve traffic
           labels:
             severity: critical
+        - alert: CertManagerRenewalOverdue
+          # Overdue time, not days left: lifetimes run from six days to ten years. 12h leaves the
+          # six-day certificates about 40h; a certificate not issued yet reports 0.
+          expr: |-
+            time() - max by (name, exported_namespace) (certmanager_certificate_renewal_timestamp_seconds > 0) > 43200
+          for: 15m
+          annotations:
+            summary: >-
+              The cert {{ $labels.name }} in {{ $labels.exported_namespace }} should have renewed over 12h ago
+            description: >-
+              {{ $labels.name }} in {{ $labels.exported_namespace }} should have renewed over 12h ago. It works
+              until it expires; for postgres18-tls, that stops every app on the shared database. Check its
+              newest CertificateRequest, then run mise x cmctl -- cmctl renew with
+              its name and -n namespace. The next automatic retry can be 32h away.
+          labels:
+            severity: critical
         - alert: CertManagerDns01AuthenticationFailed
           # CertManagerCertNotReady stays silent through a failing renewal: the
           # existing secret keeps the cert Ready until it actually expires.
