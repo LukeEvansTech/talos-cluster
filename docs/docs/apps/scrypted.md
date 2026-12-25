@@ -57,8 +57,12 @@ Scrypted is **additive**: Homebridge stays.
   the _same_ application on both ports (`SCRYPTED_INSECURE_PORT` /
   `SCRYPTED_SECURE_PORT`). Routing the gateway at `11080` avoids introducing a
   `BackendTLSPolicy` + skip-verify for Scrypted's self-signed cert. The
-  repository has no such pattern anywhere today. The HTTPS port stays available on the pod
-  for direct access. TLS to the browser is still terminated by the gateway.
+  repository has no such pattern anywhere today. TLS to the browser is still terminated by the
+  gateway.
+- **Management ports answer on the pod address only.** `SCRYPTED_SERVER_LISTEN_HOSTNAMES` is set
+  from `status.podIP`, so `11080` and `10443` serve the pod address and loopback (the probes,
+  `kubectl port-forward`). On any other address Scrypted accepts the connection and replies `403`.
+  The macvlan interface is for HomeKit traffic, which uses ports the HomeKit plugin opens itself.
 - **Avahi deliberately left off.** `SCRYPTED_DOCKER_AVAHI` is not set: with a
   real LAN interface, Scrypted's built-in mDNS advertiser reaches the hubs
   directly, and enabling the bundled Avahi would reproduce Homebridge's
@@ -115,6 +119,9 @@ The admin account for the management UI is likewise created on first launch.
 - **HAP port clash.** Scrypted's HomeKit plugin uses its own configurable port,
   independent of Homebridge's. The two advertise as separate bridges and are on
   different IPs, so co-scheduling on one node is fine.
+- **Plugins that hand out a Scrypted URL.** Webhook, Chromecast and similar plugins build URLs from
+  a pod address and a management port. A LAN device cannot use such a URL; the HomeKit and Ring
+  plugins do not need one.
 - **Pairing state is precious.** Restoring the PVC from a volsync snapshot
   restores pairing; deleting it silently forces a re-pair of everything.
 - **The IoT VLAN is not an option for HomeKit** until an mDNS reflector exists
