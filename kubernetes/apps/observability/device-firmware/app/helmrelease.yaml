@@ -28,6 +28,8 @@ spec:
               - "/opt/exporter/device_firmware.py"
             env:
               DEVICE_FIRMWARE_SUBNET: ${CR_LAN_CIDR}
+              # Once a week: firmware changes rarely. A restart of the pod sweeps at once.
+              DEVICE_FIRMWARE_EVERY_S: "604800"
               METRICS_PORT: &port 9186
             envFrom:
               - secretRef:

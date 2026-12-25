@@ -105,6 +105,29 @@ class JetkvmTest(unittest.TestCase):
         self.assertEqual(load({self.unit: "expired"}).probe(self.unit), [])
 
 
+class SweepTest(unittest.TestCase):
+    """One sweep: every address, then the silent ones again."""
+
+    def test_a_device_silent_at_first_is_found_on_the_second_ask(self):
+        """Only the addresses that gave nothing are asked again, after the pause."""
+        exporter = load({})
+        asked: list[str] = []
+        row = {"kind": "jetkvm", "device": "192.0.2.2", "version": "1.2.3"}
+
+        def probe(ip: str) -> list[dict]:
+            asked.append(ip)
+            late = ip == "192.0.2.2" and asked.count(ip) == 2
+            return [row] if ip == "192.0.2.1" or late else []
+
+        pauses: list[int] = []
+        with mock.patch.object(exporter, "probe", probe):
+            first, second = exporter.sweep(pauses.append)
+        self.assertEqual(len(first), 1)
+        self.assertEqual(len(second), 2)
+        self.assertEqual(pauses, [exporter.RETRY_S])
+        self.assertEqual(sorted(asked), ["192.0.2.1", "192.0.2.2", "192.0.2.2"])
+
+
 class ExpiryTest(unittest.TestCase):
     """The tokens' expiry date, as the vault may give it."""
 
