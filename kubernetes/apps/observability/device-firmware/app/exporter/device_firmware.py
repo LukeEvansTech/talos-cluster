@@ -44,6 +44,8 @@ SUBNET = os.environ["DEVICE_FIRMWARE_SUBNET"]
 EVERY_S = int(os.environ.get("DEVICE_FIRMWARE_EVERY_S", "900"))
 PORT = int(os.environ.get("METRICS_PORT", "9186"))
 TIMEOUT_S = 2
+# A device that is restarting when asked answers again by then.
+RETRY_S = 300
 # Address -> view-role API token, for JetKVMs with a password set. JSON, from the secret.
 JETKVM_TOKENS: dict[str, str] = json.loads(os.environ.get("JETKVM_TOKENS") or "{}")
 
@@ -193,20 +195,30 @@ def render(rows: list[dict], now: float) -> str:
     return "\n".join(lines) + "\n"
 
 
-def sweep() -> list[dict]:
-    """Ask every address in the subnet."""
-    hosts = [str(ip) for ip in ipaddress.ip_network(SUBNET).hosts()]
+def ask(hosts: list[str]) -> dict[str, list[dict]]:
+    """What each of these addresses answers."""
     with ThreadPoolExecutor(64) as pool:
-        return [row for rows in pool.map(probe, hosts) for row in rows]
+        return dict(zip(hosts, pool.map(probe, hosts)))
+
+
+def sweep(pause=time.sleep) -> Iterator[list[dict]]:
+    """Ask every address in the subnet, then the silent ones once more.
+
+    One missed answer would otherwise hide a device until the next sweep."""
+    found = ask([str(ip) for ip in ipaddress.ip_network(SUBNET).hosts()])
+    yield [row for rows in found.values() for row in rows]
+    pause(RETRY_S)
+    found.update(ask([ip for ip, rows in found.items() if not rows]))
+    yield [row for rows in found.values() for row in rows]
 
 
 def sweeps() -> None:
     """Sweep forever, publishing each result."""
     global PAGE, SWEPT  # pylint: disable=global-statement
     while True:
-        rows = sweep()
-        PAGE, SWEPT = render(rows, time.time()).encode(), time.time()
-        print(f"device-firmware: {len(rows)} devices", flush=True)
+        for rows in sweep():
+            PAGE, SWEPT = render(rows, time.time()).encode(), time.time()
+            print(f"device-firmware: {len(rows)} devices", flush=True)
         time.sleep(EVERY_S)
 
 
