@@ -94,14 +94,19 @@ def request(path, payload=None):
 
 def pages(path):
     """Follow REST pagination without forwarding the token to a supplied link."""
-    for page in range(1, 10001):
-        separator = "&" if "?" in path else "?"
-        items, headers = request(f"{path}{separator}per_page=100&page={page}")
+    separator = "&" if "?" in path else "?"
+    position = "page=1"
+    for page in range(2, 10002):
+        items, headers = request(f"{path}{separator}per_page=100&{position}")
         if not isinstance(items, list):
             raise ValueError("Unexpected list response")
         yield from items
-        if 'rel="next"' not in headers.get("Link", ""):
+        link = headers.get("Link", "")
+        if 'rel="next"' not in link:
             return
+        # GitHub answers 422 to page numbers near 10,000 issues, so prefer its cursor when it gives one.
+        cursor = re.search(r'[?&]after=([\w%.~-]+)[^>]*>; rel="next"', link)
+        position = f"after={cursor[1]}" if cursor else f"page={page}"
     raise BackupError("Pagination limit exceeded")
 
 

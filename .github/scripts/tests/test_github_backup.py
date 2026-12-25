@@ -72,6 +72,12 @@ class BackupTests(unittest.TestCase):
             self.assertEqual(list(metadata.pages("/items?sort=created")), [1, 2])
             request.assert_called_with("/items?sort=created&per_page=100&page=2")
 
+    def test_rest_next_page_prefers_the_cursor(self):
+        link = '<https://x/items?page=1&before=old%3D>; rel="prev", <https://x/items?page=3&after=new%3D>; rel="next"'
+        with patch.object(metadata, "request", side_effect=[([1], {"Link": link}), ([2], {})]) as request:
+            self.assertEqual(list(metadata.pages("/items")), [1, 2])
+            request.assert_called_with("/items?per_page=100&after=new%3D")
+
     def test_review_overflow_and_pr_pagination(self):
         def page(nodes, cursor=None):
             info = {"hasNextPage": bool(cursor), "endCursor": cursor}
