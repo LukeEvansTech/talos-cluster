@@ -3,16 +3,85 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: allow-cross-namespace-ingress
+  name: allow-gateway-ingress-certwarden
 spec:
-  description: "Allow ingress from gateway, cluster workloads (smtp2graph consumers) and external clients (vlmcsd, off-cluster smtp)"
-  endpointSelector: {}
+  description: "Allow ingress from the internal gateway to certwarden"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: certwarden
   ingress:
     - fromEndpoints:
         - matchLabels:
             io.kubernetes.pod.namespace: network
+            gateway.envoyproxy.io/owning-gateway-name: envoy-internal
+      toPorts:
+        - ports:
+            - port: "4050"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: certwarden-require-gateway
+spec:
+  enableDefaultDeny:
+    ingress: false
+  # Narrows the shared policies for this pod to the gateway and Gatus; node probes are unaffected.
+  description: "Limit certwarden to the internal gateway and Gatus"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: certwarden
+  ingressDeny:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: infrastructure
+        - matchLabels:
+            io.kubernetes.pod.namespace: observability
+          matchExpressions:
+            - key: app.kubernetes.io/name
+              operator: NotIn
+              values:
+                - gatus-sidecar
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: allow-gateway-ingress-cupdate
+spec:
+  description: "Allow ingress from the internal gateway to cupdate"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: cupdate
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: network
+            gateway.envoyproxy.io/owning-gateway-name: envoy-internal
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: allow-cluster-ingress-smtp2graph
+spec:
+  # Any app may send mail, and in-cluster clients of the LoadBalancer name arrive as pods, not world.
+  description: "Allow ingress from cluster workloads to the smtp2graph relay"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: smtp2graph
+  ingress:
     - fromEntities:
         - cluster
+      toPorts:
+        - ports:
+            - port: "25"
+              protocol: TCP
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
 apiVersion: cilium.io/v2
