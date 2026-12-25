@@ -38,7 +38,7 @@ spec:
         containers:
           - name: runner
             # Pinned to a digest; a stale :latest missed a pywinrm build and broke WinRM (#3034).
-            image: ghcr.io/codelooks-com/packer-runner:latest@sha256:bfffc8a0033726bdcaed1b26b942303868f93dd1fe1a07b3e82d1ed9614066fc
+            image: ghcr.io/codelooks-com/packer-runner:latest@sha256:cf4c00e89ee4938efa21297935f52ea5f8b9fcf65866dfb47437101ee1d82200
             command:
               - "/home/runner/run.sh"
             env:
