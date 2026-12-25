@@ -70,7 +70,7 @@ Safe when the originating pod is already gone (the RBD kernel mapping is cleaned
 
 When the `blackbox-exporter-lan` pod gets shuffled by the drain, the fresh pod's blackbox probe to the NFS server on port 2049 can briefly return `probe_success=0` (DNS resolve fails inside the pod even though the same lookup works from `kubectl run --image=netshoot` in the same namespace), driving the `probe_success{job="nfs_probe"}` metric to 0.
 
-Historically this immediately tripped a KEDA `ScaledObject` and scaled NFS-dependent deployments (notably Plex) to `0`. Since the migration to the [`zeroscaler`](024-zeroscaler-nfs-hpa.md) HPA + `prometheus-adapter`, the adapter serves the metric as `max_over_time(probe_success[3m])`, so a single transient blip no longer trips scale-to-0: the probe must fail continuously for ~3 minutes first.
+Historically this immediately tripped a KEDA `ScaledObject` and scaled NFS-dependent deployments (notably Plex) to `0`. Since the migration to the [`zeroscaler`](024-zeroscaler-nfs-hpa.md) HPA + `prometheus-adapter`, the adapter serves the metric through a `max_over_time(probe_success[3m])` window, so a single transient blip no longer trips scale-to-0: the probe must fail continuously for ~3 minutes first.
 
 If a blip is slow to clear, restart the blackbox-exporter pod:
 

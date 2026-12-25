@@ -15,7 +15,7 @@ blackbox-exporter  lan-tcp-nfs Probe (jobName: nfs_probe)   →  probe_success{j
         │                                                        (Prometheus)
         ▼
 prometheus-adapter (observability)  →  serves external.metrics.k8s.io
-        rule: max_over_time(probe_success[3m])                  ← debounce
+        rule: clamp(max(max_over_time(probe_success[3m])), 0, 1)   ← debounce, one value
         │
         ▼
 HorizontalPodAutoscaler per app (components/zeroscaler)
@@ -31,6 +31,8 @@ Deployment/<app>   →  metric 1 = 1 replica,  metric 0 = 0 replicas
   `max_over_time(...[3m])` wrapper is a **debounce**: a single transient `probe_success=0` (e.g. a
   blackbox pod reschedule during a Talos drain) no longer trips scale-to-0; the probe must fail
   continuously for ~3 minutes. See [KB-004](../troubleshooting/kb/004-talos-patch-rollout-gotchas-tuppr.md).
+- `clamp(max(...), 0, 1)` makes the metric one value between 0 and 1 per query, whatever the number of
+  matching series. With no matching series the result is empty and the HPA keeps the current replicas.
 - The HPA (`autoscaling/v2`, min 0 / max 1) tracks the metric: `1` holds one replica, `0` scales to
   zero.
 

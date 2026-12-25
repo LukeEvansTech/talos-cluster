@@ -26,7 +26,7 @@ spec:
             namespaced: false
           name:
             as: probe_success
-          metricsQuery: max_over_time(<<.Series>>{<<.LabelMatchers>>}[3m])
+          metricsQuery: clamp(max(max_over_time(<<.Series>>{<<.LabelMatchers>>}[3m])), 0, 1)
     resources:
       requests:
         cpu: 10m
