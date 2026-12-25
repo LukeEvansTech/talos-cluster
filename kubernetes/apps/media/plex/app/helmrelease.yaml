@@ -35,7 +35,6 @@ spec:
               tag: 1.43.6.11212@sha256:afd4533e19711e14c95f2f39d2fefe73076e4959a130f8bde8bbb048e2ad2821
             env:
               TZ: "${TIMEZONE}"
-              PLEX_NO_AUTH_NETWORKS: "${CR_LAN_CIDR:-0.0.0.0/0},${GH_LAN_CIDR:-0.0.0.0/0}"
               # Published to plex.tv as candidate connections; the svc URL gives in-cluster
               # clients a direct path and is skipped fast off-cluster (KB-003).
               PLEX_ADVERTISE_URL: "http://${SVC_PLEX_ADDR:-127.0.0.1}:32400,https://plex.${SECRET_DOMAIN:-local}:443,http://plex.media.svc.cluster.local:32400"
@@ -61,6 +60,9 @@ spec:
               PLEX_PREFERENCE_14: "WanPerStreamMaxUploadRate=20000"
               # ~5 concurrent at the per-stream cap; declared to match the live UI value.
               PLEX_PREFERENCE_15: "WanTotalMaxUploadRate=100000"
+              # Every client signs in. The entrypoint never removes a key from Preferences.xml, so
+              # the empty value has to stay declared.
+              PLEX_PREFERENCE_16: "allowedNetworks="
             probes:
               liveness: &probes
                 enabled: true
