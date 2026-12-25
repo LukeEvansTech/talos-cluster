@@ -825,5 +825,13 @@
       // pending and it never reached the approval box; the STABLE-build check replaces the soak.
       minimumReleaseAge: null,
     },
+    {
+      // Upstream publishes no releases or notes, so a person reads the new commits before ticking
+      // the dashboard box. Automerge stays with the shared preset's digest rule.
+      description: "subcleaner: dashboard approval for commit updates",
+      matchDatasources: ["git-refs"],
+      matchDepNames: ["KBlixt/subcleaner"],
+      dependencyDashboardApproval: true,
+    },
   ],
 }
