@@ -11,7 +11,6 @@ Modified for Redfish-only support
 """
 
 import argparse
-import http.client as http_client
 import json
 import logging
 import os
@@ -276,8 +275,7 @@ def _validate_args(args):
 
 
 def _configure_debug_logging():
-    """Enable verbose HTTP and requests logging."""
-    http_client.HTTPConnection.debuglevel = 1
+    """Enable debug-level logging for the updater and requests."""
     logging.basicConfig()
     logging.getLogger().setLevel(logging.DEBUG)
     requests_log = logging.getLogger("requests.packages.urllib3")
