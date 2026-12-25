@@ -30,7 +30,8 @@ spec:
               APP_TIMEZONE: ${TIMEZONE}
               DB_CONNECTION: sqlite
               DB_DATABASE: /var/www/html/storage/app/database.sqlite
-              TRUSTED_PROXIES: "*"
+              # Envoy runs on the pod network; the app needs its X-Forwarded-Proto to build https links.
+              TRUSTED_PROXIES: ${CLUSTER_PODS_CIDR}
               SESSION_SECURE_COOKIE: "true"
               SESSION_DOMAIN: "invoiceshelf.${SECRET_DOMAIN}"
               SANCTUM_STATEFUL_DOMAINS: "invoiceshelf.${SECRET_DOMAIN}"
@@ -99,6 +100,16 @@ spec:
         parentRefs:
           - name: envoy-internal
             namespace: network
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: *port
+            # Envoy does not set this header on this route; the app reads the host from Host.
+            filters:
+              - type: RequestHeaderModifier
+                requestHeaderModifier:
+                  remove:
+                    - "X-Forwarded-Host"
 
     persistence:
       data:
