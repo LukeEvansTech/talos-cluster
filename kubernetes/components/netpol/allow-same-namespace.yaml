@@ -22,6 +22,8 @@ spec:
           - curator
           # klaxon can silence alerts, so its neighbours here may not reach it.
           - klaxon
+          # domainlocker is a browser app; only the gateway and monitoring need to reach it.
+          - domainlocker
   ingress:
     - fromEndpoints:
         - {}
