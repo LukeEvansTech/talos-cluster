@@ -51,7 +51,9 @@ The host is behind a Pocket ID sign-in at the gateway (`app/securitypolicy.yaml`
   A sender that uses another write path needs that path added there.
 
 Pods that the namespace's network policy admits talk to the Service directly and skip the sign-in, and so does
-the tailnet Service below.
+the tailnet Service below. `kubernetes/apps/observability/netpol.yaml` lists those pods. The `ukwatch` and
+`autotrader` jobs only write, so their rules admit only `POST /insert/jsonline` (a Cilium L7 rule, which
+answers any other request with a 403). A job that changes its write path needs the new one added there.
 
 ## Tailnet access for the seedbox collector
 
@@ -69,6 +71,9 @@ pod datapath, so those SYNs left the node still addressed to the ClusterIP and t
 `ExternalName` Service the proxy resolves the name itself and DNATs straight to the pod IP, which
 needs no service translation. The proxy re-resolves every 10 minutes, so after the server pod is
 rescheduled the seedbox's pushes fail for up to that long and Vector retries them.
+
+`allow-tailnet-proxy-to-victoria-logs` in `kubernetes/apps/observability/netpol.yaml` admits the proxy
+pod by the name and namespace of this Service, so a rename needs the same change there.
 
 ## Collector volume mount propagation
 
