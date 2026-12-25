@@ -44,18 +44,19 @@ to sit in HelmRelease comments.
   raised to 2Gi. `GOMEMLIMIT` is derived from the memory limit at 90%, so Go's garbage collector
   tracks the container's ceiling rather than the host's.
 
-## External exposure
+## Routes
 
-Two external HTTPRoutes exist beside the chart-managed internal one:
+The konflate UI is served on the internal gateway only, by the chart-managed route
+(`httpRoute` in the HelmRelease values, attached to `envoy-internal`). The links konflate posts on
+pull requests (`config.publicUrl`) use that route's host name, so they open from the home network
+only.
 
-- `httproute-webhook.yaml` exposes only `POST /hooks` (HMAC-validated) so GitHub can deliver
-  webhook events (#2985).
-- `httproute.yaml` exposes the whole konflate UI externally on `envoy-external`. It was added
-  (#3020) so a GitHub Actions job running on a standard `ubuntu-latest` runner could reach the
-  summary API over the public internet. That job was removed when konflate started posting its
-  own commit status and PR comment in-cluster (#3375), so the reason this route was added no
-  longer applies. Whether to narrow or remove it has not been revisited, and the app's `README.md`
-  still describes access as internal-only and does not mention this route.
+One route stays on `envoy-external`: `httproute-webhook.yaml` serves `/hooks` (HMAC-validated) on its
+own host name, so GitHub can deliver webhook events (#2985).
+
+A second external route, for the UI, was added in #3020 for a GitHub Actions job that read the
+summary API. That job was dropped in #3375, when konflate started posting its own commit status and
+PR comment, and the route was removed after it.
 
 ## References
 

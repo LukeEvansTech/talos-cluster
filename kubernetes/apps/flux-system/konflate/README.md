@@ -51,6 +51,6 @@ webhook secret (mirrors onedr0p/home-ops):
      existingSecret: konflate-webhook-token-secret
    ```
 
-4. In GitHub repository settings → Webhooks, POST `https://konflate.${SECRET_DOMAIN}/hooks`
+4. In GitHub repository settings → Webhooks, POST `https://konflate-webhook.${SECRET_DOMAIN}/hooks`
    (content-type `application/json`, secret = the same value, events =
    Pull requests + Pushes).
