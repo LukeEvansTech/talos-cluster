@@ -351,13 +351,141 @@ spec:
 
 ### Restore from NFS dump
 
-```bash
-# List available backups on NAS
-ls -lh /mnt/data/backup/database/postgresql/
+The hourly job (`backup/helmrelease.yaml`) writes one gzipped SQL file per database to the NFS share, under
+`/mnt/pool/backups/postgres`: `last/<database>-YYYYMMDD-HHMMSS.sql.gz` for the last day, and older ones in `daily/`,
+`weekly/` and `monthly/`.
 
-# Restore specific database
-gunzip < /mnt/data/backup/database/postgresql/mydb_YYYYMMDD.sql.gz | \
-  kubectl exec -i postgres18-1 -n database -- psql -U postgres -d mydb
+**A dump can run code as it loads.** So the superuser only creates an empty database, and the dump loads over a
+connection that logs in as the role that owns that database. Do not load a dump with `psql -U postgres`, and do not use
+`SET ROLE` in a superuser session in place of the login.
+
+Run all steps in one shell (bash or zsh), on a machine that has `kubectl` access and can read the share. The example
+restores `coder`. For a trial run, set `TARGET` to a new name such as `coder_scratch`, skip the two blocks marked "Not
+for a trial run", and drop the scratch database at the end.
+
+#### 1. Set the names
+
+```bash
+TENANT=coder   # the tenant file's name: tenants/coder.yaml, Secret coder-pg
+ROLE=coder     # the role and database name in that file (domainlocker.yaml has domain_locker)
+TARGET="$ROLE" # the database to load into
+DUMP=/mnt/pool/backups/postgres/last/coder-YYYYMMDD-HHMMSS.sql.gz
+PRIMARY=$(kubectl get cluster -n database postgres18 -o jsonpath='{.status.currentPrimary}')
+set -o pipefail
+
+# For the statements typed below. It passes no stdin, so a dump cannot go through it.
+superuser() {
+  kubectl exec -n database "$PRIMARY" -c postgres -- psql -U postgres -X -v ON_ERROR_STOP=1 "$@"
+}
+```
+
+#### 2. Check the dump
+
+```bash
+# Must print 1. pg_dump writes this line last, so a dump cut short lacks it.
+gunzip <"$DUMP" | tail -n 20 | grep -c 'PostgreSQL database dump complete'
+
+# The statements that step 4 leaves out (except OWNER TO), and the extensions
+gunzip <"$DUMP" |
+  grep -E '^(CREATE DATABASE|ALTER DATABASE|ALTER ROLE|CREATE EXTENSION|GRANT|REVOKE|ALTER DEFAULT PRIVILEGES) '
+```
+
+#### 3. Create the empty database
+
+Not for a trial run: stop the app, then keep the current database under another name.
+
+```bash
+# The app's own Kustomization, Deployments and namespace
+flux suspend ks coder -n default
+kubectl scale deploy coder -n default --replicas 0
+
+superuser -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '$TARGET'" \
+  -c "ALTER DATABASE \"$TARGET\" RENAME TO \"${TARGET}_old\""
+```
+
+Create the new one. It takes the cluster's default encoding and locale; if the dump's `CREATE DATABASE` line names
+others, add them here. The grants are the ones that the operator and the tenant file give a new database.
+
+```bash
+superuser -c "CREATE DATABASE \"$TARGET\" OWNER \"$ROLE\" TEMPLATE template0" \
+  -c "REVOKE CONNECT ON DATABASE \"$TARGET\" FROM PUBLIC" \
+  -c "GRANT CONNECT ON DATABASE \"$TARGET\" TO pgbackup, cnpg_metrics_exporter"
+```
+
+If the tenant file has an `extensions:` list (only `securo.yaml`, with `vector`), create those now, because the tenant
+role cannot. The dump's own `CREATE EXTENSION IF NOT EXISTS` then skips them.
+
+```bash
+superuser -d "$TARGET" -c 'CREATE EXTENSION vector WITH SCHEMA public'
+```
+
+#### 4. Load the dump as the tenant role
+
+```bash
+# psql in the primary pod, logged in as the tenant role. Reads SQL on stdin. The password goes
+# ahead of it on stdin, which keeps it off every command line.
+tenant() {
+  {
+    kubectl get secret -n database "${TENANT}-pg" -o jsonpath='{.data.password}' | base64 -d
+    echo
+    cat
+  } | kubectl exec -i -n database "$PRIMARY" -c postgres -- bash -c '
+    IFS= read -r PGPASSWORD
+    export PGPASSWORD
+    exec psql -h 127.0.0.1 -U "$1" -d "$2" -w -Xq -v ON_ERROR_STOP=1 -v VERBOSITY=terse
+  ' _ "$ROLE" "$TARGET"
+}
+
+# The dump without \connect and the database, owner and ACL statements. Table data passes unchanged.
+dump_sql() {
+  gunzip <"$DUMP" | LC_ALL=C awk '
+    copying { print; if ($0 == "\\.") copying = 0; next }
+    /^COPY .* FROM stdin;$/ { copying = 1 }
+    /^\\connect / { next }
+    /^(CREATE|DROP|ALTER) DATABASE / { next }
+    /^ALTER ROLE .* IN DATABASE / { next }
+    /^ALTER .* OWNER TO [^ ]+;$/ { next }
+    /^(GRANT|REVOKE|ALTER DEFAULT PRIVILEGES) / { next }
+    /^(SET|RESET) SESSION AUTHORIZATION/ { next }
+    /^COMMENT ON EXTENSION / { next }
+    { print }
+  '
+}
+
+# Must show the tenant role and "off". Stop here if it does not.
+tenant <<<"SELECT session_user, current_setting('is_superuser') AS superuser;"
+
+dump_sql | tenant >/dev/null && echo "loaded $TARGET"
+```
+
+The load stops at the first error, as the restore test does, and then does not print `loaded`. To start again, run
+`superuser -c "DROP DATABASE \"$TARGET\""` and go back to the `CREATE DATABASE` block. If the error is
+`permission denied to create extension`, also create that extension there, as for `vector`.
+
+`COMMENT ON EXTENSION` is left out because only the owner of an extension can run it. Every object now belongs to the
+tenant role, and `pgbackup` reads it through `pg_read_all_data`. If step 2 listed a `GRANT` to any other role, or an
+`ALTER DATABASE … SET` that the app needs, run it through `tenant`.
+
+#### 5. Check the result and start the app
+
+```bash
+COUNT_TABLES="SELECT count(*) FROM pg_tables WHERE schemaname NOT IN ('pg_catalog', 'information_schema');"
+tenant <<<"$COUNT_TABLES"
+```
+
+Not for a trial run: compare with the old database, then start the app.
+
+```bash
+(TARGET="${ROLE}_old" && tenant <<<"$COUNT_TABLES")
+
+kubectl scale deploy coder -n default --replicas 1
+flux resume ks coder -n default
+```
+
+When the app works, drop the database you no longer need. Until then the hourly job dumps it too.
+
+```bash
+superuser -c "DROP DATABASE \"${ROLE}_old\"" # or "${ROLE}_scratch" after a trial run
 ```
 
 ## Troubleshooting
