@@ -20,7 +20,7 @@ FROM source AS build
 ENV CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
 RUN cargo build --locked --release --bin daemon
 
-FROM ghcr.io/scanopy/scanopy/daemon:v0.20.7@sha256:8b4ea83fb3b7dfdbd3c39c79e6f74ec38defd002f9f7dabd902f004ff219e82f
+FROM ghcr.io/scanopy/scanopy/daemon:v0.20.8@sha256:08567d671200d63c1c69c0c90c8799524bf3ec3ca7a922146c79b29dc7dde709
 LABEL org.opencontainers.image.source="https://github.com/LukeEvansTech/talos-cluster" \
       org.opencontainers.image.description="Scanopy v0.20.7 with bounded HTTP response handling"
 COPY --from=build /src/backend/target/release/daemon /usr/local/bin/scanopy-daemon
