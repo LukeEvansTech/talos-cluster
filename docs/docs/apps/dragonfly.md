@@ -9,7 +9,9 @@ and two replicas, with the password from the `dragonfly` 1Password item.
 ## Change the password
 
 The servers read the password from `dragonfly-secret` as an environment variable, so a new value
-takes effect when the pods restart. After changing the 1Password item:
+takes effect when the pods restart. Only the apps log in with it: replication and dragonfly-operator
+do not (source read at Dragonfly v2.2.1 and operator v1.9.0), so restarted replicas still sync from a
+master that has not restarted yet. After changing the 1Password item:
 
 1. Sync the Secret. The time printed must be later than the change:
 
