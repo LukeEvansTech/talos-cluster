@@ -216,10 +216,30 @@ spec:
   ```
 
 - Add models via a `LiteLLMModel` CR under `litellm/app/models/` (`proxyRef: litellm`). The
-  operator hashes the rendered config into a pod annotation and rolls the Deployment automatically,
-  with no manual restart or Reloader annotation needed.
+  operator hashes the rendered config into a pod annotation and rolls the Deployment automatically.
+  That covers configuration only; a change of `litellm-secret` needs the restart
+  [below](#restart-after-a-secret-change).
 - `just kube litellm-spend [days]` prints requests, spend, failures and latency per key and model
   group, plus the provider budgets, from the proxy's spend logs (`scripts/litellm_spend.py`, run
   inside the pod so the master key stays there).
 - The Grafana "LiteLLM" / "LiteLLM Detail" dashboards and the Gatus check confirm health and metrics
   flow.
+
+### Restart after a Secret change
+
+The proxy reads `litellm-secret` as environment variables, so a new value takes effect when the pod
+restarts. After changing the `litellm` or `dragonfly` 1Password item:
+
+```bash
+kubectl -n ai annotate externalsecret litellm force-sync=$(date +%s) --overwrite
+# The time printed must be later than the 1Password change.
+kubectl -n ai get externalsecret litellm -o jsonpath='{.status.refreshTime}{"\n"}'
+kubectl -n ai delete pod -l app.kubernetes.io/name=litellm,app.kubernetes.io/instance=litellm
+```
+
+Delete the pod rather than use `kubectl rollout restart` or a Reloader annotation. Both work by
+patching the Deployment's pod template, and litellm-operator (source read at 0.0.28) writes its own
+template back on the next reconcile, which the patch itself triggers. With one replica the API is
+down until the new pod is ready; [Deploy gotchas](#deploy-gotchas) has the measured start times.
+
+`LITELLM_SALT_KEY` is the exception: never change it (also under Deploy gotchas).
