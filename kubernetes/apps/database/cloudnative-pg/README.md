@@ -359,7 +359,7 @@ The hourly job (`backup/helmrelease.yaml`) writes one gzipped SQL file per datab
 connection that logs in as the role that owns that database. Do not load a dump with `psql -U postgres`, and do not use
 `SET ROLE` in a superuser session in place of the login.
 
-Run all steps in one shell (bash or zsh), on a machine that has `kubectl` access and can read the share. The example
+Run all steps in one shell (Bash or Zsh), on a machine that has `kubectl` access and can read the share. The example
 restores `coder`. For a trial run, set `TARGET` to a new name such as `coder_scratch`, skip the two blocks marked "Not
 for a trial run", and drop the scratch database at the end.
 
