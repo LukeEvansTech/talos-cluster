@@ -13,6 +13,8 @@ spec:
       - key: app.kubernetes.io/name
         operator: NotIn
         values:
+          # cronmaster runs scheduled commands, so its neighbours here may not reach it.
+          - cronmaster
           # thunderbird has no auth of its own; see the clusterwide policy.
           - thunderbird
           # securo trusts two proxy hops of X-Forwarded-For, so only the gateway may reach it.
