@@ -58,6 +58,21 @@ class Unit(http.server.BaseHTTPRequestHandler):
         """Keep the test output quiet."""
 
 
+class Moved(Unit):
+    """A unit whose metrics page redirects to one that would read as a JetKVM."""
+
+    def do_GET(self):  # pylint: disable=invalid-name
+        """The metrics page redirects; every other page gives a version."""
+        if self.path != "/metrics":
+            self.answer(200, b'jetkvm_build_info{version="1.2.3"} 1\n')
+            return
+        self.seen.append((self.path, self.headers.get("Authorization")))
+        self.send_response(302)
+        self.send_header("Location", "/elsewhere")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+
 def load(tokens: dict[str, str]):
     """The exporter module, loaded with these tokens in its environment."""
     env = {"DEVICE_FIRMWARE_SUBNET": "192.0.2.0/30", "JETKVM_TOKENS": json.dumps(tokens)}
@@ -73,12 +88,16 @@ class JetkvmTest(unittest.TestCase):
     """What the exporter reads from, and sends to, a protected JetKVM."""
 
     def setUp(self):
-        server = http.server.HTTPServer(("127.0.0.1", 0), Unit)
+        Unit.seen.clear()
+        self.unit = self.serve(Unit)
+
+    def serve(self, handler: type[Unit]) -> str:
+        """Start a local server with this handler; its address."""
+        server = http.server.HTTPServer(("127.0.0.1", 0), handler)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
-        Unit.seen.clear()
-        self.unit = f"127.0.0.1:{server.server_port}"
+        return f"127.0.0.1:{server.server_port}"
 
     def test_a_unit_with_a_token_is_read_through_its_api(self):
         """The version comes from the API, asked with the unit's own token."""
@@ -99,6 +118,14 @@ class JetkvmTest(unittest.TestCase):
         """A unit that redirects is not read, and the token goes no further."""
         self.assertEqual(load({self.unit: "moved"}).probe(self.unit), [])
         self.assertNotIn("/elsewhere", [path for path, _ in Unit.seen])
+
+    def test_a_page_that_redirects_is_not_followed(self):
+        """A unit without a token that redirects is asked once per page and not read."""
+        moved = self.serve(Moved)
+        self.assertEqual(load({}).probe(moved), [])
+        paths = [path for path, _ in Unit.seen]
+        self.assertIn("/metrics", paths)
+        self.assertNotIn("/elsewhere", paths)
 
     def test_a_refused_token_reads_as_no_device(self):
         """An expired token leaves the unit out; it is never reported with a guess."""
