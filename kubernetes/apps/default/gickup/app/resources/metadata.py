@@ -94,15 +94,33 @@ def request(path, payload=None):
 
 def pages(path):
     """Follow REST pagination without forwarding the token to a supplied link."""
-    for page in range(1, 10001):
-        separator = "&" if "?" in path else "?"
-        items, headers = request(f"{path}{separator}per_page=100&page={page}")
+    separator = "&" if "?" in path else "?"
+    position = "page=1"
+    for page in range(2, 10002):
+        items, headers = request(f"{path}{separator}per_page=100&{position}")
         if not isinstance(items, list):
             raise ValueError("Unexpected list response")
         yield from items
-        if 'rel="next"' not in headers.get("Link", ""):
+        link = headers.get("Link", "")
+        if 'rel="next"' not in link:
             return
+        # GitHub answers 422 to page numbers near 10,000 issues, so prefer its cursor when it gives one.
+        cursor = re.search(r'[?&]after=([^&>]+)[^>]*>; rel="next"', link)
+        position = f"after={cursor[1]}" if cursor else f"page={page}"
     raise BackupError("Pagination limit exceeded")
+
+
+def comments(base):
+    """GitHub ends this list at 30,000 comments without an error, so ask again from the last one seen."""
+    seen = set()
+    since = "1970-01-01T00:00:00Z"
+    while since:
+        start, since = since, None
+        for item in pages(f"{base}/issues/comments?sort=created&direction=asc&since={start}"):
+            if item["id"] not in seen:
+                seen.add(item["id"])
+                since = item["created_at"]
+                yield item
 
 
 def inventory():
@@ -147,9 +165,11 @@ def records(repo):
     """REST issues include PR labels and assignees. Reviews require the separate PR connection."""
     yield "repository", repo
     base = "/repositories/" + str(repo["id"])
-    for path in ("issues?state=all&sort=created&direction=asc", "issues/comments", "pulls/comments", "releases"):
+    for path in ("issues?state=all&sort=created&direction=asc", "pulls/comments", "releases"):
         for item in pages(base + "/" + path):
             yield path.partition("?")[0], item
+    for item in comments(base):
+        yield "issues/comments", item
     fields = PULL + " reviews(first: 20) { nodes { " + REVIEW + " } " + PAGE + " }"
     for pull in connection(repo["node_id"], "Repository", "pullRequests", fields):
         reviews = pull.pop("reviews")
