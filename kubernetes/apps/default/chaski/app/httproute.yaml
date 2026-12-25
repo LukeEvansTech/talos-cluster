@@ -1,7 +1,7 @@
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.networking.k8s.io/httproute_v1.json
-# Reached by the off-cluster queue-triage routine. A tailnet device was tried first, but that
-# path only allows the subnet router, not tagged devices. verify.token in helmrelease.yaml gates it.
+# Serves only the hook the off-cluster queue-triage routine calls; pods use the Service address.
+# A tailnet device was tried first, but that path only allows the subnet router, not tagged devices.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -17,8 +17,8 @@ spec:
   rules:
     - matches:
         - path:
-            type: PathPrefix
-            value: /
+            type: Exact
+            value: /hooks/queue-triage
       backendRefs:
         - name: chaski
           port: 8080
