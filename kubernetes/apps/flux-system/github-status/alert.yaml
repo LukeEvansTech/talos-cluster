@@ -1,0 +1,134 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/notification.toolkit.fluxcd.io/alert_v1.json
+apiVersion: notification.toolkit.fluxcd.io/v1
+kind: Alert
+metadata:
+  name: github-status
+spec:
+  providerRef:
+    name: github-status
+  eventSources:
+    # Scopes to Kustomizations under cluster-apps; a Kustomization synced from a separate
+    # private GitRepository has no matching revision SHA here, so its commit-status POST
+    # would 422 forever without this scope.
+    # The namespace field has no wildcard: list every namespace that includes components/alerts.
+    - kind: Kustomization
+      name: "*"
+      namespace: actions-runner-system
+      matchLabels:
+        kustomize.toolkit.fluxcd.io/name: cluster-apps
+    - kind: Kustomization
+      name: "*"
+      namespace: ai
+      matchLabels:
+        kustomize.toolkit.fluxcd.io/name: cluster-apps
+    - kind: Kustomization
+      name: "*"
+      namespace: cert-manager
+      matchLabels:
+        kustomize.toolkit.fluxcd.io/name: cluster-apps
+    - kind: Kustomization
+      name: "*"
+      namespace: custom
+      matchLabels:
+        kustomize.toolkit.fluxcd.io/name: cluster-apps
+    - kind: Kustomization
+      name: "*"
+      namespace: database
+      matchLabels:
+        kustomize.toolkit.fluxcd.io/name: cluster-apps
+    - kind: Kustomization
+      name: "*"
+      namespace: default
+      matchLabels:
+        kustomize.toolkit.fluxcd.io/name: cluster-apps
+    - kind: Kustomization
+      name: "*"
+      namespace: downloads
+      matchLabels:
+        kustomize.toolkit.fluxcd.io/name: cluster-apps
+    - kind: Kustomization
+      name: "*"
+      namespace: external-secrets
+      matchLabels:
+        kustomize.toolkit.fluxcd.io/name: cluster-apps
+    - kind: Kustomization
+      name: "*"
+      namespace: flux-system
+      matchLabels:
+        kustomize.toolkit.fluxcd.io/name: cluster-apps
+    - kind: Kustomization
+      name: "*"
+      namespace: games
+      matchLabels:
+        kustomize.toolkit.fluxcd.io/name: cluster-apps
+    - kind: Kustomization
+      name: "*"
+      namespace: gpu-operator
+      matchLabels:
+        kustomize.toolkit.fluxcd.io/name: cluster-apps
+    - kind: Kustomization
+      name: "*"
+      namespace: home
+      matchLabels:
+        kustomize.toolkit.fluxcd.io/name: cluster-apps
+    - kind: Kustomization
+      name: "*"
+      namespace: infrastructure
+      matchLabels:
+        kustomize.toolkit.fluxcd.io/name: cluster-apps
+    - kind: Kustomization
+      name: "*"
+      namespace: kopiur-system
+      matchLabels:
+        kustomize.toolkit.fluxcd.io/name: cluster-apps
+    - kind: Kustomization
+      name: "*"
+      namespace: kube-system
+      matchLabels:
+        kustomize.toolkit.fluxcd.io/name: cluster-apps
+    - kind: Kustomization
+      name: "*"
+      namespace: media
+      matchLabels:
+        kustomize.toolkit.fluxcd.io/name: cluster-apps
+    - kind: Kustomization
+      name: "*"
+      namespace: miroir-system
+      matchLabels:
+        kustomize.toolkit.fluxcd.io/name: cluster-apps
+    - kind: Kustomization
+      name: "*"
+      namespace: network
+      matchLabels:
+        kustomize.toolkit.fluxcd.io/name: cluster-apps
+    - kind: Kustomization
+      name: "*"
+      namespace: observability
+      matchLabels:
+        kustomize.toolkit.fluxcd.io/name: cluster-apps
+    - kind: Kustomization
+      name: "*"
+      namespace: rook-ceph
+      matchLabels:
+        kustomize.toolkit.fluxcd.io/name: cluster-apps
+    - kind: Kustomization
+      name: "*"
+      namespace: security
+      matchLabels:
+        kustomize.toolkit.fluxcd.io/name: cluster-apps
+    - kind: Kustomization
+      name: "*"
+      namespace: storage
+      matchLabels:
+        kustomize.toolkit.fluxcd.io/name: cluster-apps
+    - kind: Kustomization
+      name: "*"
+      namespace: system-upgrade
+      matchLabels:
+        kustomize.toolkit.fluxcd.io/name: cluster-apps
+    - kind: Kustomization
+      name: "*"
+      namespace: volsync-system
+      matchLabels:
+        kustomize.toolkit.fluxcd.io/name: cluster-apps

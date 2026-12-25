@@ -13,4 +13,5 @@ resources:
   - ./artifactgenerator.yaml
   - ./flux-instance/ks.yaml
   - ./flux-operator/ks.yaml
+  - ./github-status
   - ./konflate/ks.yaml
