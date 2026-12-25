@@ -21,3 +21,8 @@ See the [AI / LLM stack](../architecture/ai-llm-stack.md) page for how it fits t
   defaults"). This app previously ran with web search off, so the row is already seeded false
   on the live PVC, and flipping this env var does not retroactively flip it. After deploying,
   enable web search by hand in Admin Settings → Web Search.
+- `CORS_ALLOW_ORIGIN` holds the app's own address, so Open WebUI accepts browser requests from that
+  address only. The HTTP API and the Socket.IO endpoint read the same list. A new route hostname,
+  or a browser client served from another address, needs its origin (scheme and host, no path, no
+  trailing slash) added, separated by `;`. The value is read at start and has no setting in the
+  admin UI. Requests from pods and scripts send no `Origin` header and are not affected.
