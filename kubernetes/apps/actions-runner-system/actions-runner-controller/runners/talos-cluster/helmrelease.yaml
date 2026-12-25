@@ -18,12 +18,11 @@ spec:
     githubConfigSecret: talos-cluster-runner-secret
     maxRunners: 3
     minRunners: 0
-    containerMode:
-      type: dind
+    # No containerMode: the only job on this runner runs talosctl and needs no container runtime.
     template:
       spec:
         # uid 1001 needs fsGroup to write miroir-local's root:root ext4 volume (#3739).
-        # This dind runner fails the same way but silently: image-pull is its only _work consumer.
+        # This runner fails the same way but silently: image-pull is its only _work consumer.
         securityContext:
           fsGroup: 1001
         containers:

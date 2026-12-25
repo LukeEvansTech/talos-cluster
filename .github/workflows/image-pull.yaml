@@ -2,8 +2,8 @@
 # yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
 name: "Image Pull"
 
-# Runs post-merge on push to main, not pull_request: the `pull` job runs on a self-hosted runner
-# with an os:admin talosconfig, so it must only run reviewed, merged code, never untrusted PR code.
+# Keep the trigger on push to main: the `pull` job is meant for merged code only, because it runs
+# on a self-hosted runner with an os:admin talosconfig.
 on:
   push:
     branches:
