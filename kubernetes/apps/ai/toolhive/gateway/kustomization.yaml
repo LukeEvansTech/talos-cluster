@@ -6,6 +6,7 @@ resources:
   - ./externalsecret.yaml
   - ./grafanadashboard.yaml
   - ./httproute.yaml
+  - ./networkpolicy.yaml
   - ./podmonitor.yaml
   - ./securitypolicy.yaml
   - ./virtualkey.yaml
