@@ -19,6 +19,9 @@ spec:
     redirectURL: https://${APP}.${SECRET_DOMAIN}/oauth2/callback
     # The default /logout would shadow an app's own path of that name.
     logoutPath: /oauth2/logout
+    # Strict would drop the session when a link on another site opens the app.
+    cookieConfig:
+      sameSite: Lax
     # A pinned suffix keeps sessions alive when the policy is recreated.
     cookieNames:
       suffix: ${APP}

@@ -18,6 +18,8 @@ spec:
       name: hubble-pocket-id-secret
     redirectURL: https://hubble.${SECRET_DOMAIN}/oauth2/callback
     logoutPath: /oauth2/logout
+    cookieConfig:
+      sameSite: Lax
     # A pinned suffix keeps sessions alive when the policy is recreated.
     cookieNames:
       suffix: hubble
