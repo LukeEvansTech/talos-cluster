@@ -78,6 +78,17 @@ class BackupTests(unittest.TestCase):
             self.assertEqual(list(metadata.pages("/items")), [1, 2])
             request.assert_called_with("/items?per_page=100&after=new%3D")
 
+    def test_comments_continue_past_the_silent_limit(self):
+        def comment(key):
+            return {"id": key, "created_at": f"2026-01-0{key}T00:00:00Z"}
+
+        # The second window repeats comment 1, edited since, and comment 2, where the first one stopped.
+        windows = [[comment(1), comment(2)], [comment(1), comment(2), comment(3)], [comment(3)]]
+        with patch.object(metadata, "pages", side_effect=windows) as pages:
+            self.assertEqual([c["id"] for c in metadata.comments("/r")], [1, 2, 3])
+        starts = [call.args[0].rpartition("=")[2] for call in pages.call_args_list]
+        self.assertEqual(starts[1:], ["2026-01-02T00:00:00Z", "2026-01-03T00:00:00Z"])
+
     def test_review_overflow_and_pr_pagination(self):
         def page(nodes, cursor=None):
             info = {"hasNextPage": bool(cursor), "endCursor": cursor}
