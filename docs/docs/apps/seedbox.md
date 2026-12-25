@@ -26,6 +26,16 @@ to the public address, `probe_success{job="seedbox-public"}`, reports whether th
   box pings its own heartbeat check. A second pinger on that check would keep it green while either
   side was alive, which defeats the switch.
 
+## Network policy
+
+`kubernetes/apps/network/netpol.yaml` names the pods that may use the egress proxy, which runs in
+`network`. `allow-ts-seedbox-from-arr` admits Sonarr, Radarr and `seedbox-pull`.
+`ts-seedbox-require-scrapers` keeps Prometheus and the qBittorrent exporter to the ports they read.
+
+- A new `ScrapeConfig` port needs its own gap in the Prometheus ranges there, or the scrape times
+  out and `SeedboxScrapePathDegraded` fires.
+- `vmagent` skips the `seedbox-*` jobs, so it is not listed. Add it before it takes them over.
+
 ## Checking that rules still match
 
 Several seedbox rules have matched zero series and could never fire. They selected label values
