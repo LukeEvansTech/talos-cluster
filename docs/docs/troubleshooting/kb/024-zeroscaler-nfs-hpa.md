@@ -17,8 +17,9 @@ The chain is:
 - **`blackbox-exporter` `lan-tcp-nfs` Probe** (`jobName: nfs_probe`) TCP-connects the NFS server on
   `:2049` every 1m, emitting `probe_success{job="nfs_probe"}`.
 - **`prometheus-adapter`** (`observability` namespace) serves that metric on the
-  `external.metrics.k8s.io` API, wrapped as `max_over_time(probe_success[3m])`: the **debounce**
-  (see Gotchas).
+  `external.metrics.k8s.io` API as `clamp(max(max_over_time(probe_success[3m])), 0, 1)`: the `[3m]`
+  window is the **debounce** (see Gotchas), and `clamp(max(...), 0, 1)` returns one value between 0
+  and 1 per query, whatever the number of matching series.
 - **`components/zeroscaler`**, a Kustomize component adding one HPA per app: `minReplicas: 0`,
   `maxReplicas: 1`, external metric `probe_success{job=nfs_probe}` target value `1`. Metric `1`
   → 1 replica; metric `0` → 0 replicas.
