@@ -92,8 +92,11 @@ path every week, with a check that can fail, is how a recurrence gets caught.
 Sunday at 04:30 it starts a throwaway server in the pod, lists the live databases, and loads each
 one's newest hourly dump. A database fails if it has no dump from the last six hours, the dump is
 cut short, any statement in it errors, or it restores fewer than half the live database's tables.
+A table count that is not a plain number also fails: on the live side it stops the run before any
+restore, on the restored side it fails that database.
 Nothing is written to the live cluster or the dump share. An init container reads the live server;
-the container that loads the dumps never holds the database password.
+the container that loads the dumps never holds the database password. The script's own queries run
+with `search_path` fixed to `pg_catalog`. A network policy keeps the pod's egress inside the cluster.
 
 It does not test the Barman base backups and WAL that point-in-time recovery needs, or the copy
 in R2.
