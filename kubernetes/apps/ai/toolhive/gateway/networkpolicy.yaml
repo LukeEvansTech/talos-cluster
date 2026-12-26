@@ -1,0 +1,39 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: mcp-gateway-callers
+spec:
+  enableDefaultDeny:
+    ingress: false
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: mcp-gateway
+      app.kubernetes.io/name: virtualmcpserver
+  # The callers are Hermes, the route's gateway and the metrics collectors. A new in-cluster client
+  # needs its app.kubernetes.io/name here.
+  ingressDeny:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: ai
+          matchExpressions:
+            - key: app.kubernetes.io/name
+              operator: NotIn
+              values:
+                - hermes
+        - matchLabels:
+            io.kubernetes.pod.namespace: network
+          matchExpressions:
+            - key: gateway.envoyproxy.io/owning-gateway-name
+              operator: NotIn
+              values:
+                - envoy-internal
+        - matchLabels:
+            io.kubernetes.pod.namespace: observability
+          matchExpressions:
+            - key: app.kubernetes.io/name
+              operator: NotIn
+              values:
+                - prometheus
+                - vmagent
