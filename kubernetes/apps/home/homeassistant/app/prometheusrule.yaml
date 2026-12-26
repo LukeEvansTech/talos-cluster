@@ -176,22 +176,24 @@ spec:
           annotations:
             description: The washing machine has finished its cycle.
             summary: Washing machine finished.
+            title: Washing machine finished
           expr: >-
             homeassistant_binary_sensor_state{entity="binary_sensor.washer_finished"} == 1
           for: 1m
           labels:
             pushover_event: "true"
-            severity: warning
+            severity: info
         - alert: LgDishwasherFinished
           annotations:
             description: The dishwasher has finished its cycle.
             summary: Dishwasher finished.
+            title: Dishwasher finished
           expr: >-
             homeassistant_binary_sensor_state{entity="binary_sensor.dishwasher_finished"} == 1
           for: 1m
           labels:
             pushover_event: "true"
-            severity: warning
+            severity: info
         - alert: LgApplianceRunningTooLong
           annotations:
             description: >-
