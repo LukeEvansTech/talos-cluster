@@ -11,27 +11,96 @@ spec:
     - fromEndpoints:
         - matchLabels:
             io.kubernetes.pod.namespace: network
+            app.kubernetes.io/name: envoy
+            app.kubernetes.io/component: proxy
 ---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: allow-in-cluster-consumers
+  name: allow-prometheus-consumers
 spec:
-  # By namespace, not app: grafana, seedbox-pull and the rook operator carry no app.kubernetes.io/name.
-  description: "Allow in-cluster consumers of Prometheus, Alertmanager and Grafana (homepage, Flux, tuppr, rook, toolhive, seedbox-pull)"
-  endpointSelector: {}
+  # By namespace, not app: the rook operator carries no app.kubernetes.io/name.
+  description: "Allow homepage (default) and Rook to query Prometheus"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: prometheus
   ingress:
     - fromEndpoints:
         - matchExpressions:
             - key: io.kubernetes.pod.namespace
               operator: In
               values:
-                - ai
                 - default
-                - downloads
-                - flux-system
                 - rook-ceph
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: allow-alertmanager-consumers
+spec:
+  description: "Allow Flux notifications and tuppr (system-upgrade) to reach Alertmanager"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: alertmanager
+  ingress:
+    - fromEndpoints:
+        - matchExpressions:
+            - key: io.kubernetes.pod.namespace
+              operator: In
+              values:
+                - flux-system
                 - system-upgrade
+      toPorts:
+        - ports:
+            - port: "9093"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: allow-grafana-consumers
+spec:
+  # grafana-operator pods carry `app: grafana`, not app.kubernetes.io/name.
+  description: "Allow the toolhive Grafana MCP server (ai) to reach Grafana"
+  endpointSelector:
+    matchLabels:
+      app: grafana
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: ai
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: allow-tailnet-proxy-to-victoria-logs
+spec:
+  description: "Allow the Tailscale proxy of the victoria-logs-tailnet Service (network) to reach VictoriaLogs"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: victoria-logs-single
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: network
+            tailscale.com/parent-resource: victoria-logs-tailnet
+            tailscale.com/parent-resource-ns: observability
+      toPorts:
+        - ports:
+            - port: "9428"
+              protocol: TCP
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
 apiVersion: cilium.io/v2
@@ -152,6 +221,11 @@ spec:
         - ports:
             - port: "9428"
               protocol: TCP
+          rules:
+            http:
+              # Cilium matches the path with its query string.
+              - method: POST
+                path: "/insert/jsonline([?].*)?"
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
 apiVersion: cilium.io/v2
@@ -172,6 +246,11 @@ spec:
         - ports:
             - port: "9428"
               protocol: TCP
+          rules:
+            http:
+              # Cilium matches the path with its query string.
+              - method: POST
+                path: "/insert/jsonline([?].*)?"
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
 apiVersion: cilium.io/v2
