@@ -50,6 +50,11 @@ spec:
               - --log-level
               - info
             env:
+              # Clients use the Service; net1 is for Matter traffic only.
+              LISTEN_ADDRESS:
+                valueFrom:
+                  fieldRef:
+                    fieldPath: status.podIP
               TZ: ${TIMEZONE}
             securityContext:
               allowPrivilegeEscalation: false
