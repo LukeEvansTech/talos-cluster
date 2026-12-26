@@ -449,7 +449,7 @@ This implementation is based on:
 ## Notes
 
 - **Storage Class**: Using `miroir-local` - data is local to nodes (loopfile-backed, size-enforced)
-- **Network Policy**: Not implemented - assume cluster network isolation
+- **Network Policy**: `kubernetes/apps/database/netpol.yaml` admits the app namespaces on port 5432
 - **TLS**: Not configured - rely on cluster network security (consider adding for production)
 - **Resource Limits**: Conservative - adjust based on workload monitoring
 - **Timezone**: Backup cronjob uses `America/New_York`
