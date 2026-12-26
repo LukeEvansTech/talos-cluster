@@ -11,6 +11,6 @@ spec:
   proxyRef: litellm
   params:
     model: openrouter/openrouter/auto
-    apiKey: os.environ/OPENROUTER_API_KEY
+    apiKey: os.environ/OPENROUTER_AUTO_API_KEY
   info:
     mode: chat

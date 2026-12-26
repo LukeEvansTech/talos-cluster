@@ -140,8 +140,8 @@ spec:
       - REDIS_PORT
       - REDIS_PASSWORD
       - OPENAI_PROJECT_KEY
-      - OPENROUTER_API_KEY
-      - ANTHROPIC_API_KEY
+      - OPENROUTER_AUTO_API_KEY
+      - ANTHROPIC_FIRST_API_KEY
       - ANTHROPIC_SECOND_API_KEY
   apiAccess:
     masterKeyRef:
