@@ -76,9 +76,9 @@ failure also lands as a Warning event, the largest source in `just kube warnings
 `NotificationDispatchFailed` on the `github-status` Alert.
 
 **Rechecked 2026-12-26:** much rarer, not gone. Since #8653 (2026-12-10) gave each app its own source,
-a commit reconciles only the apps it touches. Rate-limit failures were between 2,000 and 17,000 a day
-from 2026-11-28 to 2026-12-10, and 642 in total from 2026-12-11 to 2026-12-26, on five of those days.
-A commit that touches every app can still lose statuses.
+most commits reconcile only a few apps, so a missing context now usually means "not reconciled".
+Rate-limit failures were between 2,000 and 17,000 a day from 2026-11-28 to 2026-12-10, and 642 in
+total from 2026-12-11 to 2026-12-26, on five of those days. A commit that reaches every app, such as one under `kubernetes/components/`, can still lose statuses.
 
 **Mitigation in place:** none needed for gating. No ruleset on `main` requires a
 `kustomization/*` context, and the `alertmanager` Alert still reports reconcile errors. The cost is
@@ -87,7 +87,7 @@ posted", not "not applied".
 
 **What would close it:** fewer status posts per commit. Either scope the `github-status` Alert to a
 few root Kustomizations, or drop it if nothing reads the statuses. Then the warning count should
-fall to zero and every commit should carry the full set.
+fall to zero and every reconciled Kustomization should have its status.
 
 ### H-21: A comment claimed NextDNS is enforced on every pod except one, which is not true
 
@@ -122,7 +122,7 @@ The status reads as a fresh review and is not.
 
 **Workaround since 2026-10-20 (#6402):** add the `renovate-review/rerun` label once the fix is on
 `main`. The gate then reviews the PR again and accepts only a verdict posted during that run. The label
-was used on 41 PRs between 2026-11-13 and 2026-12-22. Without it the old verdict is still reused, and
+was used on 47 PRs between 2026-10-25 and 2026-12-22. Without it the old verdict is still reused, and
 the status does not say so.
 
 **What would close it:** the fingerprint including the base SHA of the files the review cited, so a fix on `main`
