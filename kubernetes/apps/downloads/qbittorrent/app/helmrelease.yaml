@@ -184,7 +184,9 @@ spec:
               repository: ghcr.io/qdm12/gluetun
               tag: v3.41.4@sha256:b395fc6795b153dbbbee49e30a44b3684dc111e924d4ccdf0b48d9c42a40a3f6
             env:
-              DOT: "on"
+              # gluetun v3.41.4 hangs before starting the tunnel when this and DNS_KEEP_NAMESERVER are
+              # both on. The latter already bypasses gluetun's resolver, so off changes no lookups.
+              DOT: "off"
               DOT_CACHING: "on"
               DOT_IPV6: off
               # Keeps CoreDNS as the resolver, so cluster services stay resolvable in-tunnel.
