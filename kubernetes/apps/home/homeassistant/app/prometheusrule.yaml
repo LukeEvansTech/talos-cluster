@@ -297,11 +297,15 @@ spec:
               The car reports its charge finished (Charging Status "Charging Finished") and
               has been plugged in since. Unplug when convenient.
             summary: MG EV4 charge complete.
+            title: Car charge complete
           expr: >-
             homeassistant_binary_sensor_state{entity="binary_sensor.mg_ev4_charge_finished"} == 1
           for: 10m
+          # Rides out a Home Assistant restart, which would otherwise re-fire and push again.
+          keep_firing_for: 15m
           labels:
-            severity: warning
+            pushover_event: "true"
+            severity: info
         - alert: MgEv4LeftUnlocked
           annotations:
             description: The car has been unlocked for an hour.
