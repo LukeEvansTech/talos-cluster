@@ -22,8 +22,7 @@ cover their lookups. `resolv.conf` in all six running pods matched this table on
 
 Where the setting is off, gluetun owns `resolv.conf` and lookups go out its own DoT resolver, inside
 the WireGuard tunnel. imgur-proxy's nginx also names that resolver directly
-(`resolver 127.0.0.1`), so its proxied lookups would still go there if the setting changed. Update
-the table when a gluetun sidecar is added or its DNS settings change.
+(`resolver 127.0.0.1`). Update the table when a gluetun sidecar is added or its DNS settings change.
 
 Dispatcharr sets it off because of the IPTV panel it talks to. Estate DNS forwards to NextDNS, whose
 `ddns` rule sinkholes dynamic-DNS hostnames to `0.0.0.0`, and the panel 302s every stream to a
