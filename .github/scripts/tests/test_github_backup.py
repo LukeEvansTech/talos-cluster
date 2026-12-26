@@ -290,7 +290,11 @@ class BackupTests(unittest.TestCase):
         self.assertEqual(metadata.retry_delay({"Retry-After": "86400"}, 0), 3601)
         config = (SCRIPTS.parent / "externalsecret.yaml").read_text(encoding="utf-8")
         self.assertEqual(config.count('- "{{ .GITHUB_EXCLUDED_ORG }}"'), 2)
-        personal, shared = config.split("github:", 1)[1].split("starred: true", 1)[0].split("- token_file:")[1:]
+        personal, shared, star_source = (
+            config.split("github:", 1)[1].split("starred: true", 1)[0].split("- token_file:")[1:]
+        )
+        # Gickup copies the source token onto each star mirror, so it must be the public-only one.
+        self.assertEqual(star_source.split()[0], "/secrets/GITHUB_STARS_TOKEN")
         self.assertIn("includeorgs:", personal)
         self.assertNotIn("excludeforks:", personal)
         self.assertIn("excludeorgs:", shared)
