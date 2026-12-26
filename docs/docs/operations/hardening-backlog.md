@@ -44,7 +44,7 @@ in both views while a repeat inference leaves it dismissed.
 
 **Found:** 2026-10-18, while deciding whether `NotificationDispatchFailed` warnings were noise.
 
-Each namespace's `github-status` Alert posts a `kustomization/<name>` commit status for every
+The `github-status` Alert in `flux-system` posts a `kustomization/<name>` commit status for every
 `cluster-apps` Kustomization, and the notification-controller lists the commit's statuses before
 each post. About 265 Kustomizations reconcile on every new `main` revision, so each commit fires
 hundreds of GitHub API calls at once and trips the secondary rate limit (`403 You have exceeded a
