@@ -20,7 +20,7 @@ jobs:
     permissions:
       contents: read
       security-events: write
-    uses: LukeEvansTech/shared-workflows/.github/workflows/security-scans.yml@89cad0963c5ba9e692f5d214d81551bb65e821df # v1
+    uses: LukeEvansTech/shared-workflows/.github/workflows/security-scans.yml@e4bbd610d2a24184e39ceafd6b0f79b903640088 # v1
     # Defaults match this repo's prior inline config: framework=kubernetes,helm;
     # severity=CRITICAL,HIGH,MEDIUM; scanners=vuln,secret,misconfig; trivyignore=.trivyignore.yaml.
     # Override here if drift becomes desirable.

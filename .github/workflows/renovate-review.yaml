@@ -35,7 +35,7 @@ jobs:
       pull-requests: write
       statuses: write
       id-token: write
-    uses: LukeEvansTech/shared-workflows/.github/workflows/renovate-review.yml@89cad0963c5ba9e692f5d214d81551bb65e821df # v1
+    uses: LukeEvansTech/shared-workflows/.github/workflows/renovate-review.yml@e4bbd610d2a24184e39ceafd6b0f79b903640088 # v1
     with:
       # Derived at runtime from the "Protected infra" packageRules entry in .renovaterc.json5, so
       # the blast list can never drift from the Renovate config the way a hardcoded regex would.
