@@ -46,9 +46,7 @@ spec:
                   # Distinct barman serverName, so it shares the R2 bucket without colliding.
                   exec rclone copy --verbose --stats-one-line --stats=5m --fast-list garage:cnpg-tracearr/ cloudflare:cnpg/
               env:
-                - name: RCLONE_VERBOSE
-                  value: "1"
-
+                # RCLONE_VERBOSE stays unset: it adds to --verbose, which raises the level to DEBUG.
                 - name: RCLONE_CONFIG_GARAGE_TYPE
                   value: s3
                 - name: RCLONE_CONFIG_GARAGE_PROVIDER
