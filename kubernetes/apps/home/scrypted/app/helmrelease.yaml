@@ -31,6 +31,12 @@ spec:
               # the self-signed HTTPS port.
               SCRYPTED_INSECURE_PORT: &port 11080
               SCRYPTED_SECURE_PORT: 10443
+              # Clients use the route; net1 is for HomeKit traffic only. Scrypted always adds loopback
+              # to this list, which the exec probes rely on.
+              SCRYPTED_SERVER_LISTEN_HOSTNAMES:
+                valueFrom:
+                  fieldRef:
+                    fieldPath: status.podIP
               # Left unset: macvlan already reaches the HomeKit hubs directly, and
               # Homebridge's bundled Avahi crash-loops here.
             # A macvlan pod cannot reach its own node, so a kubelet httpGet probe blackholes;
