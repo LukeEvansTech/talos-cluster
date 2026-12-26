@@ -21,6 +21,25 @@ instance but not the class, say so; the class is what stays open.
 
 ## Open
 
+### H-30: Alert tests that fail under vmalert-tool do not fail the rules check
+
+**Found on 2026-12-26**, in a pre-commit run that printed 26 `FAILED` blocks and ended "Passed
+rules". `.github/scripts/check_prometheus_rules.py` gates on promtool only. It also runs each test
+through `vmalert-tool unittest` and reports a different outcome as "not blocking". 13 test files
+differed, each printed twice: `briefing`, `bmc-event-log`, `cert-manager`,
+`cronjob-staleness-days`, `device-firmware`, `custom-apps`, `gickup`, `curator`, `lurcher`,
+`pushoverquota`, `redditvault`, `shelly-operator` and `tracker-signin`. Not every difference is
+the documented `increase()` and `rate()` one: `BriefingArchiveStuck` fired early under vmalert and
+described its oldest article as saved 10957 days ago.
+
+**Mitigation in place:** Prometheus still evaluates and sends every alert. During the
+[VictoriaMetrics trial](../apps/victoriametrics.md) vmalert evaluates the same rules and sends
+none.
+
+**What would close it:** before vmalert becomes the evaluator that pages, each of the 13 files
+either passes under vmalert-tool or has a recorded reason for the difference, and a new
+difference fails the check.
+
 ### H-29: A successful sync request can leave Git data missing
 
 **Found on 2026-12-20** during the [Forgejo audit](../apps/forgejo.md). Gickup could exit successfully

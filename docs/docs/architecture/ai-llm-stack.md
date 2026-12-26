@@ -51,7 +51,7 @@ mounts natively. Weights are re-downloadable, so the cache carries no VolSync.
 
 Anti-affinity (`podAntiAffinity`) keeps one resident model per L4: the cluster has 3 cards and
 runs 1 resident model, preserving two cards for other GPU workloads (Plex/Jellyfin transcodes,
-Whisper). The trial model borrows one of those two.
+Whisper). The trial model takes one of those two.
 No model swapping occurs during normal operation. The `gpu-preemptible` PriorityClass is set on
 all llmkube pods so higher-priority workloads can evict them if needed.
 
@@ -148,19 +148,17 @@ Muse Glimmer 1.5 (30B, Meta's INT4 GGUF with its DFlash-2 drafter) runs beside Q
 `llama-glimmer`, reachable only as the LiteLLM model `self-hosted-trial`. It is in no fallback
 list, so nothing uses it unless a caller asks for it by name.
 
-- **Card.** All three L4s already have a tenant, so the trial shares the card `imagegen` uses.
-  `imagegen` held more than 2 GiB of VRAM for under 1% of the 30 days before the trial, but while
-  the trial runs an image request can fail to load its model. The trial pod carries no
-  `llm-gpu-model` label, because `imagegen` refuses to schedule beside that label. Transcoders
-  steer away from model cards by that same label, so one that lands on this card is squeezed too.
-  The pod runs at the `gpu-trial` priority, below Qwen, so a displaced `whisper` evicts the trial.
+- **Card.** The trial has the card the retired `imagegen` app used (archived 2026-12-26, little
+  used). It carries the `llm-gpu-model` label like Qwen, so the two never share a card and
+  transcoders steer away from both. That leaves one model-free card for Plex, Jellyfin and
+  Whisper. The pod runs at the `gpu-trial` priority, below Qwen, so a displaced `whisper` evicts the trial.
   `InferenceServiceDown` excludes it, and the Open WebUI key is the only virtual key that can
   call it.
 - **Context.** 64k in one slot, half of Qwen's window. The hybrid 4-bit KV cache this model is
   meant to use (`--cache-type-k-swa`) is still an open llama.cpp pull request, so KV is f16.
   Revisit the window when that flag reaches the pinned server image.
 - **Ending the trial.** Either promote it (point `self-hosted` at it give it the
-  `llm-gpu-model` label and the `gpu-preemptible` priority, and drop its alert exclusion) or delete `llmkube/models/glimmer1.5-30b.yaml` and
+  `gpu-preemptible` priority, and drop its alert exclusion) or delete `llmkube/models/glimmer1.5-30b.yaml` and
   `litellm/app/models/self-hosted-trial.yaml` with their kustomization lines.
 
 ### Model groups

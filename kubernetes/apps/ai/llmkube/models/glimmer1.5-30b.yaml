@@ -54,8 +54,8 @@ spec:
     memory: 20Gi
   nodeSelector:
     nvidia.com/gpu.present: "true"
-  # No llm-gpu-model label: imagegen refuses a node carrying it, and the only card left is the
-  # one imagegen sits on (docs/docs/architecture/ai-llm-stack.md Trial model).
+  podLabels:
+    llm-gpu-model: "true"
   affinity:
     podAntiAffinity:
       requiredDuringSchedulingIgnoredDuringExecution:
