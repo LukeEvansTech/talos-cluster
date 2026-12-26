@@ -10,6 +10,7 @@ Each sweep asks every address in DEVICE_FIRMWARE_SUBNET for three public pages:
 - SMLIGHT coordinators: /ha_info, the JSON Home Assistant's integration reads. Each
   radio runs firmware of its own, so each is a row of its own (kind smlight-radio).
 - Sonos: :1400/xml/device_description.xml.
+A redirect is never followed: a device that answers with one is not read.
 
 The leases are not reserved, so devices are found by asking, not listed, and named
 by a hardware id where the page gives one (SMLIGHT's MAC, Sonos's RINCON id). A
@@ -70,18 +71,17 @@ SWEPT = time.time()  # when PAGE was last refreshed
 STALE_S = 2 * EVERY_S + 300
 
 
-def get(url: str) -> str:
-    """Fetch a page from a LAN device."""
-    # Only http:// URLs built below from addresses in SUBNET.
-    with urllib.request.urlopen(url, timeout=TIMEOUT_S) as r:  # nosec B310
-        return r.read(262144).decode("utf-8", "replace")
-
-
 class NoRedirect(urllib.request.HTTPRedirectHandler):
-    """Refuses every redirect, so a token never follows one to another address."""
+    """Refuses every redirect: a request reaches only the address it was built for."""
 
     def redirect_request(self, *_args, **_kwargs):
         return None
+
+
+def get(url: str) -> str:
+    """Fetch a page from a LAN device."""
+    with urllib.request.build_opener(NoRedirect).open(url, timeout=TIMEOUT_S) as r:
+        return r.read(262144).decode("utf-8", "replace")
 
 
 def jetkvm_api(ip: str, token: str) -> str:

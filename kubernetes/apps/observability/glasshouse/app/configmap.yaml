@@ -42,6 +42,12 @@ data:
     DRY = os.environ.get("DRY_RUN") == "1"
     NOW = dt.datetime.now(dt.timezone.utc)
 
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        """Refuses every redirect: a TV request goes to that TV only."""
+
+        def redirect_request(self, *_args, **_kwargs):
+            return None
+
     def fetch(url, data=None, ctype=None, timeout=60):
         headers = {"User-Agent": "glasshouse-tvjobs"}
         if url.startswith("http://"):
@@ -52,7 +58,8 @@ data:
         if ctype:
             headers["Content-Type"] = ctype
         req = urllib.request.Request(url, data=data, headers=headers)
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        opener = urllib.request.build_opener(*([NoRedirect] if url.startswith("http://") else []))
+        with opener.open(req, timeout=timeout) as r:
             return r.read()
 
     def get(url, timeout=10):
