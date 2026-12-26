@@ -1,5 +1,5 @@
 ---
-# 0bserverx RVN Heretic-abliterated Qwen3.8-27B; the cluster's only GPU model, serving both
+# 0bserverx RVN Heretic-abliterated Qwen3.8-27B; the resident GPU model, serving both
 # self-hosted and self-hosted-uncensored (docs/docs/architecture/ai-llm-stack.md Model serving).
 apiVersion: inference.llmkube.dev/v1alpha1
 kind: Model

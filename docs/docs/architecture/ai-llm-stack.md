@@ -9,7 +9,7 @@ re-targeted to this cluster: **NVIDIA L4 GPUs + llama.cpp (llmkube)**.
 | App           | Role                                                                               | Status   |
 | ------------- | ---------------------------------------------------------------------------------- | -------- |
 | `litellm`     | OpenAI-compatible gateway: routing, fallbacks, cache, metrics, MCP                 | live     |
-| `llmkube`     | llama.cpp model-serving operator (CUDA); 1 model active                            | live     |
+| `llmkube`     | llama.cpp model-serving operator (CUDA); 1 model active, 1 on trial                | live     |
 | `open-webui`  | chat UI (SearXNG web search, Dragonfly websockets)                                 | live     |
 | `toolhive`    | MCP servers (9 read-only) + a VirtualMCPServer gateway                             | live     |
 | `memini`      | agent long-term memory (SQLite + CPU embed/rerank)                                 | live     |
@@ -26,7 +26,8 @@ LiteLLM persists to CNPG `postgres18` (`litellm` db) and caches in Dragonfly. In
 declared as a `Model` CR (weights source + hardware) plus an `InferenceService` CR (the serving
 pod), one file per model under `kubernetes/apps/ai/llmkube/models/`.
 
-**Active model.** One GPU model serves both LiteLLM groups:
+**Active model.** One GPU model serves both LiteLLM groups (a second is on trial, see
+"Trial model" below):
 
 | LiteLLM model name       | InferenceService | Notes                                  |
 | ------------------------ | ---------------- | -------------------------------------- |
@@ -49,7 +50,8 @@ existed only because of the "Talos has no ceph kernel module" misdiagnosis (KB-0
 mounts natively. Weights are re-downloadable, so the cache carries no VolSync.
 
 Anti-affinity (`podAntiAffinity`) keeps one resident model per L4: the cluster has 3 cards and
-runs 1 model, preserving two cards for other GPU workloads (Plex/Jellyfin transcodes, Whisper).
+runs 1 resident model, preserving two cards for other GPU workloads (Plex/Jellyfin transcodes,
+Whisper). The trial model borrows one of those two.
 No model swapping occurs during normal operation. The `gpu-preemptible` PriorityClass is set on
 all llmkube pods so higher-priority workloads can evict them if needed.
 
@@ -149,12 +151,16 @@ list, so nothing uses it unless a caller asks for it by name.
 - **Card.** All three L4s already have a tenant, so the trial shares the card `imagegen` uses.
   `imagegen` held more than 2 GiB of VRAM for under 1% of the 30 days before the trial, but while
   the trial runs an image request can fail to load its model. The trial pod carries no
-  `llm-gpu-model` label, because `imagegen` refuses to schedule beside that label.
+  `llm-gpu-model` label, because `imagegen` refuses to schedule beside that label. Transcoders
+  steer away from model cards by that same label, so one that lands on this card is squeezed too.
+  The pod runs at the `gpu-trial` priority, below Qwen, so a displaced `whisper` evicts the trial.
+  `InferenceServiceDown` excludes it, and the Open WebUI key is the only virtual key that can
+  call it.
 - **Context.** 64k in one slot, half of Qwen's window. The hybrid 4-bit KV cache this model is
   meant to use (`--cache-type-k-swa`) is still an open llama.cpp pull request, so KV is f16.
   Revisit the window when that flag reaches the pinned server image.
-- **Ending the trial.** Either promote it (point `self-hosted` at it and give it the
-  `llm-gpu-model` label) or delete `llmkube/models/glimmer1.5-30b.yaml` and
+- **Ending the trial.** Either promote it (point `self-hosted` at it give it the
+  `llm-gpu-model` label and the `gpu-preemptible` priority, and drop its alert exclusion) or delete `llmkube/models/glimmer1.5-30b.yaml` and
   `litellm/app/models/self-hosted-trial.yaml` with their kustomization lines.
 
 ### Model groups

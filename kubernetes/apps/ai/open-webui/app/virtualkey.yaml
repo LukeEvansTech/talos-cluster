@@ -13,6 +13,7 @@ spec:
   models:
     - claude
     - self-hosted
+    - self-hosted-trial
     - self-hosted-uncensored
     - openrouter/auto
     # Used by EMBEDDING_MODEL in helmrelease.yaml; must stay in scope or
