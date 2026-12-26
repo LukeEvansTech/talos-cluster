@@ -8,24 +8,31 @@ This page covers what is specific to dispatcharr.
 
 ## Why this pod's DNS goes out the tunnel
 
-`downloads/prowlarr`, `downloads/qbittorrent` and `downloads/sabnzbd` all set
-`DNS_KEEP_NAMESERVER: "on"`, leaving CoreDNS as the resolver and gluetun's own DoT resolver unused.
-Dispatcharr is the one gluetun sidecar in this repository that sets it `off`: gluetun owns
-`resolv.conf` here, and every lookup this pod makes goes out gluetun's own DoT resolver, inside the
-WireGuard tunnel.
+Six apps run a gluetun sidecar. Two of them do not use estate DNS, so NextDNS filtering does not
+cover their lookups. `resolv.conf` in all six running pods matched this table on 2026-12-26:
 
-The reason is specific to the IPTV panel this app talks to. Estate DNS forwards to NextDNS, whose
+| App                     | `DNS_KEEP_NAMESERVER` | Resolver in the pod                  | Uses estate DNS |
+| ----------------------- | --------------------- | ------------------------------------ | --------------- |
+| `media/dispatcharr`     | `off`                 | gluetun's DoT resolver (`127.0.0.1`) | No              |
+| `downloads/imgur-proxy` | not set, so off       | gluetun's DoT resolver (`127.0.0.1`) | No              |
+| `downloads/prowlarr`    | `"on"`                | CoreDNS                              | Yes             |
+| `downloads/pyload`      | `"on"`                | CoreDNS                              | Yes             |
+| `downloads/qbittorrent` | `"on"`                | CoreDNS                              | Yes             |
+| `downloads/sabnzbd`     | `"on"`                | CoreDNS                              | Yes             |
+
+Where the setting is off, gluetun owns `resolv.conf` and lookups go out its own DoT resolver, inside
+the WireGuard tunnel. imgur-proxy's nginx also names that resolver directly
+(`resolver 127.0.0.1`), so its proxied lookups would still go there if the setting changed. Update
+the table when a gluetun sidecar is added or its DNS settings change.
+
+Dispatcharr sets it off because of the IPTV panel it talks to. Estate DNS forwards to NextDNS, whose
 `ddns` rule sinkholes dynamic-DNS hostnames to `0.0.0.0`, and the panel 302s every stream to a
 rotating No-IP hostname (six such domains in use at one count, the set moving over time).
 Allowlisting them one at a time is a moving target, and the failure mode when a new one hits the
 sinkhole is a played-fine, authed-fine, spinner-forever player, which reads exactly like a dead
 provider rather than a DNS block. Taking this one pod off estate DNS resolves the whole class of
-hostname permanently. `downloads/imgur-proxy` also bypasses estate DNS, by a different mechanism
-(its nginx config, not `DNS_KEEP_NAMESERVER`; see
-[hardening backlog H-21](../operations/hardening-backlog.md#h-21-a-comment-claimed-nextdns-is-enforced-on-every-pod-except-one-which-is-not-true)),
-so this is not the only exception to estate DNS in the fleet. The OPNsense `:53` redirect doesn't
-see this pod's traffic at all: it matches plaintext port 53 to public destinations, and this is DoT
-(853) carried inside WireGuard.
+hostname permanently. The OPNsense `:53` redirect doesn't see this pod's traffic at all: it matches
+plaintext port 53 to public destinations, and this is DoT (853) carried inside WireGuard.
 
 The cost is that `.cluster.local` no longer resolves inside this pod. Dragonfly is the one
 in-cluster dependency, and it's pinned via `hostAliases` in `app/helmrelease.yaml` instead.
