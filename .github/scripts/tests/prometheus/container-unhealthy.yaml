@@ -1,0 +1,61 @@
+---
+# promtool unit tests for the container healthcheck alerts; run by .github/scripts/check_prometheus_rules.py.
+# docker_state_exporter names the label `status`, not `health_status`, which three of these rules
+# once matched on and so could never fire. In each case `bad` is unhealthy and `good` is not.
+rule_files:
+  - kubernetes/apps/observability/seedbox/app/prometheusrule.yaml
+  - kubernetes/apps/observability/truenas-exporter/app/prometheusrule.yaml
+  - kubernetes/apps/observability/truenas-exporter/app/br-storage.prometheusrule.yaml
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'container_state_health_status{job="seedbox-docker",name="bad",status="unhealthy",container_label_cd_doco_metadata_manager="doco-cd"}'
+        values: "1x30"
+      - series: 'container_state_health_status{job="seedbox-docker",name="good",status="unhealthy",container_label_cd_doco_metadata_manager="doco-cd"}'
+        values: "0x30"
+      - series: 'container_state_health_status{job="seedbox-docker",name="good",status="healthy",container_label_cd_doco_metadata_manager="doco-cd"}'
+        values: "1x30"
+      - series: 'container_state_health_status{job="truenas-docker-exporter",name="bad",status="unhealthy"}'
+        values: "1x30"
+      - series: 'container_state_health_status{job="truenas-docker-exporter",name="good",status="unhealthy"}'
+        values: "0x30"
+      - series: 'container_state_health_status{job="truenas-docker-exporter",name="good",status="healthy"}'
+        values: "1x30"
+      - series: 'br_container_state_health_status{name="bad",status="unhealthy"}'
+        values: "1x30"
+      - series: 'br_container_state_health_status{name="good",status="unhealthy"}'
+        values: "0x30"
+      - series: 'br_container_state_health_status{name="good",status="healthy"}'
+        values: "1x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: SeedboxContainerUnhealthy
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: seedbox-docker
+              name: bad
+              status: unhealthy
+              container_label_cd_doco_metadata_manager: doco-cd
+            exp_annotations:
+              summary: "Seedbox container bad healthcheck is failing (unhealthy)."
+      - eval_time: 20m
+        alertname: TrueNASContainerUnhealthy
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: truenas-docker-exporter
+              name: bad
+              status: unhealthy
+            exp_annotations:
+              summary: "TrueNAS container bad healthcheck is failing (unhealthy)."
+      - eval_time: 20m
+        alertname: BrStorageContainerUnhealthy
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              name: bad
+              status: unhealthy
+            exp_annotations:
+              summary: "Container bad on br-storage was unhealthy in tonight's window."

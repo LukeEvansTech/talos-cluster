@@ -341,7 +341,7 @@ spec:
           annotations:
             summary: "Seedbox container {{ $labels.name }} healthcheck is failing (unhealthy)."
           expr: |-
-            container_state_health_status{job="seedbox-docker", health_status="unhealthy", container_label_cd_doco_metadata_manager="doco-cd"} == 1
+            container_state_health_status{job="seedbox-docker", status="unhealthy", container_label_cd_doco_metadata_manager="doco-cd"} == 1
           for: 10m
           labels:
             severity: critical

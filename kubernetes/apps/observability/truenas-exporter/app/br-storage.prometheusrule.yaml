@@ -305,7 +305,7 @@ spec:
             summary: >-
               Container {{ $labels.name }} on br-storage was unhealthy in tonight's window.
           expr: |-
-            br_container_state_health_status{health_status="unhealthy"} == 1
+            br_container_state_health_status{status="unhealthy"} == 1
           for: 15m
           labels:
             severity: warning

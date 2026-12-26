@@ -238,7 +238,7 @@ spec:
           annotations:
             summary: "TrueNAS container {{ $labels.name }} healthcheck is failing (unhealthy)."
           expr: |-
-            container_state_health_status{job="truenas-docker-exporter", health_status="unhealthy"} == 1
+            container_state_health_status{job="truenas-docker-exporter", status="unhealthy"} == 1
           for: 5m
           labels:
             severity: critical
