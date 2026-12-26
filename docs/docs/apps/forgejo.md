@@ -38,6 +38,8 @@ own 24-hour timer remains a fallback. Times are start times and a slow clone can
 3. `app` runs Gickup. The two authenticated passes separate owned repositories from other
    accessible repositories. The star pass uses its own token, limited to public
    repositories, because Gickup stores the source credential on every mirror it creates.
+   The token has no expiry. GitHub answers 401 to a revoked token even on a public repository,
+   so replacing it stops the star mirrors created with it from syncing.
 4. `verify` checks that each target is a private mirror and that Forgejo can return each sampled
    commit. It retries while fetches finish, with a 20-minute deadline. Empty sources have no
    commit to check.
