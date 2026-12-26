@@ -239,6 +239,23 @@ spec:
                       {{ $q := printf "_time:7d format:in(rfc3164,rfc5424) remote_ip:=%q | stats by (hostname) count() as lines | sort by (lines desc) | limit 1" $labels.remote_ip -}}
                       {{ range query $q }}{{ label "hostname" . }} {{ end }}({{ $labels.remote_ip }}) has sent no syslog for 24h.
                       Check the device is up and still has the log server as its syslog target.
+            - name: seedbox-logs
+              type: vlogs
+              interval: 5m
+              rules:
+                - alert: SeedboxContainerLogsSilent
+                  # The collector's Docker source can die while the process keeps shipping the journal.
+                  # Requiring journal records keeps it quiet when the box is down; for: covers Docker starting late.
+                  expr: >-
+                    _time:30m host:=seedbox
+                    | stats count() if (source_type:=docker) as docker, count() if (source_type:=journald) as journald
+                    | filter docker:0 journald:>0 | fields journald
+                  for: 10m
+                  labels:
+                    severity: warning
+                    namespace: observability
+                  annotations:
+                    summary: "The seedbox has shipped no container logs for 30 minutes while its host journal still arrives. Restart the vector container on the seedbox."
             # Run records written by scheduled agent runs, one stream per loop. Rules stay generic:
             # a loop registers itself through its own records and states its allowance in max_age_s.
             - name: loops
