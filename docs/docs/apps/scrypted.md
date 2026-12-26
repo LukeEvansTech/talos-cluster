@@ -1,5 +1,9 @@
 # Scrypted
 
+**Status:** Deployed, not commissioned (checked 2026-12-26). Only the core
+plugin is installed, so no camera reaches Apple Home, and the first-run checklist below is still to do.
+The rest of this page describes the intended design.
+
 Camera and doorbell bridge in the `home` namespace. Brings Ring devices into
 Apple Home with HomeKit Secure Video (HKSV), and is the intended home for the
 Reolink cameras in a later phase.
@@ -9,9 +13,9 @@ Reolink cameras in a later phase.
 - Node/TypeScript camera hub (`ghcr.io/koush/scrypted`) chosen over Frigate or a
   Home Assistant-only setup because it ships first-party **Ring** _and_
   **Reolink** plugins plus the strongest HKSV pipeline.
-- **Phase 0 (current):** the official Ring plugin bridges the existing Ring
+- **Phase 0 (not started):** the official Ring plugin bridges the existing Ring
   cameras and doorbells into HomeKit. Traffic
-  is cloud-relayed through the Ring account, which is expected at this stage.
+  will be cloud-relayed through the Ring account, which is expected at this stage.
 - **Phase 1+:** Reolink cameras and doorbells via `@scrypted/reolink`. Nothing here blocks local RTSP/ONVIF.
 - Internal-only: `scrypted.${SECRET_DOMAIN}` on `envoy-internal`.
 
