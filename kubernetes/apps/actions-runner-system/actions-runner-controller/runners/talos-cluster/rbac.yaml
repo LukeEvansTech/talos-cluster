@@ -1,5 +1,5 @@
-# No Kubernetes RBAC: the only privileged job runs `talosctl image pull`, not kubectl.
-# image-pull runs on push, not pull_request, so untrusted PR code never reaches this runner.
+# No Kubernetes RBAC: the only job on this runner runs `talosctl image pull`, not kubectl.
+# That job is `pull` in .github/workflows/image-pull.yaml, which runs on push to main.
 ---
 apiVersion: talos.dev/v1alpha1
 kind: ServiceAccount

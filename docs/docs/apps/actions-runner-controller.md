@@ -31,7 +31,7 @@ matches its `runners/` directory name except for `packer`, whose `runnerScaleSet
 | `seedbox`             | LukeEvansTech/seedbox-apps          | dind       | 3            | 40Gi         |
 | `subspy`              | LukeEvansTech/subspy                | dind       | 3            | 40Gi         |
 | `tailscale-relay`     | LukeEvansTech/tailscale-relay       | dind       | 2            | 40Gi         |
-| `talos-cluster`       | LukeEvansTech/talos-cluster         | dind       | 3            | 25Gi         |
+| `talos-cluster`       | LukeEvansTech/talos-cluster         | none       | 3            | 25Gi         |
 | `terraform-vsphere`   | codelooks-com/terraform-vsphere     | kubernetes | 2            | 5Gi          |
 | `truenas`             | LukeEvansTech/truenas-apps-cr       | dind       | 3            | 40Gi         |
 | `truenas-br`          | LukeEvansTech/truenas-apps-br       | dind       | 1            | 40Gi         |
@@ -84,12 +84,12 @@ small providers.
 ## Docker sidecar resources
 
 The `gha-runner-scale-set` chart's dind mode generates a Docker sidecar container with no values
-field to size it. Seventeen of the eighteen dind-mode scale sets (`codelooks-org`, `domainpulse`, `fieldkit-ios`, `lgwebos`, `loops`,
+field to size it. All seventeen dind-mode scale sets (`codelooks-org`, `domainpulse`, `fieldkit-ios`, `lgwebos`, `loops`,
 `loupe`, `lurcher`, `networkops`, `nixconfig`, `nut`, `reconcilable`, `seedbox`, `subspy`, `tailscale-relay`, `truenas`, `truenas-br`, `understudy`) carry a `postRenderers` Kustomize patch that
 adds resource requests and limits to that sidecar after the chart renders. `talos-cluster`, the
-oldest scale set in the fleet, carries no such patch and sets its runner environment directly
-instead (`ACTIONS_RUNNER_CONTAINER_HOOKS`, `ACTIONS_RUNNER_POD_NAME`) rather than relying on the
-chart's default dind wiring the way the newer scale sets do.
+oldest scale set in the fleet, sets no `containerMode`, so its pod has no Docker sidecar: its one
+job runs `talosctl` and needs no container runtime. A job that builds or runs a container needs
+another runner.
 
 ## Kubernetes-mode runners: no pod-management RBAC
 
@@ -103,20 +103,21 @@ override `ACTIONS_RUNNER_REQUIRE_JOB_CONTAINER` from kubernetes mode's default o
 `false`, because their steps run directly on the runner. `terraform-vsphere` needs no Kubernetes
 permissions at all: its steps only talk to vCenter and Cloudflare R2.
 
-## talos-cluster: os:admin access and its guardrail
+## talos-cluster: os:admin access and image pre-pull
 
 `talos-cluster` is the one scale set with real cluster privilege. Its `rbac.yaml` mints a
 `talos.dev` `ServiceAccount` with the `os:admin` role into a Secret also named
 `talos-cluster-runner`, mounted at `~/.talos/config` under key `config`. The runner pods
-themselves carry no Kubernetes RBAC, because their only privileged job runs `talosctl image pull`,
-never `kubectl`.
+themselves carry no Kubernetes RBAC, because their only job runs `talosctl image pull`, never
+`kubectl`.
 
 This wiring has broken once already. Pointing the volume at the similarly named
 `talos-cluster-runner-secret` (the GitHub App credentials, which carry no `talosconfig` key) with
 `subPath: talosconfig` rendered an empty directory instead of a file, and `talosctl` failed with
-"is a directory" on every image-pull run until #4329 fixed it. Because this runner holds
-`os:admin`, the workflow that uses it triggers on `push` to `main`, never `pull_request`, so
-untrusted PR code is never scheduled onto it.
+"is a directory" on every image-pull run until #4329 fixed it.
+
+The job is `pull` in `.github/workflows/image-pull.yaml`, which runs on `push` to `main`. Keep that
+trigger: the job is meant for merged code only.
 
 The minted `talosconfig` names only the in-cluster `talos.default` endpoint, never `nodes`, so the
 image-pull job lists its targets at run time with `talosctl get members` and masks each address
