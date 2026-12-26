@@ -91,6 +91,10 @@ spec:
                 value: https://{{ .Release.Name }}.${SECRET_DOMAIN}/oauth/oidc/login/callback
               - name: ENABLE_PASSWORD_AUTH
                 value: "false"
+              # Must match the route hostname, because Socket.IO checks the same list. Separate
+              # several origins with ";".
+              - name: CORS_ALLOW_ORIGIN
+                value: https://{{ .Release.Name }}.${SECRET_DOMAIN}
               # The default path is outside the PVC, so every restart made a new key and ended all sessions.
               - name: WEBUI_SECRET_KEY_FILE
                 value: /app/backend/data/.webui_secret_key
