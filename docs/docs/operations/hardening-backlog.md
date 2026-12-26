@@ -127,8 +127,8 @@ invalidates it. Lives in `shared-workflows`.
 installed and no admin user since deploy. The page recorded intent as if it were state.
 
 **What would close it:** a **Status** line at the top of every app page stating what is verified
-live and when, the way the KB entries already do. Not yet applied to any app page, scrypted
-included.
+live and when, the way the KB entries already do. The scrypted page has one since 2026-12-26; the
+other app pages do not.
 
 ## Resolved
 
