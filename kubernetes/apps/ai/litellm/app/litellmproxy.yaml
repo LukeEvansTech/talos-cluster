@@ -27,6 +27,8 @@ spec:
       value: dragonfly.database.svc.cluster.local
     - name: REDIS_PORT
       value: "6379"
+  # No Reloader annotation: the operator reverts the patch Reloader makes, so a Secret change
+  # needs a manual restart (docs/docs/apps/litellm.md).
   envFrom:
     - secretRef:
         name: litellm-secret

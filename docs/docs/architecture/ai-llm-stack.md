@@ -568,10 +568,11 @@ Increase `MAX_REPOS_PER_RUN` only if the model has headroom.
 - **CephFS dependency**: llmkube's shared `modelCache` PVC requires `ceph-filesystem` (RWX).
   Without it, multi-replica `InferenceService` pods fail to schedule (only one pod can hold an RWO
   volume at a time). The `ceph-filesystem` storage class is provisioned by Rook-Ceph.
-- **Config changes roll the pod automatically**: litellm-operator hashes the rendered
-  `config.yaml` into a `litellm.home-operations.com/config-hash` pod annotation, so editing a
-  `LiteLLMModel`/`LiteLLMMCPServer`/`LiteLLMProxy` CR rolls the Deployment on its own, with no
-  Reloader annotation or manual restart needed.
+- **Config changes roll the pod automatically, Secret changes do not**: litellm-operator hashes the
+  rendered `config.yaml` into a `litellm.home-operations.com/config-hash` pod annotation, so editing a
+  `LiteLLMModel`/`LiteLLMMCPServer`/`LiteLLMProxy` CR rolls the Deployment on its own. The hash does
+  not cover the values in `litellm-secret`, so a change there needs a manual restart (see
+  [Restart after a Secret change](../apps/litellm.md#restart-after-a-secret-change)).
 - **open-webui's database is still SQLite**: on a `ReadWriteOnce` ceph-block PVC, with `strategy:
 Recreate` (see [Open WebUI](../apps/open-webui.md)). Web search, RAG embeddings, and
   Dragonfly-backed websockets are independent of this. Postgres migration is a separate,

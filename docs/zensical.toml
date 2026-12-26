@@ -74,6 +74,7 @@ nav = [
     { "Dispatcharr" = "apps/dispatcharr.md" },
     { "Docker-estate backup alerting" = "apps/docker-backup.md" },
     { "doco-cd GitOps monitoring" = "apps/dococd.md" },
+    { "Dragonfly" = "apps/dragonfly.md" },
     { "Forgejo" = "apps/forgejo.md" },
     { "Garage" = "apps/garage.md" },
     { "Gatus" = "apps/gatus.md" },

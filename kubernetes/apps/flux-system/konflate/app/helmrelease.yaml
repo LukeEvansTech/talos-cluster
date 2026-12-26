@@ -33,6 +33,8 @@ spec:
       # Capabilities come from this cluster; konflate renders offline (docs/docs/apps/konflate.md).
       kubeVersion: "{{ .Capabilities.KubeVersion.Version }}"
       helmApiVersions: '{{ join "," .Capabilities.APIVersions }}'
+    deploymentAnnotations:
+      reloader.stakater.com/auto: "true"
     secret:
       # KONFLATE_PUSH_TOKEN backs manual refreshes; the webhook is now the primary trigger.
       existingSecret: konflate-secret
