@@ -301,6 +301,8 @@ spec:
           expr: >-
             homeassistant_binary_sensor_state{entity="binary_sensor.mg_ev4_charge_finished"} == 1
           for: 10m
+          # Rides out a Home Assistant restart, which would otherwise re-fire and push again.
+          keep_firing_for: 15m
           labels:
             pushover_event: "true"
             severity: info
