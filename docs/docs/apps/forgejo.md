@@ -36,8 +36,8 @@ own 24-hour timer remains a fallback. Times are start times and a slow clone can
    a discovery failure allows the sync to run and fails the final check. Discovery has three
    minutes to record default-branch commit IDs.
 3. `app` runs Gickup. The two authenticated passes separate owned repositories from other
-   accessible repositories. The star pass uses GitHub anonymously to avoid storing a credential
-   on public star mirrors.
+   accessible repositories. The star pass uses its own token, limited to public
+   repositories, because Gickup stores the source credential on every mirror it creates.
 4. `verify` checks that each target is a private mirror and that Forgejo can return each sampled
    commit. It retries while fetches finish, with a 20-minute deadline. Empty sources have no
    commit to check.
@@ -93,9 +93,8 @@ batch of 25 GitHub IDs with the accessible repositories and eligible stars in a 
 Check for a deleted star or a repository with no valid default branch. Never publish this list.
 
 During startup, inspect the `capture` and `app` init containers. The `app` log contains private
-repository names. A failed migration can fail the whole run. Anonymous star requests share
-the egress address's GitHub API budget. The initial import can take hours and has a six-hour
-deadline. A timeout on the 30-minute wait above leaves the Job running.
+repository names. A failed migration can fail the whole run. The initial import can take hours
+and has a six-hour deadline. A timeout on the 30-minute wait above leaves the Job running.
 
 Forgejo runs Git during migration. The original 256Mi limit led to out-of-memory restarts during
 clones, so the limit is 2Gi. Large clones can also exceed the default ten-minute migration
