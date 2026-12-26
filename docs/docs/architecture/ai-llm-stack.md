@@ -140,6 +140,23 @@ lowercase `prometheus` datasource (KB-021).
     `$$instance` could never match `nodename` and those two panels rendered empty in the
     upstream JSON.
 
+### Trial model
+
+Muse Glimmer 1.5 (30B, Meta's INT4 GGUF with its DFlash-2 drafter) runs beside Qwen as
+`llama-glimmer`, reachable only as the LiteLLM model `self-hosted-trial`. It is in no fallback
+list, so nothing uses it unless a caller asks for it by name.
+
+- **Card.** All three L4s already have a tenant, so the trial shares the card `imagegen` uses.
+  `imagegen` held more than 2 GiB of VRAM for under 1% of the 30 days before the trial, but while
+  the trial runs an image request can fail to load its model. The trial pod carries no
+  `llm-gpu-model` label, because `imagegen` refuses to schedule beside that label.
+- **Context.** 64k in one slot, half of Qwen's window. The hybrid 4-bit KV cache this model is
+  meant to use (`--cache-type-k-swa`) is still an open llama.cpp pull request, so KV is f16.
+  Revisit the window when that flag reaches the pinned server image.
+- **Ending the trial.** Either promote it (point `self-hosted` at it and give it the
+  `llm-gpu-model` label) or delete `llmkube/models/glimmer1.5-30b.yaml` and
+  `litellm/app/models/self-hosted-trial.yaml` with their kustomization lines.
+
 ### Model groups
 
 LiteLLM `model_name` groups make the serving tier transparent to clients:
