@@ -674,6 +674,17 @@
       enabled: false,
     },
     {
+      // Renovate has no registry credential for these, so every lookup fails and raises a dashboard warning.
+      // Their releases are pinned by hand.
+      description: "Skip our private images",
+      matchDatasources: ["docker"],
+      matchPackageNames: [
+        "ghcr.io/lukeevanstech/acreage",
+        "ghcr.io/lukeevanstech/rearview",
+      ],
+      enabled: false,
+    },
+    {
       // A Flux OCIRepository ref (inline in a HelmRelease) has separate `tag:` and `digest:` fields; appending
       // `@sha256:...` to `tag:` makes helm reject the chart ref with
       // `improper constraint` (or `unable to locate any tags` on ghcr).
