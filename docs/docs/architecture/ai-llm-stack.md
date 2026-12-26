@@ -53,7 +53,8 @@ Anti-affinity (`podAntiAffinity`) keeps one resident model per L4: the cluster h
 runs 1 resident model, preserving two cards for other GPU workloads (Plex/Jellyfin transcodes,
 Whisper). The trial model takes one of those two.
 No model swapping occurs during normal operation. The `gpu-preemptible` PriorityClass is set on
-all llmkube pods so higher-priority workloads can evict them if needed.
+the resident model's pod so higher-priority workloads can evict it if needed; the trial runs lower
+still, at `gpu-trial`.
 
 The model is vision-enabled: the `InferenceService` mounts the repo's `mmproj-*-Q8_0.gguf`
 multimodal projector alongside the main GGUF. This is the model that `loupe` (image analysis)

@@ -266,7 +266,8 @@ detach. To carry a Talos upgrade through this procedure instead (1.14.0 to 1.14.
 
 Draining any node can stop `ai/llama-nvidia`, whichever node it runs on. It has the `gpu-preemptible`
 priority and requests 6 CPU cores, so a pod evicted from the drained node can preempt it, and it may
-stay `Pending` until that node is back.
+stay `Pending` until that node is back. While a trial model (`ai/llama-glimmer`) is deployed it has
+the lower `gpu-trial` priority and is evicted first.
 
 The first drain of each node spends four to five minutes retrying the `rook-ceph-osd` eviction
 until Rook's own PDB lets it through; that is normal, not a stuck drain.

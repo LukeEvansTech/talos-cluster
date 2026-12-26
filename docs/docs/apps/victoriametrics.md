@@ -54,3 +54,5 @@ reference has an `apiVersion` of `monitoring.coreos.com`.
 - remove the `drop` rule from the relabel templates, so the skipped jobs are scraped; keep the one that
   puts `namespace` on the probes, which the operator does not carry over
 - replace `notifier.blackhole` with a notifier, or no alert is ever sent
+- settle the alert tests that differ under `vmalert-tool` first
+  ([hardening backlog](../operations/hardening-backlog.md) H-30)
