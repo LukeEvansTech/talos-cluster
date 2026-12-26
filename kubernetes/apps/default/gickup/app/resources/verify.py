@@ -41,7 +41,7 @@ def capture():
     stars = list(metadata.pages(f"/users/{metadata.ACCOUNT}/starred"))
     if not stars:
         raise ValueError("Unexpected empty star list")
-    # Match the anonymous star pass in externalsecret.yaml, including Forgejo's owner-name exception.
+    # Match the star pass in externalsecret.yaml, including Forgejo's owner-name exception.
     excluded = metadata.excluded_owner()
     for repo in stars:
         if repo["owner"]["id"] == excluded:
