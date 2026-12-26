@@ -75,6 +75,11 @@ about 110 to 180 Kustomizations, not only after merge bursts. Of 40 `main` commi
 failure also lands as a Warning event, the largest source in `just kube warnings`:
 `NotificationDispatchFailed` on the `github-status` Alert.
 
+**Rechecked 2026-12-26:** much rarer, not gone. Since #8653 (2026-12-10) gave each app its own source,
+a commit reconciles only the apps it touches. Rate-limit failures were between 2,000 and 17,000 a day
+from 2026-11-28 to 2026-12-10, and 642 in total from 2026-12-11 to 2026-12-26, on five of those days.
+A commit that touches every app can still lose statuses.
+
 **Mitigation in place:** none needed for gating. No ruleset on `main` requires a
 `kustomization/*` context, and the `alertmanager` Alert still reports reconcile errors. The cost is
 that a commit's status list cannot be read as "what deployed": a missing context means "not
@@ -115,8 +120,12 @@ belongs on `main` (a chart value, a bootstrap helmfile) rather than in the PR, l
 rebasing changes nothing the gate looks at, so the PR stays red on a verdict from before the fix.
 The status reads as a fresh review and is not.
 
-**Workaround:** verify the fix at the point of consumption, then admin-merge. **What would close
-it:** the fingerprint including the base SHA of the files the review cited, so a fix on `main`
+**Workaround since 2026-10-20 (#6402):** add the `renovate-review/rerun` label once the fix is on
+`main`. The gate then reviews the PR again and accepts only a verdict posted during that run. The label
+was used on 41 PRs between 2026-11-13 and 2026-12-22. Without it the old verdict is still reused, and
+the status does not say so.
+
+**What would close it:** the fingerprint including the base SHA of the files the review cited, so a fix on `main`
 invalidates it. Lives in `shared-workflows`.
 
 ### H-13: The Scrypted page documented an app that was never commissioned
