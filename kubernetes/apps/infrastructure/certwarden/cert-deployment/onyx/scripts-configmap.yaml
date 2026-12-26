@@ -22,8 +22,8 @@ data:
 
     # Debug output to stderr (Certwarden captures this)
     echo "DEBUG: Containerized script started at $(date)" >&2
-    echo "DEBUG: Environment variables:" >&2
-    env | grep -E "(ONYX|CERTIFICATE|PRIVATE|NAMESPACE)" | sort >&2 || echo "DEBUG: No matching env vars" >&2
+    echo "DEBUG: Environment variables set (names only):" >&2
+    compgen -e | grep -E "(ONYX|CERTIFICATE|PRIVATE|NAMESPACE)" | sort >&2 || echo "DEBUG: No matching env vars" >&2
     echo "DEBUG: Working directory: $(pwd)" >&2
     echo "DEBUG: User: $(whoami)" >&2
     echo "DEBUG: Script path: $0" >&2
@@ -117,8 +117,7 @@ data:
                     --password "\${ONYX_PASSWORD}" \\
                     --cert-name "\${ONYX_CERT_NAME}" \\
                     --cert-file /certs/cert.pem \\
-                    --key-file /certs/key.pem \\
-                    --debug
+                    --key-file /certs/key.pem
               volumeMounts:
                 - name: certs
                   mountPath: /certs

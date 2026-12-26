@@ -24,6 +24,15 @@ device served an expired certificate for months before anyone noticed (#4052).
 `CertDeployJobFailed` alerts on it; `for: 1m` fits inside the roughly 5-minute window
 `ttlSecondsAfterFinished: 300` leaves before kube-state-metrics stops reporting the failed Job.
 
+## Deploy log output
+
+The post-process scripts list only the names of the environment variables they received. The
+updaters run at their normal log level: each step, the result and the tool's error messages.
+
+For APC, set `APC_DEBUG=true` in the certificate's post-processing environment to log the full
+`apc-p15-tool` output for a run. Without it the log keeps the tool's warnings, its stderr and its
+return code.
+
 ## Secret and Job cleanup ordering
 
 Each deploy Job creates a temporary Secret holding the certificate and key before the Job

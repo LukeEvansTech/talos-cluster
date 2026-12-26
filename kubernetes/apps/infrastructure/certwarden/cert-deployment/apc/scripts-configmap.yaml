@@ -101,11 +101,15 @@ data:
                     timeout=REQUEST_TIMEOUT
                 )
 
-                # Log output
+                # Full output only with --debug; warnings, stderr and the return code always
                 if result.stdout:
-                    self.logger.info(f"apc-p15-tool output:\n{result.stdout}")
+                    self.logger.debug(f"apc-p15-tool output:\n{result.stdout}")
+                for line in result.stdout.splitlines():
+                    if line.startswith("WARNING"):
+                        self.logger.warning(f"apc-p15-tool: {line}")
                 if result.stderr:
                     self.logger.warning(f"apc-p15-tool stderr:\n{result.stderr}")
+                self.logger.info(f"apc-p15-tool return code: {result.returncode}")
 
                 # Check if certificate was installed successfully
                 # The tool may return non-zero if verification fails, but install can still succeed
@@ -203,14 +207,15 @@ data:
     #   PRIVATE_KEY_PEM - Private key data (PEM format)
     #   APC_HOST - Custom env var: APC host identifier (e.g., ups-main)
     #   NAMESPACE - Optional: Kubernetes namespace (default: infrastructure)
+    #   APC_DEBUG - Optional: "true" logs the full apc-p15-tool output (default: false)
     #
 
     set -euo pipefail
 
     # Debug output to stderr (Certwarden captures this)
     echo "DEBUG: Script started at $(date)" >&2
-    echo "DEBUG: Environment variables:" >&2
-    env | grep -E "(APC|CERTIFICATE|PRIVATE|NAMESPACE)" | sort >&2 || echo "DEBUG: No matching env vars" >&2
+    echo "DEBUG: Environment variables set (names only):" >&2
+    compgen -e | grep -E "(APC|CERTIFICATE|PRIVATE|NAMESPACE)" | sort >&2 || echo "DEBUG: No matching env vars" >&2
     echo "DEBUG: Working directory: $(pwd)" >&2
     echo "DEBUG: User: $(whoami)" >&2
     echo "DEBUG: Script path: $0" >&2
@@ -241,6 +246,11 @@ data:
     echo "Certificate: ${CERTIFICATE_NAME:-unknown}" >&2
     echo "Target APC: ${APC_HOST}" >&2
     echo "Namespace: ${NAMESPACE}" >&2
+
+    DEBUG_FLAG=""
+    if [[ "${APC_DEBUG:-false}" == "true" ]]; then
+        DEBUG_FLAG="--debug"
+    fi
 
     # Create a unique job name with timestamp
     JOB_NAME="apc-cert-deploy-${APC_HOST}-$(date +%s)"
@@ -333,8 +343,7 @@ data:
                     --cert-file /certs/cert.pem \\
                     --key-file /certs/key.pem \\
                     --apc-tool-path /usr/local/bin/apc-p15-tool \\
-                    \${INSECURE_FLAG} \\
-                    --debug
+                    \${INSECURE_FLAG} ${DEBUG_FLAG}
               volumeMounts:
                 - name: scripts
                   mountPath: /scripts

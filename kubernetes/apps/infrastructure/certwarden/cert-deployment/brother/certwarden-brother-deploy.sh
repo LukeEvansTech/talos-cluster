@@ -9,8 +9,8 @@ set -euo pipefail
 
 # Debug output to stderr (Certwarden captures this)
 echo "DEBUG: Script started at $(date)" >&2
-echo "DEBUG: Environment variables:" >&2
-env | grep -E "(BROTHER|CERTIFICATE|PRIVATE|NAMESPACE)" | sort >&2 || echo "DEBUG: No matching env vars" >&2
+echo "DEBUG: Environment variables set (names only):" >&2
+compgen -e | grep -E "(BROTHER|CERTIFICATE|PRIVATE|NAMESPACE)" | sort >&2 || echo "DEBUG: No matching env vars" >&2
 echo "DEBUG: Working directory: $(pwd)" >&2
 echo "DEBUG: User: $(whoami)" >&2
 echo "DEBUG: Script path: $0" >&2
