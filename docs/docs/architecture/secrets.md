@@ -9,6 +9,9 @@ Secrets never live in Git. They flow:
 ## The pieces
 
 - A `ClusterSecretStore` named `onepassword-connect` reads the `Talos` 1Password vault.
+- A second store, `onepassword-entra-outputs`, reads the `Terraform Entra Outputs` vault, which
+  holds secrets that `terraform-entra` generates. It has its own read-only Connect token, so a
+  pipeline that can write there cannot shadow an item name in `Talos`.
 - Per-app `externalsecret.yaml` files reference specific 1Password items by title. Apps that use one
   should `dependsOn` `onepassword-connect` in `external-secrets`.
 - **`cluster-secrets`**: a single 1Password item extracted into a Secret and injected into every
