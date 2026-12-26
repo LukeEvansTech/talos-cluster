@@ -19,6 +19,7 @@ spec:
           reloader.stakater.com/auto: "true"
 
         initContainers:
+          # Only the table definitions; the first administrator is set by hand (docs/docs/apps/guacamole.md).
           02-init-schema:
             image:
               repository: guacamole/guacamole
@@ -27,11 +28,12 @@ spec:
               - /bin/sh
               - -c
               - |
-                /opt/guacamole/bin/initdb.sh --postgresql > /migrations/initdb.sql
+                cp /opt/guacamole/extensions/guacamole-auth-jdbc/postgresql/schema/001-create-schema.sql /migrations/initdb.sql
             envFrom: &envFrom
               - secretRef:
                   name: guacamole-secret
 
+          # A failed query stops the pod here, so an unreachable database is never taken for an empty one.
           03-init-migrations:
             image:
               repository: ghcr.io/home-operations/postgres-init
@@ -40,8 +42,18 @@ spec:
               - /bin/sh
               - -c
               - |
-                export PGPASSWORD=$(POSTGRESQL_PASSWORD)
-                psql -h $(POSTGRESQL_HOSTNAME) -d $(POSTGRESQL_DATABASE) -U $(POSTGRESQL_USER) -a -w -f /migrations/initdb.sql || true
+                set -eu
+                export PGPASSWORD="$POSTGRESQL_PASSWORD"
+                db() {
+                  psql -X -w -v ON_ERROR_STOP=1 -h "$POSTGRESQL_HOSTNAME" -d "$POSTGRESQL_DATABASE" -U "$POSTGRESQL_USER" "$@"
+                }
+                empty=$(db -Atc "SELECT to_regclass('guacamole_user') IS NULL")
+                if [ "$empty" = t ]; then
+                  db --single-transaction -f /migrations/initdb.sql
+                  echo "Schema created"
+                else
+                  echo "Schema already present, nothing to do"
+                fi
             env:
               # psql reads libpq's variables, not Guacamole's POSTGRESQL_SSL_* settings.
               PGSSLMODE: verify-full
