@@ -84,27 +84,6 @@ posted", not "not applied".
 few root Kustomizations, or drop it if nothing reads the statuses. Then the warning count should
 fall to zero and every commit should carry the full set.
 
-### H-21: A comment claimed NextDNS is enforced on every pod except one, which is not true
-
-**Found:** 2026-09-28, while trimming comments on `media/dispatcharr`.
-
-A comment on `media/dispatcharr`'s `DNS_KEEP_NAMESERVER` setting said taking that one pod off
-estate DNS "leaves NextDNS fully enforced for every other device". `downloads/imgur-proxy` also
-does not use estate DNS for its proxied traffic: its nginx config sets `resolver 127.0.0.1` and
-gluetun's own DoT resolver is on (`downloads/imgur-proxy/app/helmrelease.yaml:77-88`), so imgur
-lookups go out the tunnel the same way dispatcharr's do, by a different mechanism (an nginx
-directive instead of `DNS_KEEP_NAMESERVER`). The claim predates this comment sweep; carried
-forward into `docs/docs/apps/dispatcharr.md` at first, then qualified there once Codex caught it.
-
-**Mitigation in place:** none needed for safety, since NextDNS's ad/malware filtering not covering
-this one proxy's fetches was already the point of imgur-proxy's own setup. The risk is purely that
-the original claim could lead someone to assume NextDNS covers more of the fleet's egress than it
-does.
-
-**What would close it:** an accurate one-line note near `DNS_KEEP_NAMESERVER` on both apps (or a
-shared page) naming every gluetun sidecar that bypasses estate DNS and by what mechanism, so the
-next person doesn't have to re-derive the exception list from source.
-
 ### H-11: The Renovate gate can re-post a verdict it did not compute
 
 **Found:** 2026-09-14, on external-dns #5123.
@@ -133,6 +112,28 @@ included.
 ## Resolved
 
 Mark, do not delete. Each one is a pattern that will recur in a different place.
+
+### H-21: A comment claimed NextDNS is enforced on every pod except one, which is not true (resolved 2026-12-26, #10076)
+
+**Found:** 2026-09-28, while trimming comments on `media/dispatcharr`.
+
+A comment on `media/dispatcharr`'s `DNS_KEEP_NAMESERVER` setting said taking that one pod off
+estate DNS "leaves NextDNS fully enforced for every other device". `downloads/imgur-proxy` also
+does not use estate DNS for its proxied traffic: its nginx config sets `resolver 127.0.0.1` and
+gluetun's own DoT resolver is on (`downloads/imgur-proxy/app/helmrelease.yaml:77-88`), so imgur
+lookups go out the tunnel the same way dispatcharr's do, by a different mechanism (an nginx
+directive instead of `DNS_KEEP_NAMESERVER`). The claim predates this comment sweep; carried
+forward into `docs/docs/apps/dispatcharr.md` at first, then qualified there once Codex caught it.
+
+**Mitigation in place:** none needed for safety, since NextDNS's ad/malware filtering not covering
+this one proxy's fetches was already the point of imgur-proxy's own setup. The risk is purely that
+the original claim could lead someone to assume NextDNS covers more of the fleet's egress than it
+does.
+
+**Resolution.** The [dispatcharr page](../apps/dispatcharr.md#why-this-pods-dns-goes-out-the-tunnel)
+lists every gluetun sidecar with its resolver, checked against `resolv.conf` in the running pods. The
+finding was wrong on one point: imgur-proxy leaves `DNS_KEEP_NAMESERVER` off by default, so its whole
+pod uses gluetun's resolver, not only nginx.
 
 ### H-25: Nothing detected a stalled par2 repair in SABnzbd (resolved 2026-12-24, #9880)
 

@@ -30,7 +30,9 @@ because nginx's SNI map already drops every lookup that isn't `.imgur.com` befor
 opens, so the blocklist download has nothing left to filter. qbittorrent, sabnzbd and prowlarr leave
 it at the default; all three also set `DNS_KEEP_NAMESERVER: "on"`, which keeps CoreDNS as their
 resolver rather than gluetun's own, so whether the filter sees their traffic at all is a separate
-question this page does not answer.
+question this page does not answer. imgur-proxy itself does not use estate DNS; the
+[dispatcharr page](dispatcharr.md#why-this-pods-dns-goes-out-the-tunnel) lists the resolver of every
+gluetun sidecar.
 
 Turning it off was also the main response to an OOM crashloop: the sidecar OOMKilled 240+ times at
 a 256Mi limit. cAdvisor never sampled this container above ~86Mi in 7 days (steady state ~26Mi),
