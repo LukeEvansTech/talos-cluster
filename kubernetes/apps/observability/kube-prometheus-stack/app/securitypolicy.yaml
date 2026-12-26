@@ -18,6 +18,8 @@ spec:
       name: alertmanager-pocket-id-secret
     redirectURL: https://alertmanager.${SECRET_DOMAIN}/oauth2/callback
     logoutPath: /oauth2/logout
+    cookieConfig:
+      sameSite: Lax
     # A pinned suffix keeps sessions alive when the policy is recreated.
     cookieNames:
       suffix: alertmanager
@@ -73,6 +75,8 @@ spec:
       name: prometheus-pocket-id-secret
     redirectURL: https://prometheus.${SECRET_DOMAIN}/oauth2/callback
     logoutPath: /oauth2/logout
+    cookieConfig:
+      sameSite: Lax
     # A pinned suffix keeps sessions alive when the policy is recreated.
     cookieNames:
       suffix: prometheus
