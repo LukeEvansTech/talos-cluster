@@ -163,11 +163,12 @@ spec:
     # up comes from the llmkube-models ServiceMonitor; max by (service) fires only
     # when every endpoint of a backend is down. 15m absorbs restarts and cold GGUF
     # loads; a scaled-to-zero pod goes stale, not up==0 (docs/docs/apps/litellm.md Alerting).
+    # The trial model is excluded: nothing routes to it, so its outage is not a page.
     - name: llmkube.rules
       rules:
         - alert: InferenceServiceDown
           expr: |-
-            max by (service) (up{service=~"llama-.+"}) == 0
+            max by (service) (up{service=~"llama-.+", service!="llama-glimmer"}) == 0
           for: 15m
           annotations:
             summary: >-

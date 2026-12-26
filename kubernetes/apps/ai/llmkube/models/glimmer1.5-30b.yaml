@@ -1,0 +1,121 @@
+---
+# Trial beside Qwen, not a replacement: stock Meta INT4 build with its DFlash-2 drafter
+# (docs/docs/architecture/ai-llm-stack.md Trial model).
+apiVersion: inference.llmkube.dev/v1alpha1
+kind: Model
+metadata:
+  name: glimmer1.5-30b
+spec:
+  source: hf://meta-models/Muse-Glimmer-1.5-30B-GGUF
+  files:
+    - Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf
+    - dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf
+  mmproj: mmproj-Muse-Glimmer-1.5-30B-INT4.gguf
+  format: gguf
+  quantization: Q4_K
+  hardware:
+    accelerator: cuda
+    gpu:
+      enabled: true
+      vendor: nvidia
+      count: 1
+      layers: 99
+---
+apiVersion: inference.llmkube.dev/v1alpha1
+kind: InferenceService
+metadata:
+  name: llama-glimmer
+  labels:
+    krr/ignore: "true"
+spec:
+  modelRef: glimmer1.5-30b
+  # Never set skipModelInit: on llmkube 0.9.x it also blanks --model, serving zero models
+  # (#3792; docs/docs/architecture/ai-llm-stack.md Rollout and staging safety).
+  runtime: llamacpp
+  image: ghcr.io/ggml-org/llama.cpp:server-cuda@sha256:06dc57316cfadf981ea168cc95758600125ec78b33ee6fe7617889b843daf809
+  replicas: 1
+  # Below gpu-preemptible: a displaced whisper must evict the trial, never Qwen.
+  priorityClassName: gpu-trial
+  # KV stays f16: the hybrid 4-bit cache flags are not in upstream llama.cpp yet, so the window
+  # is half Qwen's (docs/docs/architecture/ai-llm-stack.md Trial model).
+  contextSize: 65536
+  parallelSlots: 1
+  flashAttention: true
+  jinja: true
+  reasoningBudget: 16384
+  reasoningBudgetMessage: "Stop reasoning and produce the final answer or tool call."
+  speculativeDecoding:
+    type: draft-dflash
+    draftModel: dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf
+    nDraftMax: 15
+  resources:
+    gpu: 1
+    cpu: "6"
+    memory: 20Gi
+  nodeSelector:
+    nvidia.com/gpu.present: "true"
+  # No llm-gpu-model label: imagegen refuses a node carrying it, and the only card left is the
+  # one imagegen sits on (docs/docs/architecture/ai-llm-stack.md Trial model).
+  affinity:
+    podAntiAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        - topologyKey: kubernetes.io/hostname
+          labelSelector:
+            matchLabels:
+              llm-gpu-model: "true"
+        - topologyKey: kubernetes.io/hostname
+          namespaces:
+            - "media"
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: whisper
+  # No runAsNonRoot: the cache-prep init container needs scoped root to chown CephFS
+  # (docs/docs/architecture/ai-llm-stack.md Rollout and staging safety).
+  podSecurityContext:
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    fsGroupChangePolicy: OnRootMismatch
+  env:
+    - name: NVIDIA_DRIVER_CAPABILITIES
+      value: compute,utility
+  endpoint:
+    port: 8080
+    type: ClusterIP
+  # Samplers and --image-max-tokens are Meta's recommended values for this model.
+  extraArgs:
+    - --n-gpu-layers-draft
+    - "99"
+    - --alias
+    - self-hosted-trial
+    - --load-mode
+    - none
+    - --temp
+    - "1.0"
+    - --top-p
+    - "0.95"
+    - --top-k
+    - "64"
+    - --cont-batching
+    - --cache-prompt
+    - --image-max-tokens
+    - "4096"
+    - --threads
+    - "6"
+    - --threads-batch
+    - "12"
+  probeOverrides:
+    startup:
+      httpGet: { path: /health, port: 8080 }
+      periodSeconds: 10
+      failureThreshold: 360
+    liveness:
+      httpGet: { path: /health, port: 8080 }
+      initialDelaySeconds: 30
+      periodSeconds: 30
+      failureThreshold: 6
+    readiness:
+      httpGet: { path: /health, port: 8080 }
+      initialDelaySeconds: 20
+      periodSeconds: 10
+      failureThreshold: 6

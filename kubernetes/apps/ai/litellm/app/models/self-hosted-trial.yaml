@@ -1,0 +1,30 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/litellm.home-operations.com/litellmmodel_v1alpha1.json
+apiVersion: litellm.home-operations.com/v1alpha1
+kind: LiteLLMModel
+metadata:
+  name: self-hosted-trial
+  namespace: ai
+spec:
+  # Explicit requests only: keep it out of every fallback list while it is on trial
+  # (docs/docs/architecture/ai-llm-stack.md Trial model).
+  modelName: self-hosted-trial
+  proxyRef: litellm
+  params:
+    model: openai/self-hosted-trial
+    apiBase: http://llama-glimmer.ai.svc.cluster.local:8080/v1
+    apiKey: llama-glimmer
+    additional:
+      # As in self-hosted.yaml: the openai/ provider would otherwise strip it.
+      allowed_openai_params:
+        - reasoning_effort
+  info:
+    mode: chat
+    maxInputTokens: 49152
+    maxOutputTokens: 16384
+    supportsFunctionCalling: true
+    supportsVision: true
+    extra:
+      supports_reasoning: true
+      input_cost_per_token: 1.0e-08
+      output_cost_per_token: 3.0e-08

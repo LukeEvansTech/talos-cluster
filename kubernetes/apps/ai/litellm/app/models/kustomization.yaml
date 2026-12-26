@@ -11,6 +11,7 @@ resources:
   - ./gpt-6-2-sol.yaml
   - ./openrouter-auto.yaml
   - ./qwen3-embedding.yaml
+  - ./self-hosted-trial.yaml
   - ./self-hosted-uncensored.yaml
   - ./self-hosted.yaml
 
