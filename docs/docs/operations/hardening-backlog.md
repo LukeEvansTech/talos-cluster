@@ -113,7 +113,7 @@ included.
 
 Mark, do not delete. Each one is a pattern that will recur in a different place.
 
-### H-21: A comment claimed NextDNS is enforced on every pod except one, which is not true (resolved 2026-12-26)
+### H-21: A comment claimed NextDNS is enforced on every pod except one, which is not true (resolved 2026-12-26, #10076)
 
 **Found:** 2026-09-28, while trimming comments on `media/dispatcharr`.
 
