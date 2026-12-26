@@ -276,6 +276,15 @@
       automerge: false,
     },
     {
+      // Upstream master, the next minor, drops DNS_KEEP_NAMESERVER and refuses to start with DOT off,
+      // so four sidecars in downloads need new DNS settings in the same PR. Drop once that is in.
+      description: "gluetun: manual review for minor and major lines",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/qdm12/gluetun"],
+      matchUpdateTypes: ["major", "minor"],
+      automerge: false,
+    },
+    {
       // Keep each MongoDB line its own PR: by default a patch folds into an available minor and
       // several majors or minors collapse into a jump to the newest, which skips an FCV step.
       description: "MongoDB: one PR per release line",
