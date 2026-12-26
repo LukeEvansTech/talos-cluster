@@ -63,6 +63,11 @@ spec:
             - name: DASHBOARD_PASSWORD
               valueFrom:
                 { secretKeyRef: { name: wazuh, key: DASHBOARD_PASSWORD } }
+            - name: DASHBOARD_COOKIE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: wazuh
+                  key: DASHBOARD_COOKIE_PASSWORD
             # Envoy Gateway terminates TLS; the pod serves plain HTTP, like every app here.
             - name: SERVER_SSL_ENABLED
               value: "false"
